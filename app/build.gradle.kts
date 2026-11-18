@@ -44,9 +44,9 @@ android {
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
-      // Keep the Phase 4 preview app isolated from all installed factory databases.
+      // Isolated WEAVE OS 2.0 preview; no access to previous production or test databases.
       // The test APK uses a different Android application ID and a separate Room database.
-      applicationIdSuffix = ".phase4test"
+      applicationIdSuffix = ".weaveos2test"
       signingConfig = signingConfigs.getByName("debugConfig")
     }
   }
