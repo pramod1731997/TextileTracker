@@ -72,8 +72,9 @@ fun AtlasProductionPage(
                 (period != "TODAY" || t.updateTime < nextDay))) &&
             (query.isBlank() || listOf(t.id,t.takaNumber.orEmpty(),t.beamId,
                 byId[t.beamId]?.beamNumber.orEmpty()).any { it.contains(query.trim(), true) })
-        }.sortedByDescending { it.updateTime ?: 0L }.take(200)
+        }.sortedByDescending { it.updateTime ?: 0L }
     }
+    val visible = remember(produced) { produced.take(200) }
     AtlasPage("04","Cut register / Shift entry","Production",
         "Record cloth output, verify cut totals and search the saved fabric register.",
         actionLabel="Record new TAKA",onAction=onQuickEntry) {
@@ -98,7 +99,7 @@ fun AtlasProductionPage(
         }
         item(key="production-register-title"){AtlasSectionTitle("B","Recorded fabric")}
         if(produced.isEmpty())item{AtlasPanel{Text("No production matches the selected period and search.")}}
-        items(produced,key={"taka-"+it.id}){t->
+        items(visible,key={"taka-"+it.id}){t->
             val beam=byId[t.beamId]
             AtlasDataRow(t.cutNumber.toString().padStart(2,'0'),
                 t.takaNumber ?: "Cut "+t.cutNumber,
