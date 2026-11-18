@@ -175,7 +175,7 @@ fun TakaRegisterScreen(viewModel: TextileViewModel) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 4.dp),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = LoomFlowTheme.colors.surface,
                     border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                 ) {
@@ -516,7 +516,7 @@ fun TakaRegisterScreen(viewModel: TextileViewModel) {
                     Card(
                         modifier = Modifier.weight(1f),
                         colors = CardDefaults.cardColors(containerColor = LoomFlowTheme.colors.surface),
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant),
                         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                     ) {
@@ -547,7 +547,7 @@ fun TakaRegisterScreen(viewModel: TextileViewModel) {
                     Card(
                         modifier = Modifier.weight(1.1f),
                         colors = CardDefaults.cardColors(containerColor = LoomFlowTheme.colors.primaryContainer.copy(alpha = 0.45f)),
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, LoomFlowTheme.colors.primary.copy(alpha = 0.28f)),
                         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                     ) {
@@ -578,7 +578,7 @@ fun TakaRegisterScreen(viewModel: TextileViewModel) {
                     Card(
                         modifier = Modifier.weight(1.15f),
                         colors = CardDefaults.cardColors(containerColor = LoomFlowTheme.colors.secondaryContainer.copy(alpha = 0.45f)),
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, LoomFlowTheme.colors.secondary.copy(alpha = 0.28f)),
                         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                     ) {
@@ -679,7 +679,7 @@ fun TakaRegisterScreen(viewModel: TextileViewModel) {
                                     .fillMaxWidth()
                                     .clickable { showEditTakaDialog = taka }
                                     .testTag("taka_badge_${taka.id}"),
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 colors = CardDefaults.cardColors(containerColor = LoomFlowTheme.colors.surface),
                                 border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant),
                                 elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp)
@@ -864,7 +864,7 @@ fun EditTakaDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(16.dp),
         title = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -912,12 +912,12 @@ fun EditTakaDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(LoomFlowTheme.colors.surfaceVariant.copy(alpha = 0.12f))
                         .border(
                             width = 1.dp,
                             color = LoomFlowTheme.colors.outline.copy(alpha = 0.25f),
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedCornerShape(12.dp)
                         )
                         .clickable { showDatePicker = true }
                         .padding(horizontal = 16.dp),
@@ -973,7 +973,7 @@ fun EditTakaDialog(
                         focusedBorderColor = LoomFlowTheme.colors.primary.copy(alpha = 0.85f),
                         unfocusedBorderColor = LoomFlowTheme.colors.outline.copy(alpha = 0.25f),
                     ),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(12.dp),
                     singleLine = true
                 )
 
@@ -998,7 +998,7 @@ fun EditTakaDialog(
                             focusedBorderColor = LoomFlowTheme.colors.primary.copy(alpha = 0.85f),
                             unfocusedBorderColor = LoomFlowTheme.colors.outline.copy(alpha = 0.25f),
                         ),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(12.dp),
                         singleLine = true,
                         suffix = { Text("m", fontWeight = FontWeight.Bold) },
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
@@ -1031,7 +1031,7 @@ fun EditTakaDialog(
                             focusedBorderColor = LoomFlowTheme.colors.primary.copy(alpha = 0.85f),
                             unfocusedBorderColor = LoomFlowTheme.colors.outline.copy(alpha = 0.25f),
                         ),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(12.dp),
                         singleLine = true,
                         suffix = { Text("kg", fontWeight = FontWeight.Bold) },
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
