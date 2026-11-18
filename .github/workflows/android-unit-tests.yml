@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, fix/phase1-data-integrity]
+    branches: [main, feat/phase3-factory-traceability]
 
 permissions:
   contents: read
@@ -34,17 +34,17 @@ jobs:
           keytool -genkeypair -v -keystore "$GITHUB_WORKSPACE/debug.keystore" \
             -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 3650 \
             -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US" -noprompt
-      - name: Run unit tests and build Phase 1 test APK
+      - name: Run unit tests and build Phase 3 test APK
         run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug --stacktrace
       - name: Verify APK output
         run: |
           ls -lh app/build/outputs/apk/debug/*.apk
           test -s app/build/outputs/apk/debug/app-debug.apk
           sha256sum app/build/outputs/apk/debug/app-debug.apk
-      - name: Upload installable Phase 1 APK
+      - name: Upload installable Phase 3 APK
         uses: actions/upload-artifact@v4
         with:
-          name: TextileTracker-Phase1-APK
+          name: TextileTracker-Phase3-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
