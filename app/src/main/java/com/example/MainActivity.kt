@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.example.ui.MainScreen
+import com.example.ui.BusinessMainScreen
 import com.example.ui.theme.LoomFlowTheme
 
 class MainActivity : ComponentActivity() {
@@ -13,7 +13,7 @@ class MainActivity : ComponentActivity() {
     enableEdgeToEdge()
     setContent {
       LoomFlowTheme {
-        MainScreen()
+        BusinessMainScreen()
       }
     }
   }
