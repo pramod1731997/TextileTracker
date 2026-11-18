@@ -419,7 +419,7 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
             val resolvedOpName = operatorName.trim().ifBlank { machine.operatorName.trim() }
 
             // Preserve any prefix while incrementing the final numeric segment.
-            val numericMatch = Regex("""\\d+""").findAll(beamNumberStr).lastOrNull()
+            val numericMatch = Regex("""\d+""").findAll(beamNumberStr).lastOrNull()
             if (numericMatch == null) {
                 onError("Beam number must include digits (e.g. B-1050).")
                 return@launch
