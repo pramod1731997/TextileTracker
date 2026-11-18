@@ -1,0 +1,4 @@
+<resources>
+    <!-- Debug-only label. Production TextileTracker branding remains untouched. -->
+    <string name="app_name">WEAVE OS 2 Preview</string>
+</resources>
