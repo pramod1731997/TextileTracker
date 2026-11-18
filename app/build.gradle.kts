@@ -44,9 +44,9 @@ android {
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
-      // Keep the Phase 4 preview app isolated from all installed factory databases.
+      // Isolate the MILL ATLAS full-redesign APK from installed production and old test data.
       // The test APK uses a different Android application ID and a separate Room database.
-      applicationIdSuffix = ".phase4test"
+      applicationIdSuffix = ".atlaspreview"
       signingConfig = signingConfigs.getByName("debugConfig")
     }
   }
