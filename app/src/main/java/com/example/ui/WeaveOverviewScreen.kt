@@ -36,6 +36,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -73,6 +74,7 @@ import java.util.Locale
  * WEAVE OS 2.0: real Room-driven mill overview. The unit grid reflects assigned
  * beams and recorded cuts; it does not pretend to read live machine sensors.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WeaveOverviewScreen(
     viewModel: TextileViewModel,
