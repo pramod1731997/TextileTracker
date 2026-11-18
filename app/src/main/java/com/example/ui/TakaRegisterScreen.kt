@@ -44,7 +44,7 @@ import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TakaRegisterScreen(viewModel: TextileViewModel) {
+fun TakaRegisterScreen(viewModel: TextileViewModel, onQuickEntry: () -> Unit = {}) {
     val context = LocalContext.current
     val beams by viewModel.allBeams.collectAsStateWithLifecycle()
     val takas by viewModel.allTakas.collectAsStateWithLifecycle()
@@ -152,8 +152,18 @@ fun TakaRegisterScreen(viewModel: TextileViewModel) {
         containerColor = Color.Transparent,
         topBar = {
             AtelierTopBar(
-                eyebrow = "Output Ledger",
-                title = "Taka Register"
+                eyebrow = "Management / Mill Ledger",
+                title = "Taka Register",
+                actions = {
+                    TextButton(
+                        onClick = onQuickEntry,
+                        modifier = Modifier.testTag("weave_open_operator_mode")
+                    ) {
+                        Icon(Icons.Default.EditNote, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Quick", fontWeight = FontWeight.SemiBold)
+                    }
+                }
             )
         }
     ) { paddingValues ->
