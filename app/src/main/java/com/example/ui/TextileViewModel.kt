@@ -19,7 +19,7 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
 
     private var backupBeforeTutorialJson: String? = null
 
-    fun backupCurrentData() {
+    private suspend fun backupCurrentData() {
         if (backupBeforeTutorialJson == null) {
             backupBeforeTutorialJson = exportBackupJson()
         }
@@ -28,8 +28,11 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
     fun restoreOriginalData() {
         val backup = backupBeforeTutorialJson
         if (backup != null) {
-            restoreBackupJson(backup, onSuccess = {}, onError = {})
-            backupBeforeTutorialJson = null
+            restoreBackupJson(
+                backup,
+                onSuccess = { backupBeforeTutorialJson = null },
+                onError = { error -> _operationErrors.tryEmit("Tutorial data restore failed: $error") }
+            )
         }
     }
 
@@ -46,8 +49,9 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun loadTutorialDemoData() {
-        backupCurrentData()
         launchLocalChange {
+            // The Room snapshot must finish before adding tutorial records.
+            backupCurrentData()
             val monthStr = getAppCurrentMonthStr()
             
             // 1. Insert Locations
@@ -597,12 +601,16 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
 
     // --- Clean JSON-Based Data Backup & Recovery Support ---
 
-    fun exportBackupJson(): String {
+    suspend fun exportBackupJson(): String = withContext(Dispatchers.Default) {
+        val snapshot = repository.readBackupSnapshot()
         val root = org.json.JSONObject()
+        root.put("backup_format_version", 2)
+        root.put("room_schema_version", 7)
+        root.put("exported_at", System.currentTimeMillis())
         
         // 1. Warehouse Locations
         val locationsArray = org.json.JSONArray()
-        allWarehouseLocations.value.forEach { loc ->
+        snapshot.locations.forEach { loc ->
             val obj = org.json.JSONObject()
             obj.put("name", loc.name)
             locationsArray.put(obj)
@@ -611,7 +619,7 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
 
         // 2. Warping Machines
         val machinesArray = org.json.JSONArray()
-        allMachines.value.forEach { m ->
+        snapshot.machines.forEach { m ->
             val obj = org.json.JSONObject()
             obj.put("id", m.id)
             obj.put("rangeStart", m.rangeStart)
@@ -623,7 +631,7 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
 
         // 3. Powerlooms
         val loomsArray = org.json.JSONArray()
-        allPowerlooms.value.forEach { l ->
+        snapshot.looms.forEach { l ->
             val obj = org.json.JSONObject()
             obj.put("id", l.id)
             obj.put("unitId", l.unitId)
@@ -635,7 +643,7 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
 
         // 4. Beams
         val beamsArray = org.json.JSONArray()
-        allBeams.value.forEach { b ->
+        snapshot.beams.forEach { b ->
             val obj = org.json.JSONObject()
             obj.put("id", b.id)
             obj.put("beamNumber", b.beamNumber)
@@ -663,7 +671,7 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
 
         // 5. Beam types
         val beamTypesArray = org.json.JSONArray()
-        allBeamTypes.value.forEach { bt ->
+        snapshot.beamTypes.forEach { bt ->
             val obj = org.json.JSONObject()
             obj.put("name", bt.name)
             obj.put("description", bt.description)
@@ -676,7 +684,7 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
 
         // 6. Takas
         val takasArray = org.json.JSONArray()
-        allTakas.value.forEach { t ->
+        snapshot.takas.forEach { t ->
             val obj = org.json.JSONObject()
             obj.put("id", t.id)
             obj.put("beamId", t.beamId)
@@ -693,7 +701,7 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
 
         // 7. Unit Prefixes
         val prefixesArray = org.json.JSONArray()
-        allPrefixes.value.forEach { p ->
+        snapshot.prefixes.forEach { p ->
             val obj = org.json.JSONObject()
             obj.put("unitId", p.unitId)
             obj.put("fabricType", p.fabricType)
@@ -704,7 +712,7 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
 
         // 8. Gala Rates
         val galaRatesArray = org.json.JSONArray()
-        allGalaRates.value.forEach { g ->
+        snapshot.galaRates.forEach { g ->
             val obj = org.json.JSONObject()
             obj.put("galaName", g.galaName)
             obj.put("hamalRate", g.hamalRate)
@@ -714,14 +722,14 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
 
         // 9. Hamal Workers
         val hamalWorkersArray = org.json.JSONArray()
-        allHamalWorkers.value.forEach { h ->
+        snapshot.hamalWorkers.forEach { h ->
             val obj = org.json.JSONObject()
             obj.put("name", h.name)
             hamalWorkersArray.put(obj)
         }
         root.put("hamal_workers", hamalWorkersArray)
 
-        return root.toString(4)
+        root.toString(4)
     }
 
     fun restoreBackupJson(jsonString: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
@@ -729,6 +737,20 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
             try {
                 val parsed = withContext(Dispatchers.Default) {
                     val root = org.json.JSONObject(jsonString)
+                    val requiredTables = listOf(
+                        "warehouse_locations", "warping_machines", "powerlooms",
+                        "beams", "beam_types", "takas", "prefixes",
+                        "gala_rates", "hamal_workers"
+                    )
+                    requiredTables.forEach { table ->
+                        require(root.optJSONArray(table) != null) {
+                            "Backup is incomplete: missing or invalid table '$table'."
+                        }
+                    }
+                    val formatVersion = root.optInt("backup_format_version", 1)
+                    require(formatVersion in 1..2) {
+                        "Unsupported backup format version $formatVersion."
+                    }
                     val locationsList = mutableListOf<WarehouseLocation>()
                     val machinesList = mutableListOf<WarpingMachine>()
                     val loomsList = mutableListOf<Powerloom>()
@@ -907,10 +929,17 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
                         }
                     }
 
-                    listOf(
+                    val decoded = listOf(
                         locationsList, machinesList, loomsList, beamsList,
                         beamTypesList, takasList, prefixesList, galaRatesList, hamalWorkersList
                     )
+                    // Never silently drop malformed rows from a backup.
+                    requiredTables.forEachIndexed { index, table ->
+                        require(decoded[index].size == root.getJSONArray(table).length()) {
+                            "Backup '$table' contains a record with a missing or invalid identifier."
+                        }
+                    }
+                    decoded
                 }
 
                 @Suppress("UNCHECKED_CAST")
@@ -926,8 +955,10 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
                     parsed[8] as List<HamalWorker>
                 )
                 onSuccess()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                onError("Failed to parse backup format: ${e.localizedMessage ?: "Unknown JSON error"}")
+                onError("Backup not restored: ${e.localizedMessage ?: "Invalid data or storage error"}")
             }
         }
     }
