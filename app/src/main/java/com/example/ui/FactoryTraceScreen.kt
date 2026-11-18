@@ -421,9 +421,30 @@ fun FactoryTraceScreen(viewModel: TextileViewModel) {
                                     )
                                 }
                             }
+                            if (shownMovements.isNotEmpty()) {
+                                item { Text("MOVEMENT HISTORY (${shownMovements.size} shown)", color = LoomFlowTheme.colors.secondary) }
+                                items(shownMovements.take(30), key = { "search-movement-${it.id}" }) { m ->
+                                    TraceRecord(
+                                        "${m.beamNumber} · ${m.action.replace('_', ' ')}",
+                                        "${m.fromLocation ?: "—"} → ${m.toLocation ?: "—"}",
+                                        dateLabel(m.occurredAt, "dd MMM yyyy, hh:mm a")
+                                    )
+                                }
+                            }
+                            if (shownCorrections.isNotEmpty()) {
+                                item { Text("CORRECTION AUDIT (${shownCorrections.size} shown)", color = LoomFlowTheme.colors.secondary) }
+                                items(shownCorrections.take(30), key = { "search-audit-${it.id}" }) { a ->
+                                    TraceRecord(
+                                        "${a.action} · ${a.newTakaNumber ?: a.takaId}",
+                                        "${a.oldStatus} → ${a.newStatus}",
+                                        dateLabel(a.changedAt, "dd MMM yyyy, hh:mm a")
+                                    )
+                                }
+                            }
                             if (searchBeams.isEmpty() && searchTakas.isEmpty() &&
-                                searchLooms.isEmpty() && searchMachines.isEmpty()) {
-                                item { Text("No matching active factory records. Check Movements and Corrections for historical entries.") }
+                                searchLooms.isEmpty() && searchMachines.isEmpty() &&
+                                shownMovements.isEmpty() && shownCorrections.isEmpty()) {
+                                item { Text("No matching factory or history records.") }
                             }
                         }
                     }
