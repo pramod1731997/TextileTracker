@@ -3,93 +3,93 @@ package com.example.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // ==========================================
-// LoomFlow "Emerald Mill & Obsidian Precision" Theme
-// LIGHT PALETTE (Mineral Porcelain, Deep Jade & Burnished Brass)
+// MILL ATLAS / a high-contrast industrial workspace, not a glass dashboard
+// COOL-WHITE, GRAPHITE, COBALT + SIGNAL ORANGE
 // ==========================================
-val LoomLightPrimary = Color(0xFF0B6E5C)
+val LoomLightPrimary = Color(0xFF2F4DDE)
 val LoomLightOnPrimary = Color(0xFFFFFFFF)
-val LoomLightPrimaryContainer = Color(0xFFD2F0E8)
-val LoomLightOnPrimaryContainer = Color(0xFF05332A)
+val LoomLightPrimaryContainer = Color(0xFFE1E7FF)
+val LoomLightOnPrimaryContainer = Color(0xFF173092)
 
-val LoomLightSecondary = Color(0xFFD97724)
+val LoomLightSecondary = Color(0xFFDD5936)
 val LoomLightOnSecondary = Color(0xFFFFFFFF)
-val LoomLightSecondaryContainer = Color(0xFFFCE8D5)
-val LoomLightOnSecondaryContainer = Color(0xFF4D2604)
+val LoomLightSecondaryContainer = Color(0xFFFFE5DB)
+val LoomLightOnSecondaryContainer = Color(0xFF79290D)
 
-val LoomLightTertiary = Color(0xFF2563EB)
+val LoomLightTertiary = Color(0xFF252B35)
 val LoomLightOnTertiary = Color(0xFFFFFFFF)
-val LoomLightTertiaryContainer = Color(0xFFDBEAFE)
-val LoomLightOnTertiaryContainer = Color(0xFF112E6E)
+val LoomLightTertiaryContainer = Color(0xFFE2E7F0)
+val LoomLightOnTertiaryContainer = Color(0xFF262C38)
 
-val LoomLightBackground = Color(0xFFF3F6F5)
-val LoomLightOnBackground = Color(0xFF0F171A)
+val LoomLightBackground = Color(0xFFF2F4F8)
+val LoomLightOnBackground = Color(0xFF171D2A)
 
 val LoomLightSurface = Color(0xFFFFFFFF)
-val LoomLightSurfaceElevated = Color(0xFFF8FAF9)
-val LoomLightOnSurface = Color(0xFF0F171A)
-val LoomLightSurfaceVariant = Color(0xFFE4EBE8)
-val LoomLightOnSurfaceVariant = Color(0xFF4E5D63)
+val LoomLightSurfaceElevated = Color(0xFFF9FAFD)
+val LoomLightOnSurface = Color(0xFF202634)
+val LoomLightSurfaceVariant = Color(0xFFE7EBF2)
+val LoomLightOnSurfaceVariant = Color(0xFF5F6A7B)
 
-val LoomLightOutline = Color(0xFFC6D3CE)
-val LoomLightOutlineVariant = Color(0xFFDCE5E1)
+val LoomLightOutline = Color(0xFFBAC3D2)
+val LoomLightOutlineVariant = Color(0xFFE0E5ED)
 
-val LoomLightError = Color(0xFFC93242)
+val LoomLightError = Color(0xFFC0303E)
 val LoomLightOnError = Color(0xFFFFFFFF)
-val LoomLightErrorContainer = Color(0xFFFDE4E7)
-val LoomLightOnErrorContainer = Color(0xFF5D1119)
+val LoomLightErrorContainer = Color(0xFFFFE4E5)
+val LoomLightOnErrorContainer = Color(0xFF731723)
 
-val LoomLightSuccess = Color(0xFF0E8A5D)
-val LoomLightWarning = Color(0xFFD97706)
-val LoomLightInfo = Color(0xFF2563EB)
+val LoomLightSuccess = Color(0xFF247559)
+val LoomLightWarning = Color(0xFFA45D15)
+val LoomLightInfo = Color(0xFF2F4DDE)
 
 // ==========================================
-// DARK PALETTE (True Carbon Obsidian, Luminous Mint-Jade & Solar Amber)
+// GRAPHITE DARK, CORNFLOWER + SIGNAL ORANGE
 // ==========================================
-val LoomDarkPrimary = Color(0xFF3ED6B5)
-val LoomDarkOnPrimary = Color(0xFF042921)
-val LoomDarkPrimaryContainer = Color(0xFF0D4A3E)
-val LoomDarkOnPrimaryContainer = Color(0xFFB8F5E5)
+val LoomDarkPrimary = Color(0xFF9AAFFF)
+val LoomDarkOnPrimary = Color(0xFF162B85)
+val LoomDarkPrimaryContainer = Color(0xFF2A3A6E)
+val LoomDarkOnPrimaryContainer = Color(0xFFE3E8FF)
 
-val LoomDarkSecondary = Color(0xFFF6A654)
-val LoomDarkOnSecondary = Color(0xFF3B1C02)
-val LoomDarkSecondaryContainer = Color(0xFF59300B)
-val LoomDarkOnSecondaryContainer = Color(0xFFFFE2C4)
+val LoomDarkSecondary = Color(0xFFFFB093)
+val LoomDarkOnSecondary = Color(0xFF6D2D15)
+val LoomDarkSecondaryContainer = Color(0xFF5B3227)
+val LoomDarkOnSecondaryContainer = Color(0xFFFFE5DC)
 
-val LoomDarkTertiary = Color(0xFF60A5FA)
-val LoomDarkOnTertiary = Color(0xFF0A234A)
-val LoomDarkTertiaryContainer = Color(0xFF173669)
-val LoomDarkOnTertiaryContainer = Color(0xFFD6E7FF)
+val LoomDarkTertiary = Color(0xFFC8D0E0)
+val LoomDarkOnTertiary = Color(0xFF242B3A)
+val LoomDarkTertiaryContainer = Color(0xFF343E4F)
+val LoomDarkOnTertiaryContainer = Color(0xFFE4E8F1)
 
-val LoomDarkBackground = Color(0xFF0B0F12)
-val LoomDarkOnBackground = Color(0xFFEEF3F2)
+val LoomDarkBackground = Color(0xFF10141C)
+val LoomDarkOnBackground = Color(0xFFE8ECF3)
 
-val LoomDarkSurface = Color(0xFF131A1F)
-val LoomDarkSurfaceElevated = Color(0xFF1A2329)
-val LoomDarkOnSurface = Color(0xFFEEF3F2)
-val LoomDarkSurfaceVariant = Color(0xFF1E282E)
-val LoomDarkOnSurfaceVariant = Color(0xFF94A6AB)
+val LoomDarkSurface = Color(0xFF1B212C)
+val LoomDarkSurfaceElevated = Color(0xFF222B39)
+val LoomDarkOnSurface = Color(0xFFE8ECF3)
+val LoomDarkSurfaceVariant = Color(0xFF283240)
+val LoomDarkOnSurfaceVariant = Color(0xFFB4C0D0)
 
-val LoomDarkOutline = Color(0xFF2A373E)
-val LoomDarkOutlineVariant = Color(0xFF202B31)
+val LoomDarkOutline = Color(0xFF526072)
+val LoomDarkOutlineVariant = Color(0xFF344253)
 
-val LoomDarkError = Color(0xFFF87171)
-val LoomDarkOnError = Color(0xFF470D0D)
-val LoomDarkErrorContainer = Color(0xFF6B1E26)
-val LoomDarkOnErrorContainer = Color(0xFFFEDADD)
+val LoomDarkError = Color(0xFFFFB4B3)
+val LoomDarkOnError = Color(0xFF641D22)
+val LoomDarkErrorContainer = Color(0xFF612B33)
+val LoomDarkOnErrorContainer = Color(0xFFFFE4E5)
 
-val LoomDarkSuccess = Color(0xFF34D399)
-val LoomDarkWarning = Color(0xFFFBBF24)
-val LoomDarkInfo = Color(0xFF60A5FA)
+val LoomDarkSuccess = Color(0xFF79DDBA)
+val LoomDarkWarning = Color(0xFFF3C27E)
+val LoomDarkInfo = Color(0xFF9AAFFF)
 
 // ==========================================
 // Hero & Feature Panel Accents
 // ==========================================
-val LoomHeroStartLight = Color(0xFF072E28)
-val LoomHeroEndLight = Color(0xFF0F4F44)
-val LoomHeroStartDark = Color(0xFF061E1A)
-val LoomHeroEndDark = Color(0xFF0D3B32)
-val LoomHeroAccent = Color(0xFFF4A24B)
-val LoomHeroOnDark = Color(0xFFF2FAF7)
+val LoomHeroStartLight = Color(0xFF1B2334)
+val LoomHeroEndLight = Color(0xFF1B2334)
+val LoomHeroStartDark = Color(0xFF101823)
+val LoomHeroEndDark = Color(0xFF101823)
+val LoomHeroAccent = Color(0xFFFFA46D)
+val LoomHeroOnDark = Color(0xFFFFFFFF)
 
 // Compatibility color tokens for older Dashboard and Reports components.
 // These references remain as a bridge while screens are migrated to LoomFlowTheme.colors.
