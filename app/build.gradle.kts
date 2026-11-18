@@ -44,9 +44,9 @@ android {
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
-      // Keep the Phase 4 preview app isolated from all installed factory databases.
+      // Business Edition test APK is isolated from existing production and earlier previews.
       // The test APK uses a different Android application ID and a separate Room database.
-      applicationIdSuffix = ".phase4test"
+      applicationIdSuffix = ".businesspreview"
       signingConfig = signingConfigs.getByName("debugConfig")
     }
   }
