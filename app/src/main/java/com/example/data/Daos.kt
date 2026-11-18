@@ -1,0 +1,158 @@
+package com.example.data
+
+import androidx.room.*
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface WarpingMachineDao {
+    @Query("SELECT * FROM warping_machines ORDER BY id ASC")
+    fun getAllMachines(): Flow<List<WarpingMachine>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertMachine(machine: WarpingMachine)
+
+    @Delete
+    suspend fun deleteMachine(machine: WarpingMachine)
+}
+
+@Dao
+interface WarehouseLocationDao {
+    @Query("SELECT * FROM warehouse_locations ORDER BY name ASC")
+    fun getAllLocations(): Flow<List<WarehouseLocation>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertLocation(location: WarehouseLocation)
+
+    @Delete
+    suspend fun deleteLocation(location: WarehouseLocation)
+}
+
+@Dao
+interface BeamTypeConfigDao {
+    @Query("SELECT * FROM beam_types ORDER BY name ASC")
+    fun getAllBeamTypes(): Flow<List<BeamTypeConfig>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertBeamType(beamType: BeamTypeConfig)
+
+    @Delete
+    suspend fun deleteBeamType(beamType: BeamTypeConfig)
+}
+
+@Dao
+interface PowerloomDao {
+    @Query("SELECT * FROM powerlooms ORDER BY unitId ASC, CAST(loomNumber AS INTEGER) ASC, loomNumber ASC")
+    fun getAllPowerlooms(): Flow<List<Powerloom>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertPowerloom(loom: Powerloom)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertPowerlooms(looms: List<Powerloom>)
+
+    @Update
+    suspend fun updatePowerloom(loom: Powerloom)
+
+    @Query("UPDATE powerlooms SET activeBeamId = :beamId WHERE id = :loomId")
+    suspend fun updateActiveBeam(loomId: String, beamId: String?)
+
+    @Query("DELETE FROM powerlooms WHERE unitId = :unitId")
+    suspend fun deletePowerloomsByUnit(unitId: String)
+
+    @Delete
+    suspend fun deletePowerloom(loom: Powerloom)
+}
+
+@Dao
+interface BeamDao {
+    @Query("SELECT * FROM beams ORDER BY createdTime DESC")
+    fun getAllBeams(): Flow<List<Beam>>
+
+    @Query("SELECT * FROM beams WHERE id = :beamId")
+    suspend fun getBeamById(beamId: String): Beam?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertBeam(beam: Beam)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertBeams(beams: List<Beam>)
+
+    @Update
+    suspend fun updateBeam(beam: Beam)
+
+    @Query("DELETE FROM beams WHERE id = :beamId")
+    suspend fun deleteBeamById(beamId: String)
+}
+
+@Dao
+interface TakaDao {
+    @Query("SELECT * FROM takas ORDER BY updateTime DESC")
+    fun getAllTakas(): Flow<List<Taka>>
+
+    @Query("SELECT * FROM takas")
+    suspend fun getAllTakasList(): List<Taka>
+
+    @Query("SELECT * FROM takas WHERE id LIKE 'TK-%' ORDER BY id DESC LIMIT 1")
+    suspend fun getLastTakaGenerated(): Taka?
+
+    @Query("SELECT * FROM takas WHERE beamId = :beamId ORDER BY cutNumber ASC")
+    fun getTakasForBeam(beamId: String): Flow<List<Taka>>
+
+    @Query("SELECT * FROM takas WHERE beamId = :beamId ORDER BY cutNumber ASC")
+    suspend fun getTakasListForBeam(beamId: String): List<Taka>
+
+    @Query("SELECT * FROM takas WHERE id = :takaId")
+    suspend fun getTakaById(takaId: String): Taka?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTakas(takas: List<Taka>)
+
+    @Update
+    suspend fun updateTaka(taka: Taka)
+
+    @Query("DELETE FROM takas WHERE beamId = :beamId")
+    suspend fun deleteTakasByBeam(beamId: String)
+}
+
+@Dao
+interface UnitFabricPrefixDao {
+    @Query("SELECT * FROM unit_fabric_prefixes")
+    fun getAllPrefixesFlow(): Flow<List<UnitFabricPrefix>>
+
+    @Query("SELECT * FROM unit_fabric_prefixes")
+    suspend fun getAllPrefixes(): List<UnitFabricPrefix>
+
+    @Query("SELECT * FROM unit_fabric_prefixes WHERE unitId = :unitId AND fabricType = :fabricType LIMIT 1")
+    suspend fun getPrefix(unitId: String, fabricType: String): UnitFabricPrefix?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertPrefix(prefix: UnitFabricPrefix)
+
+    @Delete
+    suspend fun deletePrefix(prefix: UnitFabricPrefix)
+}
+
+@Dao
+interface GalaRateConfigDao {
+    @Query("SELECT * FROM gala_rates ORDER BY galaName ASC")
+    fun getAllGalaRates(): Flow<List<GalaRateConfig>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertGalaRate(config: GalaRateConfig)
+
+    @Delete
+    suspend fun deleteGalaRate(config: GalaRateConfig)
+}
+
+@Dao
+interface HamalWorkerDao {
+    @Query("SELECT * FROM hamal_workers ORDER BY name ASC")
+    fun getAllHamalWorkers(): Flow<List<HamalWorker>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertHamalWorker(worker: HamalWorker)
+
+    @Delete
+    suspend fun deleteHamalWorker(worker: HamalWorker)
+}
+

@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Textile Factory Manager - Master Specification Prompt Blueprint</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            scroll-behavior: smooth;
+        }
+        .code-font {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #312e81;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4338ca;
+        }
+        .tab-active {
+            border-color: #3b82f6;
+            color: #3b82f6;
+            background: rgba(59, 130, 246, 0.08);
+        }
+    </style>
+</head>
+<body class="bg-[#0b0f19] text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+
+    <!-- Top Glow Header -->
+    <header class="gradient-bg border-b border-indigo-950/80 sticky top-0 z-50 backdrop-blur-md bg-opacity-90 px-6 py-4 flex items-center justify-between shadow-2xl">
+        <div class="flex items-center gap-3">
+            <div class="bg-gradient-to-tr from-blue-600 to-indigo-600 p-2.5 rounded-xl text-white shadow-xl shadow-indigo-900/45 border border-indigo-500/20">
+                <i class="fa-solid fa-microchip text-lg animate-pulse"></i>
+            </div>
+            <div>
+                <h1 class="text-lg font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-blue-400">TEXTILE MANAGER BLUEPRINT</h1>
+                <p class="text-[10px] uppercase font-bold text-indigo-400/80 tracking-wider">Ultimate Modular Android Replication Prompt</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="copyMasterPrompt()" class="bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs px-4 py-2 rounded-lg transition-all duration-300 shadow-lg shadow-blue-900/50 flex items-center gap-2 border border-blue-400/30">
+                <i class="fa-solid fa-copy"></i> Copy Master Prompt
+            </button>
+            <a href="#prompt-viewer" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs px-3.5 py-2 rounded-lg transition-all border border-slate-700/60 flex items-center gap-1.5">
+                <i class="fa-solid fa-code"></i> Raw Spec
+            </a>
+        </div>
+    </header>
+
+    <!-- App Overview Hub banner -->
+    <div class="relative overflow-hidden mb-8 border-b border-indigo-950/40 bg-[#0c1020] py-12 px-6">
+        <div class="absolute -top-48 -left-48 w-96 h-96 bg-indigo-900/20 rounded-full blur-3xl"></div>
+        <div class="absolute -bottom-48 -right-48 w-96 h-96 bg-blue-900/15 rounded-full blur-3xl"></div>
+        
+        <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8 items-center relative z-10">
+            <div class="lg:col-span-2 space-y-4">
+                <span class="bg-indigo-950 border border-indigo-500/30 text-indigo-400 text-[10px] font-black tracking-widest px-3 py-1 rounded-full uppercase">Software Specification Kit</span>
+                <h2 class="text-3xl lg:text-4xl font-extrabold tracking-tight leading-none text-white">
+                    Re-compile or Clone the Entire <br><span class="text-blue-400">Textile Factory ERP</span> in Minutes
+                </h2>
+                <p class="text-slate-400 text-sm max-w-xl leading-relaxed">
+                    This file encapsulates a comprehensive, production-tested software catalog specification prompt. Use it in any advanced LLM (like Gemini 1.5 Pro or Gemini 2.0 Flash) to instantly recreate, extend, or prototype this precise Jetpack Compose, offline-first Room Database textile management application.
+                </p>
+                <div class="flex flex-wrap items-center gap-4 pt-2">
+                    <div class="bg-slate-900/85 border border-slate-800 rounded-xl px-4 py-2.5 flex items-center gap-2.5">
+                        <i class="fa-solid fa-code text-[#3b82f6]"></i>
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-500 uppercase">Persistence</p>
+                            <p class="text-xs font-black text-slate-200">Room (7 Entities)</p>
+                        </div>
+                    </div>
+                    <div class="bg-slate-900/85 border border-slate-800 rounded-xl px-4 py-2.5 flex items-center gap-2.5">
+                        <i class="fa-solid fa-cubes text-[#ef4444]"></i>
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-500 uppercase">Architecture</p>
+                            <p class="text-xs font-black text-slate-200">MVVM / StateFlow</p>
+                        </div>
+                    </div>
+                    <div class="bg-slate-900/85 border border-slate-800 rounded-xl px-4 py-2.5 flex items-center gap-2.5">
+                        <i class="fa-solid fa-wand-magic-sparkles text-[#10b981]"></i>
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-500 uppercase">UI System</p>
+                            <p class="text-xs font-black text-slate-200">Jetpack Compose M3</p>
+                        </div>
+                    </div>
+                    <div class="bg-slate-900/85 border border-slate-800 rounded-xl px-4 py-2.5 flex items-center gap-2.5">
+                        <i class="fa-solid fa-print text-[#f59e0b]"></i>
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-500 uppercase">Export Formats</p>
+                            <p class="text-xs font-black text-slate-200">CSV & Multi-page PDF</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-indigo-950/30 border border-indigo-900/60 p-6 rounded-2xl shadow-xl space-y-4">
+                <h4 class="text-sm font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-lightbulb text-amber-400"></i> How to Use This Document
+                </h4>
+                <ul class="text-xs text-slate-300 space-y-3">
+                    <li class="flex gap-2">
+                        <span class="text-blue-400 font-bold">1.</span>
+                        <span>Click <strong>Copy Master Prompt</strong> to store the full instruction block in your clipboard.</span>
+                    </li>
+                    <li class="flex gap-2">
+                        <span class="text-blue-400 font-bold">2.</span>
+                        <span>Paste it into your target LLM system inside a workspace or code environment.</span>
+                    </li>
+                    <li class="flex gap-2">
+                        <span class="text-blue-400 font-bold">3.</span>
+                        <span>The model will understand the entire application structure and can write all Kotlin/Compose elements perfectly.</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Working Area -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 lg:px-6 pb-20 grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Navigation Menu Checklist on left -->
+        <aside class="lg:col-span-3 space-y-4">
+            <div class="sticky top-24 space-y-4">
+                <div class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-4 shadow-md">
+                    <h3 class="text-xs font-black text-indigo-400 uppercase tracking-widest mb-3">Specification Map</h3>
+                    <nav class="flex flex-col gap-1 text-sm">
+                        <button onclick="scrollToSec('sec-meta')" class="px-3 py-2 rounded-lg text-left font-semibold text-slate-400 hover:text-white hover:bg-slate-800/60 transition flex items-center gap-2">
+                            <i class="fa-solid fa-database text-xs text-slate-500"></i> Metadata & Identity
+                        </button>
+                        <button onclick="scrollToSec('sec-schema')" class="px-3 py-2 rounded-lg text-left font-semibold text-slate-400 hover:text-white hover:bg-slate-800/60 transition flex items-center gap-2">
+                            <i class="fa-solid fa-table text-xs text-slate-500"></i> Database Entities (Room)
+                        </button>
+                        <button onclick="scrollToSec('sec-logic')" class="px-3 py-2 rounded-lg text-left font-semibold text-slate-400 hover:text-white hover:bg-slate-800/60 transition flex items-center gap-2">
+                            <i class="fa-solid fa-code-commit text-xs text-slate-500"></i> Business Logic Triggers
+                        </button>
+                        <button onclick="scrollToSec('sec-screens')" class="px-3 py-2 rounded-lg text-left font-semibold text-slate-400 hover:text-white hover:bg-slate-800/60 transition flex items-center gap-2">
+                            <i class="fa-solid fa-mobile-screen text-xs text-slate-500"></i> Screen-wise Layout Specs
+                        </button>
+                        <button onclick="scrollToSec('sec-exports')" class="px-3 py-2 rounded-lg text-left font-semibold text-slate-400 hover:text-white hover:bg-slate-800/60 transition flex items-center gap-2">
+                            <i class="fa-solid fa-file-export text-xs text-slate-500"></i> Excel & PDF Format Spec
+                        </button>
+                    </nav>
+                </div>
+                
+                <div class="bg-[#111625] border border-blue-900/40 p-4 rounded-xl text-xs space-y-2">
+                    <p class="font-extrabold text-blue-400 uppercase tracking-wider">Replication Scope</p>
+                    <p class="text-slate-400 leading-relaxed">
+                        This spec guarantees complete fidelity. It covers warp calculations, sequence range limits, dynamic and consecutive taka serial numbers, and automatic roll counts inside jetpack loom containers.
+                    </p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Specifications Context details on right -->
+        <section class="lg:col-span-9 space-y-10">
+
+            <!-- METADATA & IDENTITY -->
+            <div id="sec-meta" class="bg-slate-900/50 border border-slate-800/80 p-6 rounded-2xl shadow-xl space-y-4">
+                <div class="flex items-center justify-between border-b border-indigo-950/80 pb-3">
+                    <h3 class="text-lg font-black text-white flex items-center gap-2.5">
+                        <span class="p-1 px-2.5 rounded bg-blue-500/10 text-blue-400 text-xs font-black">01</span>
+                        App Metadata & Core Identity
+                    </h3>
+                    <i class="fa-solid fa-gear text-slate-600"></i>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-300">
+                    <p class="leading-relaxed">
+                        <strong>Launcher Application ID:</strong><br>
+                        Set <code>applicationId</code> dynamically per deployment. Keeps the Java namespace as <code>com.example</code>, ensuring R class references and database paths remain safe and unperturbed during clones.
+                    </p>
+                    <p class="leading-relaxed">
+                        <strong>Visual Theme Specs:</strong><br>
+                        Material Design 3 (M3) utilizing an industrial high-contrast dark palette (Deep Indigo, Cosmic Slate Background, Teal Green accents, and soft Coral Highlights). Uses dynamic color overrides to maintain high visibility in dusty loom environments.
+                    </p>
+                </div>
+            </div>
+
+            <!-- DATABASE ENTITIES SCHEMA -->
+            <div id="sec-schema" class="bg-slate-900/50 border border-slate-800/80 p-6 rounded-2xl shadow-xl space-y-4">
+                <div class="flex items-center justify-between border-b border-indigo-950/80 pb-3">
+                    <h3 class="text-lg font-black text-white flex items-center gap-2.5">
+                        <span class="p-1 px-2.5 rounded bg-blue-500/10 text-blue-400 text-xs font-black">02</span>
+                        Complete SQLite Database Schema (Room)
+                    </h3>
+                    <i class="fa-solid fa-table text-slate-600"></i>
+                </div>
+                
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    The local persistent engine uses an offline-first Room database structure consisting of seven cohesive tables that model the complete warping-to-weaving lifecycle of textile production:
+                </p>
+
+                <!-- Entity Cards Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    
+                    <!-- WarpingMachine -->
+                    <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-800 space-y-2">
+                        <span class="text-amber-400 code-font text-xs font-bold">WarpingMachine</span>
+                        <p class="text-[11px] text-slate-400 leading-normal">
+                            Represents Warping units with numeric range isolation to block sequence cross-overs.
+                        </p>
+                        <div class="text-[10px] code-font text-slate-500">
+                            - id: String (Primary Key)<br>
+                            - rangeStart: Int (Sequence Starting Range)<br>
+                            - rangeEnd: Int (Sequence Ending Range)<br>
+                            - operatorName: String (Assigned Warper)
+                        </div>
+                    </div>
+
+                    <!-- Powerloom -->
+                    <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-800 space-y-2">
+                        <span class="text-amber-400 code-font text-xs font-bold">Powerloom</span>
+                        <p class="text-[11px] text-slate-400 leading-normal">
+                            Individual looms, referenced by dynamic "Unit-Loom" identifiers.
+                        </p>
+                        <div class="text-[10px] code-font text-slate-500">
+                            - id: String (Primary Key, e.g. "Unit 1-12")<br>
+                            - unitId: String (e.g. "Unit 1")<br>
+                            - loomNumber: String (e.g. "12")<br>
+                            - activeBeamId: String? (Warp Beam currently mounted)
+                        </div>
+                    </div>
+
+                    <!-- Beam -->
+                    <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-800 space-y-2 col-span-1 md:col-span-2">
+                        <span class="text-[#3b82f6] code-font text-xs font-bold">Beam</span>
+                        <p class="text-[11px] text-slate-400 leading-normal">
+                            Main warping beam. Tracks configuration limits, location (warehouse, unit powerlooms, completion logs) and rate-scaling indexes:
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px] code-font text-slate-500">
+                            <div>
+                                - id: String (Primary Key)<br>
+                                - beamNumber: String (User-input validation against machine scope)<br>
+                                - warpingMachineId: String (Machine mapping)<br>
+                                - beamType: String (Fabric/yarn type configure)<br>
+                                - status: String ("CREATED", "WAREHOUSE", "ON_LOOM", "COMPLETED")
+                            </div>
+                            <div>
+                                - totalCuts: Int (Default 9, specifies maximum Taka rolls)<br>
+                                - ends: Int (Warp Ends count)<br>
+                                - operatorRate: Double (Warping wage credit per cut)<br>
+                                - warehouseLocation: String?, unitId: String?, loomNumber: String?<br>
+                                - createdTime: Long, placementTime: Long?, completionTime: Long?
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Taka -->
+                    <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-800 space-y-2 col-span-1 md:col-span-2">
+                        <span class="text-[#10b981] code-font text-xs font-bold">Taka (Roll cuts harvested)</span>
+                        <p class="text-[11px] text-slate-400 leading-normal">
+                            Taka units refer to individual cuts harvested from a warp beam. Pre-generated automatically as "REMAINING" upon beam creation.
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px] code-font text-slate-500">
+                            <div>
+                                - id: String (Primary Key, e.g. "TK-00001" sequential)<br>
+                                - beamId: String (Linked warp beam)<br>
+                                - cutNumber: Int (Consecutive cut tracker e.g. 1 to 9)<br>
+                                - status: String ("REMAINING", "PRODUCED")
+                            </div>
+                            <div>
+                                - meter: Double (Harvested scale in meters)<br>
+                                - weight: Double (Harvested scale in Kg)<br>
+                                - averageWeight: Double (Calculated weight / meter ratio)<br>
+                                - updateTime: Long? (Epoch logged timestamp of production / reaping)<br>
+                                - takaNumber: String? (Dynamic customized barcode string)
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BeamTypeConfig -->
+                    <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-800 space-y-2">
+                        <span class="text-amber-400 code-font text-xs font-bold">BeamTypeConfig</span>
+                        <p class="text-[11px] text-slate-400 leading-normal">
+                            Central config to default warp ends, total cuts, and operator credit pricing.
+                        </p>
+                        <div class="text-[10px] code-font text-slate-500">
+                            - name: String (Primary Key)<br>
+                            - description: String<br>
+                            - ends: Int<br>
+                            - defaultCuts: Int<br>
+                            - operatorRate: Double
+                        </div>
+                    </div>
+
+                    <!-- UnitFabricPrefix -->
+                    <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-800 space-y-2">
+                        <span class="text-amber-400 code-font text-xs font-bold">UnitFabricPrefix</span>
+                        <p class="text-[11px] text-slate-400 leading-normal">
+                            Prefix mapping for loom-wise Taka numbers (e.g. Unit 1 Cotton -> "U1C-xxxx").
+                        </p>
+                        <div class="text-[10px] code-font text-slate-500">
+                            - unitId: String (Primary Key Part 1)<br>
+                            - fabricType: String (Primary Key Part 2)<br>
+                            - prefix: String
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- BUSINESS LOGIC TRIGGERS -->
+            <div id="sec-logic" class="bg-slate-900/50 border border-slate-800/80 p-6 rounded-2xl shadow-xl space-y-4">
+                <div class="flex items-center justify-between border-b border-indigo-950/80 pb-3">
+                    <h3 class="text-lg font-black text-white flex items-center gap-2.5">
+                        <span class="p-1 px-2.5 rounded bg-blue-500/10 text-blue-400 text-xs font-black">03</span>
+                        Critical Warp & Weave Core Business Rules
+                    </h3>
+                    <i class="fa-solid fa-code-commit text-slate-600"></i>
+                </div>
+                
+                <div class="space-y-4 text-xs text-slate-300">
+                    <div class="flex items-start gap-3">
+                        <div class="mt-0.5 bg-blue-500/10 text-blue-400 p-1.5 rounded text-[10px]"><i class="fa-solid fa-1"></i></div>
+                        <div>
+                            <p class="font-bold text-white mb-0.5">Warp Beam Number Sequence Guardrail</p>
+                            <p class="text-slate-400 leading-relaxed">
+                                Users specify numeric IDs for beams. The system must query the linked `WarpingMachine` limits and verify if the entered beam number integer falls within <code>WarpingMachine.rangeStart</code> & <code>WarpingMachine.rangeEnd</code>. Cross-overs must block registration to avoid serial misuse.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-3">
+                        <div class="mt-0.5 bg-blue-500/10 text-blue-400 p-1.5 rounded text-[10px]"><i class="fa-solid fa-2"></i></div>
+                        <div>
+                            <p class="font-bold text-white mb-0.5">Auto-Creation of Taka Cuts on Beam Registration</p>
+                            <p class="text-slate-400 leading-relaxed">
+                                Standard databases use individual production logs. Upon Beam generation, the Room Repository triggers an automatic transaction prepopulating exactly <code>Beam.totalCuts</code> child records in the Taka table with sequential <code>cutNumber</code> values (e.g. 1 to 9), setting status as "REMAINING". No manual cut setup is required.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-3">
+                        <div class="mt-0.5 bg-blue-500/10 text-blue-400 p-1.5 rounded text-[10px]"><i class="fa-solid fa-3"></i></div>
+                        <div>
+                            <p class="font-bold text-white mb-0.5">Customized Taka Serial Identification Numbers</p>
+                            <p class="text-slate-400 leading-relaxed">
+                                When a weaver harvests / reaps a Taka cut on the Powerloom Unit, the system queries the active loom's <code>unitId</code> and mounted beam's <code>beamType</code> mapping inside the <code>UnitFabricPrefix</code> repository. On completion, it generates a sequential code like <code>[Prefix]-[SequentialCount]</code>. If no prefix config exists, it defaults to ID.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SCREENS AND NAVIGATION -->
+            <div id="sec-screens" class="bg-slate-900/50 border border-slate-800/80 p-6 rounded-2xl shadow-xl space-y-4">
+                <div class="flex items-center justify-between border-b border-indigo-950/80 pb-3">
+                    <h3 class="text-lg font-black text-white flex items-center gap-2.5">
+                        <span class="p-1 px-2.5 rounded bg-blue-500/10 text-blue-400 text-xs font-black">04</span>
+                        Comprehensive UI Assembly & Screen Structures
+                    </h3>
+                    <i class="fa-solid fa-mobile-screen text-slate-600"></i>
+                </div>
+
+                <div class="space-y-4 text-xs text-slate-300">
+                    <div class="border-l-2 border-indigo-800 pl-4 space-y-1.5">
+                        <p class="font-bold text-white text-sm">A. Dynamic Dashboard View Drawer</p>
+                        <p class="text-slate-400 leading-relaxed">
+                            Combines metrics in scannable panels: Active Mounted Beams, Warehouse storage inventories, reaped Taka counts, remaining cuts on looms, and live weaver alert limits. Highlights powerlooms needing immediate beam replacements.
+                        </p>
+                    </div>
+
+                    <div class="border-l-2 border-indigo-800 pl-4 space-y-1.5">
+                        <p class="font-bold text-white text-sm">B. Warping Machines & Beam Registration Configurator</p>
+                        <p class="text-slate-400 leading-relaxed">
+                            Tracks warper operators with detailed wage-rate profiles and sequence boundary setups. Handles warp beam registration forms with error highlights if inputs breach machine numeric series validations.
+                        </p>
+                    </div>
+
+                    <div class="border-l-2 border-indigo-800 pl-4 space-y-1.5">
+                        <p class="font-bold text-white text-sm">C. Powerloom Unit Live Grid Tracking</p>
+                        <p class="text-slate-400 leading-relaxed">
+                            Provides bulk registration cards (e.g. registers looms 1 to 24 inside Unit 1 automatically). Lists mounted beam indexes and has clean dragging or simple tap drop-downs to transfer beams from Warehouse storage rooms directly onto specific powerloom spindles. Displays visual inline linear progress bars indicating remaining cuts left on the loom out of 9.
+                        </p>
+                    </div>
+
+                    <div class="border-l-2 border-indigo-800 pl-4 space-y-1.5">
+                        <p class="font-bold text-white text-sm">D. Roll Harvest Registry (Taka Reaping Center)</p>
+                        <p class="text-slate-400 leading-relaxed">
+                            A highly optimized, high-speed data-entry dialog. The weaver can tap on any mounted loom, select the sequential cut to reap (e.g., Cut #2), type in the exact weight (Kg) and length (Meters), and witness automatic calculations of fabric density ratios. Clicking "Reap" triggers prefix generation rules, signs the cut, updates room states, and archives the completed roll.
+                        </p>
+                    </div>
+
+                    <div class="border-l-2 border-indigo-800 pl-4 space-y-1.5">
+                        <p class="font-bold text-white text-sm">E. Warper Salaries & Wage Scheduling Board</p>
+                        <p class="text-slate-400 leading-relaxed">
+                            Compiles warping operator credits automatically by matching recorded warp beams against registered rate schedules. Supports month filtering, itemized wage bills, and single-click share integrations.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- REPORT CENTER EXPORTS -->
+            <div id="sec-exports" class="bg-slate-900/50 border border-slate-800/80 p-6 rounded-2xl shadow-xl space-y-4">
+                <div class="flex items-center justify-between border-b border-indigo-950/80 pb-3">
+                    <h3 class="text-lg font-black text-white flex items-center gap-2.5">
+                        <span class="p-1 px-2.5 rounded bg-blue-500/10 text-blue-400 text-xs font-black">05</span>
+                        Intelligent Excel & Multi-Page PDF Exporters
+                    </h3>
+                    <i class="fa-solid fa-file-export text-slate-600"></i>
+                </div>
+
+                <div class="space-y-4 text-xs text-slate-300">
+                    <p class="leading-relaxed">
+                        Export engines must handle dense tabular records without relying on external cloud-rendering or headless web APIs. Code must use raw canvas drawing (PDF) and string builders (Excels) wrapped in system share intents.
+                    </p>
+                    
+                    <!-- Export Details Sub-grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-indigo-950/20 p-4 rounded-xl border border-indigo-900/50 space-y-2">
+                            <span class="text-blue-400 font-bold block"><i class="fa-solid fa-file-csv"></i> Excel/CSV Spreadsheet Spec</span>
+                            <p class="text-slate-400 text-[11px] leading-relaxed">
+                                Generated locally using dynamic StringBuilders containing structured data. Columns must support standard textile formatting and escapes. Features multiple sections: full metadata summaries, registered machines mapping, beam inventories, completed taka rolls registers, and loom unit-wise crop/harvest outputs.
+                            </p>
+                        </div>
+                        <div class="bg-indigo-950/20 p-4 rounded-xl border border-indigo-900/50 space-y-2">
+                            <span class="text-blue-400 font-bold block"><i class="fa-solid fa-file-pdf"></i> Multi-Page Native PDF Canvas Spec</span>
+                            <p class="text-slate-400 text-[11px] leading-relaxed">
+                                Utilizes custom <code>PDFBuilder</code> wrappers around standard <code>PdfDocument</code>. Rather than static page budgets which crash when datasets exceed limits, the builder computes programmatic y-height limits:
+                                <code class="block mt-1 p-1 bg-slate-950 rounded text-[9px] text-emerald-400">checkPageSpace(requiredHeight)</code>
+                                Automatically triggers page splits, draws headers, numbers pages, places corporate logo grids, tabular columns, and adds authorized plant executive signature cards at the footer of the final sheet.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PROMPT VIEWER & COPY CENTER -->
+            <div id="prompt-viewer" class="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl space-y-4">
+                <div class="flex items-center justify-between border-b border-indigo-950/80 pb-3">
+                    <h3 class="text-lg font-black text-white flex items-center gap-2">
+                        <i class="fa-solid fa-clipboard-list text-blue-400"></i>
+                        The Ultimate Instruction System Master Prompt
+                    </h3>
+                    <span class="text-[10px] bg-slate-800 text-slate-400 font-bold px-2 py-1 rounded">PROMPT TEMPLATE</span>
+                </div>
+
+                <p class="text-xs text-slate-400">
+                    Below is the raw, detailed system instruction prompt. Click the button above to copy this exact block. Use it inside any generative AI environment to initialize compilation.
+                </p>
+
+                <!-- Code Pre container -->
+                <div class="relative bg-slate-950 rounded-xl p-4 border border-slate-850 overflow-hidden">
+                    <div class="absolute right-4 top-4">
+                        <button onclick="copyMasterPrompt()" class="bg-emerald-600 hover:bg-emerald-500 text-white p-2 rounded shadow transition text-xs flex items-center gap-1.5 font-bold">
+                            <i class="fa-solid fa-copy"></i> Copy
+                        </button>
+                    </div>
+                    <pre class="code-font text-[10px] text-slate-300 leading-relaxed overflow-x-auto h-96 select-all whitespace-pre-wrap pr-16" id="prompt-content">Act as an expert mobile software architect and Android engineer. Build a highly polished, offline-first production Textile Factory ERP application named "Textile Manager" (com.example) using modern Kotlin, Jetpack Compose UI, Room Database persistence, and MVVM state bindings.
+
+The application operates as a full-spectrum ledger orchestrating warp machine sequencing, beam placement, and loom-wise cut (Taka) harvest tracking. Focus on pristine visual design, extreme data validation, dynamic naming layouts, and reliable multi-page on-device document exports.
+
+TECHNICAL REQUIREMENTS:
+1. DESIGN & STYLE SYSTEM:
+   - Modern Material 3 dark system theme: Industrial Deep Indigo (#1A5276), Cosmic Slate dark background, Teal accents, and warm highlights.
+   - Smooth entry animations, 48dp strict target zones for controls.
+   - Flow metrics represented inside compact, visual linear meters and micro-indicators.
+
+2. DATABASE DATA MODEL & ROOM PERSISTENCE SCHEMA:
+   Create a comprehensive Room database with these robust tables:
+   - warehouse_locations: name (PrimaryKey) String.
+   - warping_machines: id (PrimaryKey) String, rangeStart (Int), rangeEnd (Int), operatorName (String) containing the operators registered with it.
+   - powerlooms: id (PrimaryKey) String in format "UnitId-LoomNo" e.g., "Unit 1-12", unitId (String), loomNumber (String), activeBeamId (String?) matching currently placed warp beam or NULL if idle.
+   - beams: id (PrimaryKey) UUID, beamNumber (String), warpingMachineId (String), beamType (String), status (String) enum: "CREATED", "WAREHOUSE", "ON_LOOM", "COMPLETED", warehouseLocation (String?), unitId (String?), loomNumber (String?), dateString (String), totalCuts (Int, defaults to 9), ends (Int), operatorRate (Double), createdTime (Long), placementTime (Long?), completionTime (Long?).
+   - beam_types: name (PrimaryKey) e.g., Cotton, Filament, Viscose; description (String), ends (Int), defaultCuts (Int), operatorRate (Double).
+   - takas: id (PrimaryKey) sequential unique String, beamId (String), cutNumber (Int), status (String) enum: "REMAINING", "PRODUCED", meter (Double), weight (Double), averageWeight (Double), updateTime (Long?), takaNumber (String?).
+   - unit_fabric_prefixes: unitId (String), fabricType (String), prefix (String) mapping custom invoice formats, Composite Key ["unitId", "fabricType"].
+
+3. STRICT BUSINESS LOGIC CONSTRAINTS & CORE OPERATIONS:
+   - SEED DEFAULTS: Prepopulate some standard mock units on launch (e.g., Warping Machines M1, M2, M3; default configs for Cotton and Viscose, default storage locations).
+   - BEAM REGISTRATION BOUNDS: A loom-master types a Beam ID digit (e.g., "1050"). Query the linked Warping Machine record; if the number lies outside its [rangeStart..rangeEnd] limits, block submission with explicit error details.
+   - AUTO-GENERATION ENGINE: Triggered upon Beam creation. Prepopulates the associated child cuts in Room (Taka table) corresponding to the beam's totalCuts limit (usually 9), set as "REMAINING". No manual line registration.
+   - SEQUENTIAL TAKA PICKING: Reapers can only harvest cuts matching the sequence of mounted beams. Block Cut #3 input if Cut #2 hasn't been completed.
+   - CUSTOM INVOICING PREFIX CONVENTIONS: When harvesting a cut, generate consecutive serial codes like "U1-COT-00045" matching prefixes indexed in configuration tables. Handle index fallbacks to primary IDs if configs are absent.
+
+4. USER ACTIONS & SCREEN-WISE COMPOSE LAYOUTS:
+   - DASHBOARD CENTER: Fast KPIs of all active inventory, warehouse registers, completed rolls, and visual warning bars representing remaining cuts at risk of depleting on-loom active threads.
+   - WARPING CONTROLLER: Form components to seed machines, edit series ranges, customize warping operators and rates.
+   - LOOM WORKSPACE: Visual layout of powerlooms structured in visual units. Handles bulk registries (e.g. loops 1 to 24 in Unit 2). Allows choosing active beams from warehouse storage rooms and placing them on active positions, setting loom profiles as active.
+   - TAKA REAPER: Direct modal popup triggered when clicking an active loom with mounted threads. Lets the worker record exact roll meters and kilograms. Recalculates fabric density weights on every character stroke. Tapping Submit switches Taka status to PRODUCED, assigns the dynamic prefix code, logs time, and auto-completes the beam once the final cut has been successfully harvested.
+   - WARPING OPERATOR WAGES SHEET: Computes operator salaries by aggregating warped cuts multiplied by indexed session rates, supporting monthly filters.
+
+5. ADVANCED EXPORTER MECHANISMS (CSV & LOCAL PDF):
+   - EXCEL EXPORTER helper: Serializes complete database records into a single CSV spreadsheet string, segmented into detailed panels (Factory Summary Header, Warper logs, Beam registers, Completed roll cuts registry, and Powerloom unit performance yields).
+   - NATIVE MULTI-PAGE PDF BUILDER: Avoid generic single-page exports which crash or overflow when factory ledgers grow. Create a custom coordinate budget wrapper. Calculate active page margins and y-height ceilings. Compute:
+     "checkPageSpace(requiredHeight)"
+     If space is depleted, automatically finalize the active page, output running watermarks, increment sheet targets, append modern blue banners, and resume drawing. Render beautiful corporate summary panels, loom production columns, and append plant manager sign-off markers on the final page sheet.
+
+Complete all files within MVVM architecture, ensuring comprehensive lifecycle binders, robust Coroutine scopes, the usage of StateFlow, and flawless error validations.</pre>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- UI Interaction Script & Dynamic Mechanics -->
+    <script>
+        function scrollToSec(id) {
+            const el = document.getElementById(id);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        function copyMasterPrompt() {
+            const copyText = document.getElementById("prompt-content").innerText;
+            navigator.clipboard.writeText(copyText).then(() => {
+                alert("Master prompt cloned successfully to clipboard! You are ready to recreate the app in your LLM of choice.");
+            }).catch(err => {
+                console.error("Failed to copy blueprint prompt contents: ", err);
+            });
+        }
+    </script>
+
+</body>
+</html>

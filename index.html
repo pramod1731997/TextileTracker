@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gala & Taka Data Manager (Android Sync)</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .mono-font { font-family: 'JetBrains Mono', monospace; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+    <div id="app" class="flex-grow flex flex-col" v-cloak>
+        <!-- Header -->
+        <header class="bg-indigo-900 text-white shadow-xl px-6 py-4 flex flex-wrap items-center justify-between gap-4 border-b border-indigo-950">
+            <div class="flex items-center gap-3">
+                <div class="bg-amber-400 text-indigo-950 p-2.5 rounded-xl shadow-md flex items-center justify-center">
+                    <i class="fa-solid fa-industry text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight">Textile Gala Hub</h1>
+                    <p class="text-xs text-indigo-200">Interactive Data Entry, Management & JSON Android Sync</p>
+                </div>
+            </div>
+            
+            <!-- Quick Actions -->
+            <div class="flex items-center gap-2">
+                <button @click="triggerDownload" class="bg-amber-500 hover:bg-amber-400 text-indigo-950 px-4 py-2 rounded-lg font-bold text-sm tracking-wide shadow transition flex items-center gap-2">
+                    <i class="fa-solid fa-download"></i> Export JSON Backup
+                </button>
+                <div class="relative">
+                    <input type="file" ref="fileInput" @change="handleFileImport" accept=".json" class="hidden">
+                    <button @click="$refs.fileInput.click()" class="bg-indigo-700 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg font-bold text-sm tracking-wide shadow transition flex items-center gap-2 border border-indigo-600">
+                        <i class="fa-solid fa-file-import"></i> Sync JSON File
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs Container styled with Liquid Glass theme -->
+        <div class="px-4 py-2 bg-slate-50 flex justify-center">
+            <nav class="w-full max-w-5xl rounded-full bg-indigo-950/95 backdrop-blur-md shadow-lg border border-white/10 p-1 flex gap-1 items-center overflow-x-auto scrollbar-none">
+                <button v-for="tab in tabs" :key="tab.id" @click="activeTab = tab.id"
+                    :class="['px-4 py-2 rounded-full font-bold text-xs uppercase tracking-wider transition-all whitespace-nowrap flex items-center gap-2', 
+                    activeTab === tab.id ? 'bg-amber-400 text-indigo-950 shadow-md scale-102' : 'hover:bg-indigo-900/60 text-slate-300 hover:text-white']">
+                    <i :class="tab.icon"></i> {{ tab.name }}
+                </button>
+            </nav>
+        </div>
+
+        <!-- App Alerts / Sync Info Bar -->
+        <div class="bg-indigo-50 border-b border-indigo-100 px-6 py-2.5 flex flex-wrap items-center justify-between text-xs text-indigo-950 gap-2">
+            <div class="flex items-center gap-2">
+                <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span class="font-semibold">Local Storage Saved:</span>
+                <span>{{ db.takas.length }} TAKAs, {{ db.beams.length }} Beams, {{ db.powerlooms.length }} Powerlooms loaded.</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <button @click="loadSampleData" class="text-indigo-600 hover:text-indigo-800 font-bold underline flex items-center gap-1">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Load Demo Setup
+                </button>
+                <span class="text-slate-400">|</span>
+                <button @click="resetLocalDatabase" class="text-rose-600 hover:text-rose-800 font-bold underline flex items-center gap-1">
+                    <i class="fa-solid fa-trash-can"></i> Purge All
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <main class="flex-grow p-4 md:p-6 max-w-7xl w-full mx-auto">
+            <!-- Alert Screen Success/Error -->
+            <transition name="fade">
+                <div v-if="alert" :class="['mb-6 p-4 rounded-xl shadow-md flex items-center justify-between border', 
+                    alert.type === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800']">
+                    <div class="flex items-center gap-3">
+                        <i :class="['text-lg', alert.type === 'success' ? 'fa-solid fa-circle-check text-emerald-500' : 'fa-solid fa-triangle-exclamation text-rose-500']"></i>
+                        <span class="font-medium text-sm">{{ alert.message }}</span>
+                    </div>
+                    <button @click="alert = null" class="opacity-70 hover:opacity-100 text-lg">&times;</button>
+                </div>
+            </transition>
+
+            <!-- Dashboard Tab -->
+            <div v-show="activeTab === 'dashboard'" class="space-y-6">
+                <!-- Stat Cards -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4">
+                        <div class="bg-indigo-50 text-indigo-600 p-3 rounded-lg"><i class="fa-solid fa-layer-group text-xl"></i></div>
+                        <div>
+                            <p class="text-xs text-slate-500 font-bold uppercase">Beams Registered</p>
+                            <p class="text-2xl font-black text-indigo-950">{{ db.beams.length }}</p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4">
+                        <div class="bg-amber-50 text-amber-600 p-3 rounded-lg"><i class="fa-solid fa-circle-notch text-xl"></i></div>
+                        <div>
+                            <p class="text-xs text-slate-500 font-bold uppercase">Active on Looms</p>
+                            <p class="text-2xl font-black text-amber-950">{{ db.beams.filter(b => b.status === 'ON_LOOM').length }}</p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4">
+                        <div class="bg-emerald-50 text-emerald-600 p-3 rounded-lg"><i class="fa-solid fa-scissors text-xl"></i></div>
+                        <div>
+                            <p class="text-xs text-slate-500 font-bold uppercase">TAKAs Reaped</p>
+                            <p class="text-2xl font-black text-emerald-950">{{ db.takas.filter(t => t.status === 'PRODUCED').length }}</p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4">
+                        <div class="bg-rose-50 text-rose-600 p-3 rounded-lg"><i class="fa-solid fa-clock-rotate-left text-xl"></i></div>
+                        <div>
+                            <p class="text-xs text-slate-500 font-bold uppercase">Remaining Cuts</p>
+                            <p class="text-2xl font-black text-rose-950">{{ db.takas.filter(t => t.status === 'REMAINING').length }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Powerloom State Monitor -->
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                    <h3 class="text-base font-extrabold text-indigo-950 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-display text-indigo-500"></i> Powerloom Live status & Shortcuts
+                    </h3>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                        <div v-for="loom in db.powerlooms" :key="loom.id" class="border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col justify-between"
+                            :class="[loom.activeBeamId ? 'bg-amber-50/40 border-amber-200' : 'bg-slate-50/50']">
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="bg-indigo-900 text-white font-extrabold text-[10px] px-2 py-0.5 rounded-full uppercase">{{ loom.unitId }}</span>
+                                    <span class="font-extrabold text-xs text-slate-500">LOOM #{{ loom.loomNumber }}</span>
+                                </div>
+                                
+                                <div v-if="loom.activeBeamId" class="mt-2 space-y-1">
+                                    <div class="flex items-center gap-1 text-xs">
+                                        <i class="fa-solid fa-barcode text-amber-600 text-[10px]"></i>
+                                        <span class="font-bold text-slate-700">Beam: {{ getBeamShortName(loom.activeBeamId) }}</span>
+                                    </div>
+                                    <div class="text-[11px] text-slate-500 flex items-center justify-between">
+                                        <span>Cuts Remaining:</span>
+                                        <span class="font-bold text-slate-800">{{ getRemainingCutsOnLoomCount(loom) }} left</span>
+                                    </div>
+                                    <!-- Linear Progress Bar -->
+                                    <div class="w-full bg-slate-200 rounded-full h-1.5 mt-1 overflow-hidden">
+                                        <div class="bg-amber-500 h-1.5 rounded-full" :style="{ width: (getRemainingCutsOnLoomCount(loom) / 9 * 100) + '%' }"></div>
+                                    </div>
+                                </div>
+                                <div v-else class="text-xs text-slate-400 italic my-3 text-center">
+                                    No Beam Assigned
+                                </div>
+                            </div>
+
+                            <div class="mt-3 pt-3 border-t border-slate-100 flex gap-2">
+                                <button v-if="loom.activeBeamId" @click="goToReapPanel(loom)" class="flex-grow bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10.5px] uppercase tracking-wide py-1.5 px-2 rounded flex items-center justify-center gap-1 shadow">
+                                    <i class="fa-solid fa-scissors"></i> Reap Cut
+                                </button>
+                                <button v-else @click="activeTab = 'loom_assign'" class="flex-grow bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-[10.5px] uppercase tracking-wide py-1.5 px-2 rounded text-center">
+                                    Assemble Beam
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Simple HTML5 Canvas Charts for Visualizing Production -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                        <h4 class="text-sm font-extrabold text-slate-800 mb-3 uppercase tracking-wider">Meters Produced By Unit</h4>
+                        <div class="space-y-3">
+                            <div v-for="(meters, unit) in calculateProducedMetersByUnit" :key="unit" class="space-y-1">
+                                <div class="flex justify-between text-xs">
+                                    <span class="font-bold text-slate-700">{{ unit }}</span>
+                                    <span class="font-extrabold text-slate-900">{{ meters.toFixed(2) }} m</span>
+                                </div>
+                                <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                                    <div class="bg-indigo-600 h-full" :style="{ width: getMetersPercentage(meters) + '%' }"></div>
+                                </div>
+                            </div>
+                            <div v-if="Object.keys(calculateProducedMetersByUnit).length === 0" class="text-xs text-slate-400 italic py-6 text-center">
+                                No production recorded yet. Sync some daily TAKAs!
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between">
+                        <div>
+                            <h4 class="text-xs font-extrabold text-slate-500 uppercase tracking-wilder mb-2">Sync Guidelines</h4>
+                            <ul class="text-xs text-slate-600 space-y-2 list-disc pl-4">
+                                <li><strong>Export:</strong> Click "Export JSON Backup" above to save your browser data. Move it into your Android device and tap <span class="bg-slate-100 px-1 border rounded text-[10px] font-mono">Restore JSON Backup</span> in the app settings tab.</li>
+                                <li><strong>Import:</strong> Generate a backup in the Android app under the settings/backup panel and save the file. Load / drop it here using "Sync JSON File" to synchronize instantly!</li>
+                                <li>The local database sync is fully client-side and safely uses your local browser storage.</li>
+                            </ul>
+                        </div>
+                        <div class="bg-indigo-50 border border-indigo-100 rounded-lg p-3 text-[11px] text-indigo-950 mt-4">
+                            <i class="fa-solid fa-info-circle mr-1"></i> Use the tabs above to create beams, assign powerlooms, reap cuts, or calculate instant stock balances.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- JSON Sync Area Tab -->
+            <div v-show="activeTab === 'json_sync'" class="space-y-6">
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                    <h3 class="text-base font-extrabold text-indigo-950 mb-2">Raw JSON Database Transfer Panel</h3>
+                    <p class="text-xs text-slate-500 mb-4">View or patch the raw JSON backup object directly. You can copy and paste schemas freely.</p>
+
+                    <!-- Drag & Drop Zone -->
+                    <div @dragover.prevent @drop.prevent="handleFileDrop" class="border-2 border-dashed border-indigo-200 bg-indigo-50/20 hover:bg-indigo-50/50 rounded-xl p-6 text-center cursor-pointer transition mb-4">
+                        <i class="fa-solid fa-cloud-arrow-up text-indigo-500 text-3xl mb-2 animate-bounce"></i>
+                        <p class="text-sm font-bold text-indigo-950">Drag & Drop android-backup.json here</p>
+                        <p class="text-xs text-slate-400 mt-1">Accepts standard JSON exported directly from the mobile app</p>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="block text-xs font-bold uppercase text-slate-500">Live JSON Field Editor</label>
+                        <textarea v-model="rawJsonInput" rows="12" class="w-full text-xs font-mono p-3 bg-slate-900 text-sky-400 rounded-lg border border-slate-800 outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"></textarea>
+                    </div>
+
+                    <div class="mt-4 flex gap-2">
+                        <button @click="applyRawJson" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs uppercase px-4 py-2 rounded-lg shadow transition">
+                            Apply & Parse Database
+                        </button>
+                        <button @click="refreshRawJson" class="border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs uppercase px-4 py-2 rounded-lg transition">
+                            Format Current State
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Factory Setup Tab -->
+            <div v-show="activeTab === 'setup'" class="space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Warping Machines -->
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+                        <div class="flex items-center justify-between border-b pb-2">
+                            <h3 class="text-base font-extrabold text-indigo-950"><i class="fa-solid fa-gear text-indigo-500"></i> Warping Machines</h3>
+                            <button @click="showAddMachine = !showAddMachine" class="bg-indigo-600 text-white hover:bg-indigo-700 text-xs py-1 px-3.5 rounded font-extrabold">
+                                {{ showAddMachine ? 'Cancel' : 'Add Machine' }}
+                            </button>
+                        </div>
+
+                        <!-- Add machine form -->
+                        <div v-if="showAddMachine" class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                            <h4 class="text-xs font-extrabold uppercase text-slate-500">Insert New Machine Configuration</h4>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[10px] font-bold uppercase text-slate-400">Machine Code ID</label>
+                                    <input type="text" v-model="newMachine.id" placeholder="e.g. Machine 4" class="w-full text-xs p-2 border rounded outline-none focus:ring-1 focus:ring-indigo-500">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold uppercase text-slate-400">Operator Name</label>
+                                    <input type="text" v-model="newMachine.operatorName" placeholder="Anil Singh" class="w-full text-xs p-2 border rounded outline-none focus:ring-1 focus:ring-indigo-500">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[10px] font-bold uppercase text-slate-400">Beam Sequence Start</label>
+                                    <input type="number" v-model.number="newMachine.rangeStart" placeholder="4000" class="w-full text-xs p-2 border rounded outline-none focus:ring-1 focus:ring-indigo-500">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold uppercase text-slate-400">Beam Sequence End</label>
+                                    <input type="number" v-model.number="newMachine.rangeEnd" placeholder="4999" class="w-full text-xs p-2 border rounded outline-none focus:ring-1 focus:ring-indigo-500">
+                                </div>
+                            </div>
+                            <button @click="addWarpingMachine" class="w-full bg-indigo-650 hover:bg-indigo-700 text-white bg-indigo-600 font-bold text-xs py-2 rounded shadow">
+                                Create Warping Machine
+                            </button>
+                        </div>
+
+                        <!-- Machines List Table -->
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs bg-white rounded border overflow-hidden">
+                                <thead class="bg-slate-50 text-slate-500 uppercase font-bold border-b text-[10px]">
+                                    <tr>
+                                        <th class="p-2.5">ID</th>
+                                        <th class="p-2.5">Operator</th>
+                                        <th class="p-2.5">Prefix Range</th>
+                                        <th class="p-2.5 text-center">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="m in db.warping_machines" :key="m.id" class="border-b hover:bg-slate-50/50">
+                                        <td class="p-2.5 font-bold text-indigo-950">{{ m.id }}</td>
+                                        <td class="p-2.5">{{ m.operatorName }}</td>
+                                        <td class="p-2.5 font-mono text-slate-500">{{ m.rangeStart }} - {{ m.rangeEnd }}</td>
+                                        <td class="p-2.5 text-center">
+                                            <button @click="deleteWarpingMachine(m.id)" class="text-rose-500 hover:text-rose-700"><i class="fa-solid fa-trash-can"></i></button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Powerlooms & Unit Prefixes -->
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+                        <div class="flex items-center justify-between border-b pb-2">
+                            <h3 class="text-base font-extrabold text-indigo-950"><i class="fa-solid fa-server text-indigo-500"></i> Powerlooms setup</h3>
+                            <button @click="showAddLoom = !showAddLoom" class="bg-indigo-600 text-white hover:bg-indigo-700 text-xs py-1 px-3.5 rounded font-extrabold">
+                                {{ showAddLoom ? 'Cancel' : 'Add Loom' }}
+                            </button>
+                        </div>
+
+                        <!-- Add loom form -->
+                        <div v-if="showAddLoom" class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                            <h4 class="text-xs font-extrabold uppercase text-slate-500">Insert Loom details</h4>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[10px] font-bold uppercase text-slate-400">Unit ID</label>
+                                    <input type="text" v-model="newLoom.unitId" placeholder="Unit 1" class="w-full text-xs p-2 border rounded outline-none focus:ring-1 focus:ring-indigo-500">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold uppercase text-slate-400">Loom Number</label>
+                                    <input type="text" v-model="newLoom.loomNumber" placeholder="Loom No" class="w-full text-xs p-2 border rounded outline-none focus:ring-1 focus:ring-indigo-500">
+                                </div>
+                            </div>
+                            <button @click="addPowerloom" class="w-full bg-indigo-650 hover:bg-indigo-700 text-white bg-indigo-600 font-bold text-xs py-2 rounded shadow">
+                                Create Powerloom
+                            </button>
+                        </div>
+
+                        <!-- Loom List -->
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs bg-white rounded border overflow-hidden">
+                                <thead class="bg-slate-50 text-slate-500 uppercase font-bold border-b text-[10px]">
+                                    <tr>
+                                        <th class="p-2.5">Unit</th>
+                                        <th class="p-2.5">Loom #</th>
+                                        <th class="p-2.5">Active Beam</th>
+                                        <th class="p-2.5 text-center">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="l in db.powerlooms" :key="l.id" class="border-b hover:bg-slate-50/50">
+                                        <td class="p-2.5 font-bold text-indigo-950">{{ l.unitId }}</td>
+                                        <td class="p-2.5">{{ l.loomNumber }}</td>
+                                        <td class="p-2.5 font-bold text-amber-600">
+                                            {{ l.activeBeamId ? getBeamShortName(l.activeBeamId) : 'Empty' }}
+                                        </td>
+                                        <td class="p-2.5 text-center">
+                                            <button @click="deletePowerloom(l.id)" class="text-rose-500 hover:text-rose-700 hover:scale-105 active:scale-95 transition-transform"><i class="fa-solid fa-trash-can"></i></button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Unit Fabric Prefixes -->
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+                    <div class="flex items-center justify-between border-b pb-2">
+                        <h3 class="text-base font-extrabold text-indigo-950"><i class="fa-solid fa-tags text-indigo-500"></i> Unit Fabric Prefixes (Taka Sequencing)</h3>
+                        <button @click="showAddPrefix = !showAddPrefix" class="bg-indigo-600 text-white hover:bg-indigo-700 text-xs py-1 px-3.5 rounded font-extrabold">
+                            {{ showAddPrefix ? 'Cancel' : 'Configure Prefix' }}
+                        </button>
+                    </div>
+
+                    <!-- Add Prefix Form -->
+                    <div v-if="showAddPrefix" class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3 max-w-md">
+                        <h4 class="text-xs font-extrabold uppercase text-slate-500">Add Prefix Mapping</h4>
+                        <div class="grid grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase text-slate-400">Unit ID</label>
+                                <input type="text" v-model="newPrefix.unitId" placeholder="Unit 1" class="w-full text-xs p-2 border rounded outline-none focus:ring-1 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase text-slate-400">Fabric Type</label>
+                                <input type="text" v-model="newPrefix.fabricType" placeholder="Cotton" class="w-full text-xs p-2 border rounded outline-none focus:ring-1 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase text-slate-400">Prefix Code</label>
+                                <input type="text" v-model="newPrefix.prefix" placeholder="U1C" class="w-full text-xs p-2 border rounded outline-none focus:ring-1 focus:ring-indigo-500">
+                            </div>
+                        </div>
+                        <button @click="addPrefix" class="w-full bg-indigo-650 hover:bg-indigo-700 text-white bg-indigo-600 font-bold text-xs py-2 rounded shadow">
+                            Save Prefix Configuration
+                        </button>
+                    </div>
+
+                    <!-- Prefix Table -->
+                    <div class="overflow-x-auto max-w-3xl">
+                        <table class="w-full text-left text-xs bg-white rounded border overflow-hidden">
+                            <thead class="bg-slate-50 text-slate-500 uppercase font-bold border-b text-[10px]">
+                                <tr>
+                                    <th class="p-2.5">Unit ID</th>
+                                    <th class="p-2.5">Fabric Code (Yarn Type)</th>
+                                    <th class="p-2.5">Prefix Sequencer</th>
+                                    <th class="p-2.5 text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="p in db.prefixes" :key="p.unitId + '-' + p.fabricType" class="border-b hover:bg-slate-50/50">
+                                    <td class="p-2.5 font-bold text-slate-700">{{ p.unitId }}</td>
+                                    <td class="p-2.5 text-slate-600">{{ p.fabricType }}</td>
+                                    <td class="p-2.5 font-extrabold text-indigo-700 uppercase tracking-wider">{{ p.prefix }}</td>
+                                    <td class="p-2.5 text-center">
+                                        <button @click="deletePrefix(p.unitId, p.fabricType)" class="text-rose-500 hover:text-rose-700"><i class="fa-solid fa-trash-can"></i></button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Beam & Types Inventory Tab -->
+            <div v-show="activeTab === 'beams_tab'" class="space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Beam Types Configuration list/form -->
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+                        <div class="flex items-center justify-between border-b pb-2">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Beam Types Configuration</h3>
+                            <button @click="showAddType = !showAddType" class="text-indigo-600 font-bold text-xs"><i class="fa-solid fa-plus"></i></button>
+                        </div>
+                        
+                        <div v-if="showAddType" class="bg-slate-50 p-3.5 border rounded-lg space-y-2">
+                            <input type="text" v-model="newType.name" placeholder="Yarn/Fabric (e.g. Cotton)" class="w-full text-xs p-2 border rounded">
+                            <input type="text" v-model="newType.description" placeholder="Short Desc" class="w-full text-xs p-2 border rounded">
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <input type="number" v-model.number="newType.ends" placeholder="Ends" class="text-xs p-2 border rounded w-full">
+                                <input type="number" v-model.number="newType.defaultCuts" placeholder="Cuts" class="text-xs p-2 border rounded w-full">
+                                <input type="number" v-model.number="newType.operatorRate" placeholder="Rate" class="text-xs p-2 border rounded w-full">
+                            </div>
+                            <button @click="addBeamType" class="w-full bg-indigo-600 text-white font-bold text-xs py-1.5 rounded">Create Type</button>
+                        </div>
+
+                        <div class="space-y-2 max-h-96 overflow-y-auto">
+                            <div v-for="bt in db.beam_types" :key="bt.name" class="p-3 border rounded-xl hover:bg-slate-50/50 flex flex-col justify-between">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <p class="font-extrabold text-sm text-slate-800">{{ bt.name }}</p>
+                                        <p class="text-[11px] text-slate-500 italic">{{ bt.description || 'No description listed' }}</p>
+                                    </div>
+                                    <button @click="deleteBeamType(bt.name)" class="text-slate-300 hover:text-rose-500 transition"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                                </div>
+                                <div class="grid grid-cols-3 gap-1 mt-2 text-[10px] text-slate-500 uppercase font-bold border-t pt-1.5">
+                                    <span>Ends: <span class="text-slate-800">{{ bt.ends }}</span></span>
+                                    <span>Cuts: <span class="text-slate-800">{{ bt.defaultCuts }}</span></span>
+                                    <span>Rate: <span class="text-indigo-600">₹{{ bt.operatorRate }}</span></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Create Beam Panel -->
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4 md:col-span-2">
+                        <h3 class="text-base font-extrabold text-indigo-950 border-b pb-2"><i class="fa-solid fa-circle-plus text-indigo-500"></i> Warping Production Log (Create Beam)</h3>
+                        
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Beam Serial ID Number *</label>
+                                <input type="text" v-model="newBeam.beamNumber" placeholder="e.g. B-1050" class="w-full text-xs p-2.5 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-slate-800 font-extrabold">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Warping Machine</label>
+                                <select v-model="newBeam.warpingMachineId" class="w-full text-xs p-2.5 border rounded-lg focus:ring-2 focus:ring-indigo-500 text-slate-700">
+                                    <option v-for="m in db.warping_machines" :key="m.id" :value="m.id">
+                                        {{ m.id }} (Operator: {{ m.operatorName || 'None' }})
+                                    </option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Beam Fabric Type</label>
+                                <select v-model="newBeam.beamType" @change="applyBeamTypePreset" class="w-full text-xs p-2.5 border rounded-lg text-slate-700">
+                                    <option v-for="bt in db.beam_types" :key="bt.name" :value="bt.name">{{ bt.name }}</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Ends</label>
+                                <input type="number" v-model.number="newBeam.ends" class="w-full text-xs p-2.5 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Total Cuts (Max 12)</label>
+                                <input type="number" v-model.number="newBeam.totalCuts" class="w-full text-xs p-2.5 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Operator Rate per cut (₹)</label>
+                                <input type="number" step="0.01" v-model.number="newBeam.operatorRate" class="w-full text-xs p-2.5 border rounded-lg focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Transported By (Hamal)</label>
+                                <input type="text" v-model="newBeam.transportedBy" placeholder="e.g. Ramesh Hamal" class="w-full text-xs p-2.5 border rounded-lg">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Created Time (Selected Date)</label>
+                                <input type="datetime-local" v-model="beamFormDateTime" class="w-full text-xs p-2.5 border rounded-lg text-slate-700">
+                            </div>
+                        </div>
+
+                        <button @click="createBeam" class="w-full bg-indigo-650 hover:bg-slate-900 border border-transparent hover:border-indigo-500 bg-indigo-600 text-white font-extrabold uppercase py-3.5 px-4 rounded-xl shadow-lg transition tracking-wider text-xs flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-cog"></i> Create Beam & Pre-Generate {{ newBeam.totalCuts }} Cuts Sequences (TK-XXXXX)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Existing Beams Register -->
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+                    <h3 class="text-base font-extrabold text-indigo-950 border-b pb-2">Active Beams Inventory</h3>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs bg-white rounded border overflow-hidden">
+                            <thead class="bg-slate-50 text-slate-500 uppercase font-bold border-b text-[10px]">
+                                <tr>
+                                    <th class="p-2.5">Beam Number</th>
+                                    <th class="p-2.5">Type</th>
+                                    <th class="p-2.5">Machine</th>
+                                    <th class="p-2.5">Total Cuts</th>
+                                    <th class="p-2.5">Operator/Rate</th>
+                                    <th class="p-2.5">Status</th>
+                                    <th class="p-2.5">Current Location</th>
+                                    <th class="p-2.5 text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="b in db.beams" :key="b.id" class="border-b hover:bg-slate-50/50">
+                                    <td class="p-2.5 font-black text-indigo-950 flex items-center gap-1.5">
+                                        <i class="fa-solid fa-circle text-[8px]" :class="[
+                                            b.status==='CREATED' ? 'text-blue-500' :
+                                            b.status==='WAREHOUSE' ? 'text-indigo-400' :
+                                            b.status==='ON_LOOM' ? 'text-amber-500' : 'text-emerald-500'
+                                        ]"></i>
+                                        {{ b.beamNumber }}
+                                    </td>
+                                    <td class="p-2.5 font-semibold text-slate-600">{{ b.beamType }}</td>
+                                    <td class="p-2.5 text-slate-500">{{ b.warpingMachineId }}</td>
+                                    <td class="p-2.5 font-bold">{{ b.totalCuts }} cuts</td>
+                                    <td class="p-2.5 text-[11px] text-slate-500">₹{{ b.operatorRate }} / cut</td>
+                                    <td class="p-2.5">
+                                        <span :class="['px-2 py-0.5 rounded-full text-[10px] font-bold uppercase', 
+                                            b.status==='CREATED' ? 'bg-blue-100 text-blue-800' :
+                                            b.status==='WAREHOUSE' ? 'bg-slate-100 text-slate-800' :
+                                            b.status==='ON_LOOM' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'
+                                        ]">
+                                            {{ b.status }}
+                                        </span>
+                                    </td>
+                                    <td class="p-2.5 font-bold text-slate-700">
+                                        {{ b.status === "WAREHOUSE" ? (b.warehouseLocation || "Warehouse Storage") : (b.status === "ON_LOOM" ? b.unitId + ' - Loom #' + b.loomNumber : 'Finished (' + b.status + ')') }}
+                                    </td>
+                                    <td class="p-2.5 text-center">
+                                        <button @click="deleteBeam(b.id)" class="text-rose-500 hover:text-rose-700 font-bold"><i class="fa-solid fa-trash-can"></i></button>
+                                    </td>
+                                </tr>
+                                <tr v-if="db.beams.length === 0">
+                                    <td colspan="8" class="text-center p-6 text-slate-400 italic">No Beams in Database. Create your first Beam above or select "Load Demo Setup" below.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loom Beam Assignment Tab -->
+            <div v-show="activeTab === 'loom_assign'" class="space-y-6">
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4 max-w-full">
+                    <h3 class="text-base font-extrabold text-indigo-950 border-b pb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-arrow-right-to-bracket text-amber-500"></i> Assemble Beam on Powerloom (Sizing/Placement)
+                    </h3>
+                    <p class="text-xs text-slate-500">Load a beam currently marked as "CREATED" or stored in the "WAREHOUSE" onto any active Powerloom inside physical units.</p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="space-y-3">
+                            <label class="block text-xs font-bold text-slate-500 uppercase">1. Select Destination Powerloom</label>
+                            <div class="space-y-2 max-h-80 overflow-y-auto pr-2 border rounded-lg p-2 bg-slate-50">
+                                <div v-for="l in db.powerlooms" :key="l.id" @click="selectedLoomForAssign = l"
+                                    :class="['p-3 rounded-xl border cursor-pointer flex justify-between items-center transition', 
+                                    selectedLoomForAssign?.id === l.id ? 'bg-indigo-900 text-white border-indigo-900 shadow-md' : 'bg-white hover:bg-slate-100 border-slate-200']">
+                                    <div>
+                                        <p class="font-extrabold text-xs" :class="[selectedLoomForAssign?.id === l.id ? 'text-amber-300' : 'text-slate-500']">{{ l.unitId }}</p>
+                                        <p class="text-sm font-black">Loom No: #{{ l.loomNumber }}</p>
+                                    </div>
+                                    <span v-if="l.activeBeamId" class="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">Busy</span>
+                                    <span v-else class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">Ready</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3 md:col-span-2">
+                            <label class="block text-xs font-bold text-slate-500 uppercase">2. Choose Beam to Mount</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-80 overflow-y-auto pr-2 border rounded-lg p-2 bg-slate-50">
+                                <div v-for="b in getUnplacedBeams" :key="b.id" @click="selectedBeamForAssign = b"
+                                    :class="['p-3.5 rounded-xl border cursor-pointer flex flex-col justify-between transition', 
+                                    selectedBeamForAssign?.id === b.id ? 'bg-indigo-950 text-white border-indigo-950 shadow-md scale-[0.98]' : 'bg-white hover:bg-slate-50 border-slate-200']">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="font-black text-sm" :class="[selectedBeamForAssign?.id === b.id ? 'text-amber-300' : 'text-indigo-950']">{{ b.beamNumber }}</span>
+                                        <span class="text-[10px] font-bold uppercase py-0.5 px-2 bg-blue-100 text-blue-800 rounded-full">{{ b.beamType }}</span>
+                                    </div>
+                                    <div class="text-xs space-y-1">
+                                        <div class="flex justify-between text-slate-500">
+                                            <span>Ends Warp Count:</span> <span class="font-bold text-slate-700" :class="{'text-blue-200': selectedBeamForAssign?.id === b.id}">{{ b.ends }}</span>
+                                        </div>
+                                        <div class="flex justify-between text-slate-500">
+                                            <span>Total cuts:</span> <span class="font-bold text-slate-700" :class="{'text-blue-200': selectedBeamForAssign?.id === b.id}">{{ b.totalCuts }} cuts</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mount Details Form -->
+                    <div v-if="selectedLoomForAssign && selectedBeamForAssign" class="bg-amber-50/40 border border-amber-200 p-4 rounded-xl mt-6 space-y-4">
+                        <h4 class="font-extrabold text-sm text-indigo-950 flex items-center gap-2">
+                            <i class="fa-solid fa-circle-info text-amber-500"></i> Verify Assembly Information
+                        </h4>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                            <div>
+                                <span class="block text-slate-500 font-bold">Mounting Target:</span>
+                                <span class="font-extrabold text-slate-800">{{ selectedLoomForAssign.unitId }} - LOOM #{{ selectedLoomForAssign.loomNumber }}</span>
+                            </div>
+                            <div>
+                                <span class="block text-slate-500 font-bold">Selected Warp Beam:</span>
+                                <span class="font-extrabold text-slate-800">{{ selectedBeamForAssign.beamNumber }} ({{ selectedBeamForAssign.beamType }} - {{ selectedBeamForAssign.totalCuts }} cuts)</span>
+                            </div>
+                            <div>
+                                <span class="block text-slate-500 font-bold">Transport Carrier (Hamal):</span>
+                                <input type="text" v-model="assignTransportedBy" placeholder="Write carrier name" class="w-full text-xs p-1.5 border rounded">
+                            </div>
+                        </div>
+
+                        <!-- Date input -->
+                        <div class="max-w-xs text-xs">
+                            <span class="block text-slate-500 font-bold mb-1 col-span-2">Mounting Timestamp Date</span>
+                            <input type="datetime-local" v-model="placementFormDateTime" class="w-full text-xs p-2 border rounded">
+                        </div>
+
+                        <div class="flex gap-2">
+                            <button @click="executeMountBeam" class="bg-amber-500 hover:bg-amber-600 text-indigo-950 font-black text-xs uppercase px-5 py-2.5 rounded-lg shadow-md transition">
+                                Mount Warp Beam and Activate Loom Now
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Taka Reaping Panel -->
+            <div v-show="activeTab === 'taka_reap'" class="space-y-6">
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+                    <h3 class="text-base font-extrabold text-indigo-950 border-b pb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-scissors text-emerald-500"></i> Interactive Taka Reaping & Registry Panel
+                    </h3>
+                    <p class="text-xs text-slate-500">Select any active Powerloom that has a beam assigned to start reaping daily completed fabric rolls (TAKAs).</p>
+
+                    <!-- Active Loom Selection row -->
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div v-for="l in db.powerlooms.filter(l => l.activeBeamId)" :key="l.id" @click="selectedLoomForReap = l"
+                            :class="['p-4 rounded-xl border cursor-pointer flex flex-col justify-between transition shadow-sm', 
+                            selectedLoomForReap?.id === l.id ? 'bg-indigo-950 text-white border-indigo-950 shadow-md scale-[0.98]' : 'bg-white hover:bg-slate-50 border-slate-200']">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="bg-indigo-900 border text-white font-extrabold text-[9px] px-2 py-0.5 rounded-full uppercase" :class="{'border-amber-400': selectedLoomForReap?.id === l.id}">{{ l.unitId }}</span>
+                                <span class="font-extrabold text-xs" :class="[selectedLoomForReap?.id === l.id ? 'text-amber-300' : 'text-slate-500']">LOOM #{{ l.loomNumber }}</span>
+                            </div>
+                            <div class="space-y-1 text-xs">
+                                <p class="font-black text-sm">Beam: {{ getBeamShortName(l.activeBeamId) }}</p>
+                                <p class="text-[11px] text-slate-500" :class="{'text-slate-300': selectedLoomForReap?.id === l.id}">{{ getRemainingCutsOnLoomCount(l) }} of 9 remaining cuts</p>
+                            </div>
+                        </div>
+
+                        <div v-if="db.powerlooms.filter(l => l.activeBeamId).length === 0" class="md:col-span-4 p-8 border rounded-lg text-center bg-slate-50 text-slate-400 italic">
+                            There are currently no active Beams mounted on any Powerlooms. Go to "Loom Assignment" tab to mount a beam.
+                        </div>
+                    </div>
+
+                    <!-- Cut selection list of chosen Loom -->
+                    <div v-if="selectedLoomForReap && getActiveBeamOnLoom(selectedLoomForReap)" class="grid grid-cols-1 md:grid-cols-3 gap-6 border-t pt-5 mt-4">
+                        <div class="space-y-3">
+                            <span class="block text-xs font-bold uppercase tracking-wide text-slate-500">Warp Cuts Ledger List</span>
+                            
+                            <!-- Cuts Grid list -->
+                            <div class="space-y-2 max-h-[400px] overflow-y-auto pr-2">
+                                <div v-for="t in getCutsOfSelectedLoom" :key="t.id" @click="selectTakaForReaping(t)"
+                                    :class="['p-3 rounded-lg border flex items-center justify-between cursor-pointer transition',
+                                    selectedTakaForReap?.id === t.id ? 'bg-emerald-600 text-white border-emerald-600 shadow-md' : 'bg-white border-slate-200 hover:bg-slate-50']">
+                                    <div>
+                                        <p class="font-extrabold text-sm">Cut #{{ t.cutNumber }}</p>
+                                        <p class="text-[10px]" :class="[selectedTakaForReap?.id === t.id ? 'text-emerald-100' : 'text-slate-400']">{{ t.id }}</p>
+                                    </div>
+                                    
+                                    <div class="text-right">
+                                        <span v-if="t.status === 'PRODUCED'" class="bg-emerald-100 text-emerald-800 text-[9px] font-black uppercase px-2 py-0.5 rounded-full">Reaped</span>
+                                        <span v-else class="bg-rose-100 text-rose-800 text-[9px] font-black uppercase px-2 py-0.5 rounded-full">On Loom</span>
+                                        
+                                        <p v-if="t.status === 'PRODUCED'" class="text-xs font-mono font-bold mt-1">{{ t.meter }}m | {{ t.weight }}kg</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Active Reap form -->
+                        <div class="md:col-span-2 space-y-4 bg-slate-50/50 rounded-xl p-5 border border-slate-200 shadow-sm self-start">
+                            <div v-if="selectedTakaForReap">
+                                <h4 class="font-extrabold text-sm text-indigo-950 flex items-center justify-between">
+                                    <span>Reap Warp Fabric: Cut #{{ selectedTakaForReap.cutNumber }}</span>
+                                    <span class="text-xs font-mono text-slate-400 bg-white px-2 py-0.5 border rounded shadow-sm">{{ selectedTakaForReap.id }}</span>
+                                </h4>
+                                
+                                <div class="grid grid-cols-2 gap-4 mt-4">
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Meters Produced Length (e.g. 195.5) *</label>
+                                        <input type="number" step="0.01" v-model.number="reapForm.meter" @input="calculateReapAvg" class="w-full text-base font-extrabold p-2.5 border rounded-lg bg-white text-indigo-950 outline-none focus:ring-2 focus:ring-indigo-500 font-mono">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Net Fabric Weight in kg *</label>
+                                        <input type="number" step="0.001" v-model.number="reapForm.weight" @input="calculateReapAvg" class="w-full text-base font-extrabold p-2.5 border rounded-lg bg-white text-indigo-950 outline-none focus:ring-2 focus:ring-emerald-500 font-mono">
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4 text-xs text-slate-600">
+                                    <div>
+                                        <span class="font-bold text-slate-400 block uppercase text-[10px]">Computed Warp Density Ratio</span>
+                                        <span class="text-xl font-mono font-black text-slate-800">{{ reapForm.averageWeight.toFixed(4) }} kg / m</span>
+                                    </div>
+                                    <div class="space-y-1">
+                                        <label class="block text-xs font-bold text-slate-500 uppercase">Taka Serial Sequencing Number</label>
+                                        <div class="flex items-center gap-1">
+                                            <input type="text" v-model="reapForm.takaNumber" placeholder="U1C-0010 (Or Auto-Calculated)" class="w-full text-xs font-mono p-2 border rounded bg-white">
+                                            <button @click="computeAndAssignPreviewSerial" class="p-2 bg-indigo-50 border border-slate-200 text-indigo-600 hover:bg-indigo-100 rounded" title="Auto Calculate Serial">
+                                                <i class="fa-solid fa-redo"></i>
+                                            </button>
+                                        </div>
+                                        <p class="text-[10px] text-slate-400">Based on prefix mapping for physical Unit and Yarn type.</p>
+                                    </div>
+                                </div>
+
+                                <!-- Date selected picker -->
+                                <div class="max-w-xs text-xs mt-4">
+                                    <span class="block text-slate-500 font-bold mb-1">Reaped Shift Record Time</span>
+                                    <input type="datetime-local" v-model="reapingFormDateTime" class="w-full text-xs p-2.5 border rounded bg-white">
+                                </div>
+
+                                <div class="mt-6 flex flex-wrap gap-2 pt-4 border-t">
+                                    <button @click="submitTakaOutput('PRODUCED')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs uppercase px-5 py-3 rounded-lg shadow transition flex items-center gap-1.5">
+                                        <i class="fa-solid fa-circle-check"></i> Register Cut Output & Serial
+                                    </button>
+                                    <button v-if="selectedTakaForReap.status === 'PRODUCED'" @click="submitTakaOutput('REMAINING')" class="border border-rose-300 text-rose-600 hover:bg-rose-50 font-bold text-xs uppercase px-4 py-3 rounded-lg transition">
+                                        Revert to Loom
+                                    </button>
+                                </div>
+                            </div>
+                            <div v-else class="text-center p-12 text-slate-400 italic">
+                                <i class="fa-solid fa-circle-arrow-left text-3xl text-slate-300 mb-2"></i>
+                                <p>Select a specific Cut number from the Left side list to proceed with data logging.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Taka Register List Tab -->
+            <div v-show="activeTab === 'taka_register'" class="space-y-6">
+                <!-- Filter bar -->
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-wrap gap-3 items-center justify-between">
+                    <div class="flex flex-wrap gap-2 items-center text-xs">
+                        <select v-model="registerFilters.unit" class="p-2 border rounded-lg text-slate-600">
+                            <option value="">All Units</option>
+                            <option v-for="unit in availableUnits" :key="unit" :value="unit">{{ unit }}</option>
+                        </select>
+                        <select v-model="registerFilters.status" class="p-2 border rounded-lg text-slate-600">
+                            <option value="">All Statuses</option>
+                            <option value="REMAINING">Remaining (On Loom)</option>
+                            <option value="PRODUCED">Produced (Reaped)</option>
+                        </select>
+                        <input type="text" v-model="registerFilters.search" placeholder="Search Beam/Taka No..." class="p-2.5 border rounded-lg text-slate-700 w-44">
+                    </div>
+                    
+                    <div class="text-xs text-slate-500 font-bold bg-slate-50 border px-3 py-2 rounded-lg">
+                        Meters Total: <span class="text-indigo-600">{{ totalRegisterMeters.toFixed(2) }} m</span> | Weight Total: <span class="text-emerald-600">{{ totalRegisterWeight.toFixed(3) }} kg</span>
+                    </div>
+                </div>
+
+                <!-- Taka Ledger register table -->
+                <div class="bg-white rounded-xl border border-slate-200 shadow shadow-sm overflow-hidden p-3Space">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs bg-white">
+                            <thead class="bg-slate-50 text-slate-500 uppercase font-extrabold border-b text-[10px]">
+                                <tr>
+                                    <th class="p-3">Taka Serial Number</th>
+                                    <th class="p-3">Warp Beam ID</th>
+                                    <th class="p-3">Cut Index</th>
+                                    <th class="p-3">Unit / Loom</th>
+                                    <th class="p-3 text-right">Length (m)</th>
+                                    <th class="p-3 text-right">Weight (kg)</th>
+                                    <th class="p-3 text-right">Ratio (kg/m)</th>
+                                    <th class="p-3">Status</th>
+                                    <th class="p-3">Record Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="t in filteredTakas" :key="t.id" class="border-b hover:bg-slate-50/50">
+                                    <td class="p-3 font-mono font-black text-indigo-950 uppercase">
+                                        <i class="fa-solid fa-receipt text-slate-400 mr-1.5 text-[10px]"></i>
+                                        {{ t.takaNumber || 'Pending Reap' }}
+                                    </td>
+                                    <td class="p-3 font-semibold text-slate-500 hover:underline cursor-pointer" @click="viewBeamDetails(t.beamId)">
+                                        {{ getBeamNumber(t.beamId) }}
+                                    </td>
+                                    <td class="p-3">Cut #{{ t.cutNumber }}</td>
+                                    <td class="p-3">
+                                        <span class="bg-slate-100 px-2 py-0.5 border rounded font-bold text-slate-700 text-[10px] uppercase">
+                                            {{ getTakaUnitAndLoom(t) }}
+                                        </span>
+                                    </td>
+                                    <td class="p-3 text-right font-mono font-extrabold" :class="[t.status === 'PRODUCED' ? 'text-indigo-950' : 'text-slate-350']">
+                                        {{ t.status === 'PRODUCED' ? t.meter.toFixed(2) : '0.00' }} m
+                                    </td>
+                                    <td class="p-3 text-right font-mono font-extrabold" :class="[t.status === 'PRODUCED' ? 'text-emerald-700' : 'text-slate-350']">
+                                        {{ t.status === 'PRODUCED' ? t.weight.toFixed(3) : '0.00' }} kg
+                                    </td>
+                                    <td class="p-3 text-right font-mono text-slate-400">
+                                        {{ t.status === 'PRODUCED' ? t.averageWeight.toFixed(4) : '-' }}
+                                    </td>
+                                    <td class="p-3">
+                                        <span :class="['px-2 py-0.5 rounded-full text-[10px] font-black uppercase', 
+                                            t.status === 'PRODUCED' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-50 text-rose-500'
+                                        ]">
+                                            {{ t.status }}
+                                        </span>
+                                    </td>
+                                    <td class="p-3 text-[11px] text-slate-500">{{ formatTimestamp(t.updateTime) }}</td>
+                                </tr>
+                                <tr v-if="filteredTakas.length === 0">
+                                    <td colspan="9" class="text-center p-8 text-slate-400 italic">No ledger rows matched current constraints.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gala Stock Calculator Tab -->
+            <div v-show="activeTab === 'calculator'" class="space-y-6">
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4 max-w-2xl mx-auto">
+                    <h3 class="text-base font-extrabold text-indigo-950 border-b pb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-calculator text-indigo-650"></i> Gala Balance Stock Calculator Engine
+                    </h3>
+                    <p class="text-xs text-slate-500">Calculate the remaining cuts stock left at the warehouse or active looms within physical Units up to any historically chosen date and time.</p>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Target Balance Stock Date *</label>
+                        <input type="datetime-local" v-model="calcLimitDateTime" class="w-full text-base font-extrabold p-2.5 border rounded-lg text-indigo-950 bg-white shadow-sm outline-none">
+                    </div>
+
+                    <div class="bg-slate-50 rounded-xl p-4 space-y-3 border border-slate-200">
+                        <h4 class="text-xs font-extrabold uppercase text-slate-500 tracking-wider">Remaining Balance Inventory up to target:</h4>
+                        
+                        <div class="space-y-2">
+                            <div v-for="(count, unit) in calculateHistoricalStock" :key="unit" class="bg-white border rounded-lg p-3.5 flex justify-between items-center shadow-sm">
+                                <span class="font-bold text-slate-800 text-sm">{{ unit }}</span>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-base font-black text-indigo-950">{{ count }} Cuts</span>
+                                    <i class="fa-solid fa-boxes-stacked" :class="[count > 0 ? 'text-indigo-600' : 'text-slate-350']"></i>
+                                </div>
+                            </div>
+                            <div v-if="Object.keys(calculateHistoricalStock).length === 0" class="text-center py-6 text-slate-400 italic">No inventory tracked. Enter beams or select a future limit date.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="bg-slate-800 text-slate-400 text-xs px-6 py-4 border-t border-slate-700 text-center gap-2 flex flex-col md:flex-row justify-between items-center mt-6">
+            <p>&copy; 2026 Textile Industries Gala Coordinator. Developed with absolute precision.</p>
+            <p>Ready to compile into mobile assets or sync instantly inside the Android Native build tree.</p>
+        </footer>
+    </div>
+
+    <!-- Live Vue JS State script -->
+    <script>
+        const { createApp, ref, computed, watch, onMounted } = Vue;
+
+        createApp({
+            setup() {
+                // Initial empty DB Structure mirroring Native Jetpack Room entities
+                const initialDb = {
+                    warehouse_locations: [{ name: "Main Warehouse" }, { name: "Unit 1 Storage" }, { name: "Unit 2 Storage" }],
+                    warping_machines: [
+                        { id: "Machine 1", rangeStart: 1000, rangeEnd: 1999, operatorName: "Ramesh Kumar" },
+                        { id: "Machine 2", rangeStart: 2000, rangeEnd: 2999, operatorName: "Sanjay Patel" },
+                        { id: "Machine 3", rangeStart: 3000, rangeEnd: 3999, operatorName: "Anil Singh" }
+                    ],
+                    powerlooms: [
+                        { id: "L_U1_01", unitId: "Unit 1", loomNumber: "1", activeBeamId: null },
+                        { id: "L_U1_02", unitId: "Unit 1", loomNumber: "2", activeBeamId: null },
+                        { id: "L_U1_03", unitId: "Unit 1", loomNumber: "3", activeBeamId: null },
+                        { id: "L_U2_01", unitId: "Unit 2", loomNumber: "1", activeBeamId: null },
+                        { id: "L_U2_02", unitId: "Unit 2", loomNumber: "2", activeBeamId: null }
+                    ],
+                    beams: [],
+                    beam_types: [
+                        { name: "Cotton Filament", description: "Standard cotton blend", ends: 4800, defaultCuts: 9, operatorRate: 120.0 },
+                        { name: "Polyester Blend", description: "Poly-viscose standard", ends: 5200, defaultCuts: 10, operatorRate: 135.0 },
+                        { name: "Viscose Premium", description: "High end viscose", ends: 3800, defaultCuts: 8, operatorRate: 100.0 },
+                        { name: "Pure Silk", description: "Delicate silk warp", ends: 2400, defaultCuts: 6, operatorRate: 200.0 }
+                    ],
+                    takas: [],
+                    prefixes: [
+                        { unitId: "Unit 1", fabricType: "Cotton Filament", prefix: "U1C" },
+                        { unitId: "Unit 2", fabricType: "Cotton Filament", prefix: "U2C" },
+                        { unitId: "Unit 1", fabricType: "Polyester Blend", prefix: "U1P" }
+                    ]
+                };
+
+                const db = ref(initialDb);
+                const activeTab = ref('dashboard');
+                const rawJsonInput = ref('');
+                const alert = ref(null);
+
+                // Setup states
+                const showAddMachine = ref(false);
+                const showAddLoom = ref(false);
+                const showAddPrefix = ref(false);
+                const showAddType = ref(false);
+
+                // Date formats
+                const getIsoDateTimeLocalString = (date) => {
+                    const tzOffset = date.getTimezoneOffset() * 60000;
+                    const localISOTime = (new Date(date - tzOffset)).toISOString().slice(0, 16);
+                    return localISOTime;
+                };
+
+                const beamFormDateTime = ref(getIsoDateTimeLocalString(new Date()));
+                const placementFormDateTime = ref(getIsoDateTimeLocalString(new Date()));
+                const reapingFormDateTime = ref(getIsoDateTimeLocalString(new Date()));
+                const calcLimitDateTime = ref(getIsoDateTimeLocalString(new Date()));
+
+                // Forms models
+                const newMachine = ref({ id: '', rangeStart: 1000, rangeEnd: 1999, operatorName: '' });
+                const newLoom = ref({ unitId: 'Unit 1', loomNumber: '' });
+                const newPrefix = ref({ unitId: 'Unit 1', fabricType: 'Cotton Filament', prefix: '' });
+                const newType = ref({ name: '', description: '', ends: 4000, defaultCuts: 9, operatorRate: 120.0 });
+                const newBeam = ref({ beamNumber: '', warpingMachineId: 'Machine 1', beamType: 'Cotton Filament', ends: 4800, totalCuts: 9, operatorRate: 120.0, transportedBy: '' });
+
+                // Loom assignment models
+                const selectedLoomForAssign = ref(null);
+                const selectedBeamForAssign = ref(null);
+                const assignTransportedBy = ref('');
+
+                // Reaping models
+                const selectedLoomForReap = ref(null);
+                const selectedTakaForReap = ref(null);
+                const reapForm = ref({ meter: 0.0, weight: 0.0, averageWeight: 0.0, status: 'REMAINING', takaNumber: '' });
+
+                // Table Filter Models
+                const registerFilters = ref({ unit: '', status: '', search: '' });
+
+                // Load database from localStorage if present
+                const loadFromLocalStorage = () => {
+                    const data = localStorage.getItem('textile_gala_hub_db');
+                    if (data) {
+                        try {
+                            const parsed = JSON.parse(data);
+                            // Set defaults for missing fields to avoid breaking changes
+                            db.value = { ...initialDb, ...parsed };
+                        } catch (err) {
+                            console.error("Storage corrupt schema, resetting.");
+                        }
+                    }
+                    rawJsonInput.value = JSON.stringify(db.value, null, 4);
+                };
+
+                const persistToLocalStorage = () => {
+                    localStorage.setItem('textile_gala_hub_db', JSON.stringify(db.value));
+                    rawJsonInput.value = JSON.stringify(db.value, null, 4);
+                };
+
+                const triggerAlert = (message, type = 'success') => {
+                    alert.value = { message, type };
+                    setTimeout(() => { alert.value = null; }, 5000);
+                };
+
+                // Form handlers
+                const addWarpingMachine = () => {
+                    if (!newMachine.value.id.trim()) return triggerAlert('ID is mandatory', 'error');
+                    db.value.warping_machines.push({ ...newMachine.value });
+                    newMachine.value = { id: '', rangeStart: 1000, rangeEnd: 1999, operatorName: '' };
+                    showAddMachine.value = false;
+                    persistToLocalStorage();
+                    triggerAlert('Warping Machine generated successfully');
+                };
+
+                const deleteWarpingMachine = (id) => {
+                    db.value.warping_machines = db.value.warping_machines.filter(m => m.id !== id);
+                    persistToLocalStorage();
+                    triggerAlert('Warping machine deleted');
+                };
+
+                const addPowerloom = () => {
+                    if (!newLoom.value.loomNumber.trim()) return triggerAlert('Loom no. is mandatory', 'error');
+                    const id = `L_${newLoom.value.unitId.replace(/\s+/g, '_')}_${newLoom.value.loomNumber}`;
+                    if (db.value.powerlooms.find(l => l.id === id)) return triggerAlert('Loom already exists', 'error');
+                    
+                    db.value.powerlooms.push({
+                        id,
+                        unitId: newLoom.value.unitId,
+                        loomNumber: newLoom.value.loomNumber,
+                        activeBeamId: null
+                    });
+                    newLoom.value.loomNumber = '';
+                    showAddLoom.value = false;
+                    persistToLocalStorage();
+                    triggerAlert('Powerloom added successfully');
+                };
+
+                const deletePowerloom = (id) => {
+                    db.value.powerlooms = db.value.powerlooms.filter(l => l.id !== id);
+                    persistToLocalStorage();
+                    triggerAlert('Powerloom purged');
+                };
+
+                const addPrefix = () => {
+                    if (!newPrefix.value.prefix.trim()) return triggerAlert('Prefix is empty', 'error');
+                    db.value.prefixes.push({ ...newPrefix.value });
+                    newPrefix.value = { unitId: 'Unit 1', fabricType: 'Cotton Filament', prefix: '' };
+                    showAddPrefix.value = false;
+                    persistToLocalStorage();
+                    triggerAlert('Format Prefix Mapped');
+                };
+
+                const deletePrefix = (unitId, fabricType) => {
+                    db.value.prefixes = db.value.prefixes.filter(p => !(p.unitId === unitId && p.fabricType === fabricType));
+                    persistToLocalStorage();
+                    triggerAlert('Prefix removed');
+                };
+
+                const addBeamType = () => {
+                    if (!newType.value.name.trim()) return triggerAlert('Type name is empty', 'error');
+                    db.value.beam_types.push({ ...newType.value });
+                    newType.value = { name: '', description: '', ends: 4000, defaultCuts: 9, operatorRate: 120.0 };
+                    showAddType.value = false;
+                    persistToLocalStorage();
+                    triggerAlert('Custom Beam type generated');
+                };
+
+                const deleteBeamType = (name) => {
+                    db.value.beam_types = db.value.beam_types.filter(bt => bt.name !== name);
+                    persistToLocalStorage();
+                    triggerAlert('Beam Type config Deleted');
+                };
+
+                const applyBeamTypePreset = () => {
+                    const preset = db.value.beam_types.find(bt => bt.name === newBeam.value.beamType);
+                    if (preset) {
+                        newBeam.value.ends = preset.ends;
+                        newBeam.value.totalCuts = preset.defaultCuts;
+                        newBeam.value.operatorRate = preset.operatorRate;
+                    }
+                };
+
+                // Beam logic
+                const createBeam = () => {
+                    if (!newBeam.value.beamNumber.trim()) return triggerAlert('Beam number / ID is mandatory', 'error');
+                    
+                    const beamId = `B_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+                    const beamDate = new Date(beamFormDateTime.value);
+
+                    const beam = {
+                        id: beamId,
+                        beamNumber: newBeam.value.beamNumber,
+                        warpingMachineId: newBeam.value.warpingMachineId,
+                        beamType: newBeam.value.beamType,
+                        status: "CREATED",
+                        warehouseLocation: null,
+                        unitId: null,
+                        loomNumber: null,
+                        dateString: `${(beamDate.getMonth()+1).toString().padStart(2,'0')}-${beamDate.getFullYear()}`,
+                        totalCuts: newBeam.value.totalCuts,
+                        ends: newBeam.value.ends,
+                        operatorRate: newBeam.value.operatorRate,
+                        transportedBy: newBeam.value.transportedBy || null,
+                        createdTime: beamDate.getTime(),
+                        placementTime: null,
+                        completionTime: null
+                    };
+
+                    // Auto-increment and pre-split the TAKA sequence cuts
+                    let maxTakaIdNum = 0;
+                    db.value.takas.forEach(t => {
+                        if (t.id.startsWith("TK-")) {
+                            const num = parseInt(t.id.slice(3), 10);
+                            if (!isNaN(num) && num > maxTakaIdNum) maxTakaIdNum = num;
+                        }
+                    });
+
+                    const cuts = [];
+                    for (let c = 1; c <= beam.totalCuts; c++) {
+                        maxTakaIdNum++;
+                        cuts.push({
+                            id: `TK-${String(maxTakaIdNum).padStart(5, '0')}`,
+                            beamId: beamId,
+                            cutNumber: c,
+                            status: "REMAINING",
+                            meter: 0.0,
+                            weight: 0.0,
+                            averageWeight: 0.0,
+                            updateTime: null,
+                            takaNumber: null
+                        });
+                    }
+
+                    // Push both targets
+                    db.value.beams.push(beam);
+                    db.value.takas.push(...cuts);
+
+                    newBeam.value.beamNumber = '';
+                    newBeam.value.transportedBy = '';
+                    persistToLocalStorage();
+                    triggerAlert(`Beam and ${cuts.length} sequence elements registered successfully!`);
+                    
+                    activeTab.value = 'loom_assign';
+                };
+
+                const deleteBeam = (id) => {
+                    db.value.beams = db.value.beams.filter(b => b.id !== id);
+                    db.value.takas = db.value.takas.filter(t => t.beamId !== id);
+                    db.value.powerlooms.forEach(l => {
+                        if (l.activeBeamId === id) l.activeBeamId = null;
+                    });
+                    persistToLocalStorage();
+                    triggerAlert('Beam and associated cuts deleted.');
+                };
+
+                // Sizing assignment logic
+                const getUnplacedBeams = computed(() => {
+                    return db.value.beams.filter(b => b.status === 'CREATED' || b.status === 'WAREHOUSE');
+                });
+
+                const executeMountBeam = () => {
+                    if (!selectedLoomForAssign.value || !selectedBeamForAssign.value) {
+                        return triggerAlert('Ensure both loom and beam are selected', 'error');
+                    }
+
+                    const loom = db.value.powerlooms.find(l => l.id === selectedLoomForAssign.value.id);
+                    const beam = db.value.beams.find(b => b.id === selectedBeamForAssign.value.id);
+                    const placementTime = new Date(placementFormDateTime.value).getTime();
+
+                    if (loom && beam) {
+                        loom.activeBeamId = beam.id;
+                        beam.status = "ON_LOOM";
+                        beam.unitId = loom.unitId;
+                        beam.loomNumber = loom.loomNumber;
+                        beam.placementTime = placementTime;
+                        beam.transportedBy = assignTransportedBy.value || beam.transportedBy;
+
+                        selectedLoomForAssign.value = null;
+                        selectedBeamForAssign.value = null;
+                        assignTransportedBy.value = '';
+
+                        persistToLocalStorage();
+                        triggerAlert('Beam registered on powerloom! Daily reaping is ready.');
+                        activeTab.value = 'taka_reap';
+                    }
+                };
+
+                // Reaping cut calculations & operations
+                const getBeamShortName = (beamId) => {
+                    const b = db.value.beams.find(x => x.id === beamId);
+                    return b ? b.beamNumber : beamId;
+                };
+
+                const getRemainingCutsOnLoomCount = (loom) => {
+                    if (!loom.activeBeamId) return 0;
+                    return db.value.takas.filter(t => t.beamId === loom.activeBeamId && t.status === 'REMAINING').length;
+                };
+
+                const getActiveBeamOnLoom = (loom) => {
+                    return db.value.beams.find(b => b.id === loom.activeBeamId);
+                };
+
+                const getCutsOfSelectedLoom = computed(() => {
+                    if (!selectedLoomForReap.value || !selectedLoomForReap.value.activeBeamId) return [];
+                    return db.value.takas.filter(t => t.beamId === selectedLoomForReap.value.activeBeamId);
+                });
+
+                const selectTakaForReaping = (t) => {
+                    selectedTakaForReap.value = t;
+                    reapForm.value.meter = t.meter > 0 ? t.meter : 195.5;
+                    reapForm.value.weight = t.weight > 0 ? t.weight : 35.40;
+                    reapForm.value.status = t.status;
+                    calculateReapAvg();
+                    computeAndAssignPreviewSerial();
+                };
+
+                const calculateReapAvg = () => {
+                    if (reapForm.value.meter > 0) {
+                        reapForm.value.averageWeight = reapForm.value.weight / reapForm.value.meter;
+                    } else {
+                        reapForm.value.averageWeight = 0.0;
+                    }
+                };
+
+                const computeAndAssignPreviewSerial = () => {
+                    if (!selectedLoomForReap.value || !selectedTakaForReap.value) return;
+                    const beam = getActiveBeamOnLoom(selectedLoomForReap.value);
+                    if (!beam) return;
+
+                    const unitId = beam.unitId || "Unit 1";
+                    const fabricType = beam.beamType;
+
+                    const prefixObj = db.value.prefixes.find(p => 
+                        p.unitId.trim().toLowerCase() === unitId.trim().toLowerCase() &&
+                        p.fabricType.trim().toLowerCase() === fabricType.trim().toLowerCase()
+                    );
+
+                    let prefix = "";
+                    if (prefixObj && prefixObj.prefix.trim()) {
+                        prefix = prefixObj.prefix.trim();
+                    } else {
+                        const uClean = unitId.replace(/\s+/g, '');
+                        const fClean = fabricType.slice(0, 4).toUpperCase();
+                        prefix = `${uClean}-${fClean}`;
+                    }
+
+                    const prefixWithDash = `${prefix}-`;
+                    const matching = db.value.takas.filter(t => t.takaNumber && t.takaNumber.startsWith(prefixWithDash));
+
+                    let highestSeq = 0;
+                    matching.forEach(t => {
+                        const parts = t.takaNumber.split('-');
+                        const seqStr = parts[parts.length - 1];
+                        const seq = parseInt(seqStr, 10);
+                        if (!isNaN(seq) && seq > highestSeq) highestSeq = seq;
+                    });
+
+                    reapForm.value.takaNumber = `${prefix}-${String(highestSeq + 1).padStart(4, '0')}`;
+                };
+
+                const submitTakaOutput = (targetStatus) => {
+                    if (!selectedLoomForReap.value || !selectedTakaForReap.value) return;
+
+                    const taka = db.value.takas.find(t => t.id === selectedTakaForReap.value.id);
+                    const beam = db.value.beams.find(b => b.id === taka.beamId);
+                    const updateTime = new Date(reapingFormDateTime.value).getTime();
+
+                    if (taka && beam) {
+                        taka.status = targetStatus;
+                        taka.updateTime = updateTime;
+
+                        if (targetStatus === 'PRODUCED') {
+                            taka.meter = parseFloat(reapForm.value.meter) || 0.0;
+                            taka.weight = parseFloat(reapForm.value.weight) || 0.0;
+                            taka.averageWeight = taka.meter > 0 ? (taka.weight / taka.meter) : 0.0;
+                            taka.takaNumber = reapForm.value.takaNumber.trim() || `T-${Date.now()}`;
+                        } else {
+                            // Revert
+                            taka.meter = 0.0;
+                            taka.weight = 0.0;
+                            taka.averageWeight = 0.0;
+                            taka.takaNumber = null;
+                            taka.updateTime = null;
+                        }
+
+                        // Check if all beam's cuts are now completed
+                        const bTakas = db.value.takas.filter(x => x.beamId === beam.id);
+                        const allProd = bTakas.every(x => x.status === 'PRODUCED');
+
+                        if (allProd) {
+                            beam.status = 'COMPLETED';
+                            beam.completionTime = updateTime;
+                            
+                            // Detach it from the active loom automatically
+                            const activeLoom = db.value.powerlooms.find(l => l.activeBeamId === beam.id);
+                            if (activeLoom) {
+                                activeLoom.activeBeamId = null;
+                            }
+                        } else {
+                            // Resets beam status if previously complete but we reverted
+                            if (beam.status === 'COMPLETED') {
+                                beam.status = 'ON_LOOM';
+                                beam.completionTime = null;
+                                
+                                // Re-engage loom active beam if empty
+                                const activeLoom = db.value.powerlooms.find(l => l.id === selectedLoomForReap.value.id);
+                                if (activeLoom) {
+                                    activeLoom.activeBeamId = beam.id;
+                                }
+                            }
+                        }
+
+                        selectedTakaForReap.value = null;
+                        persistToLocalStorage();
+                        triggerAlert(targetStatus === 'PRODUCED' ? 'FABRIC ROLL Taka outputs successfully recorded!' : 'Reaped Status reverted back of cut');
+                    }
+                };
+
+                const goToReapPanel = (loom) => {
+                    selectedLoomForReap.value = loom;
+                    selectedTakaForReap.value = null;
+                    activeTab.value = 'taka_reap';
+                };
+
+                // Ledger query functions
+                const getBeamNumber = (beamId) => {
+                    const b = db.value.beams.find(x => x.id === beamId);
+                    return b ? b.beamNumber : beamId;
+                };
+
+                const getTakaUnitAndLoom = (taka) => {
+                    const b = db.value.beams.find(x => x.id === taka.beamId);
+                    if (b) {
+                        if (b.unitId) return `${b.unitId} - L#${b.loomNumber}`;
+                        if (b.warehouseLocation) return `${b.warehouseLocation}`;
+                    }
+                    return 'Unassigned';
+                };
+
+                const availableUnits = computed(() => {
+                    const units = db.value.powerlooms.map(l => l.unitId);
+                    return [...new Set(units)];
+                });
+
+                const filteredTakas = computed(() => {
+                    let list = [...db.value.takas];
+
+                    // Map unit filter onto beams
+                    if (registerFilters.value.unit) {
+                        list = list.filter(t => {
+                            const b = db.value.beams.find(x => x.id === t.beamId);
+                            const u = b ? (b.unitId || b.warehouseLocation) : null;
+                            return u === registerFilters.value.unit;
+                        });
+                    }
+
+                    if (registerFilters.value.status) {
+                        list = list.filter(t => t.status === registerFilters.value.status);
+                    }
+
+                    if (registerFilters.value.search.trim()) {
+                        const s = registerFilters.value.search.toLowerCase().trim();
+                        list = list.filter(t => {
+                            const b = db.value.beams.find(x => x.id === t.beamId);
+                            const bNo = b ? b.beamNumber.toLowerCase() : '';
+                            const tNo = t.takaNumber ? t.takaNumber.toLowerCase() : '';
+                            const tId = t.id.toLowerCase();
+                            return tId.includes(s) || bNo.includes(s) || tNo.includes(s);
+                        });
+                    }
+
+                    // Sort: Produced first, newest timestamps
+                    return list.sort((a,b) => {
+                        if (a.status !== b.status) {
+                            return a.status === 'PRODUCED' ? -1 : 1;
+                        }
+                        return (b.updateTime || 0) - (a.updateTime || 0);
+                    });
+                });
+
+                const totalRegisterMeters = computed(() => {
+                    return filteredTakas.value.reduce((acc, t) => acc + (t.status === 'PRODUCED' ? t.meter : 0), 0);
+                });
+
+                const totalRegisterWeight = computed(() => {
+                    return filteredTakas.value.reduce((acc, t) => acc + (t.status === 'PRODUCED' ? t.weight : 0), 0);
+                });
+
+                // STOCK Balance Calculator up to historical constraints
+                const calculateHistoricalStock = computed(() => {
+                    const endOfTargetDate = new Date(calcLimitDateTime.value).getTime();
+                    const countsMap = {};
+
+                    // Ensure all units are initialized with 0
+                    const distinctUnits = [...new Set(db.value.powerlooms.map(l => l.unitId))].sort();
+                    distinctUnits.forEach(u => countsMap[u] = 0);
+
+                    db.value.beams.forEach(beam => {
+                        if (beam.createdTime <= endOfTargetDate) {
+                            const beamTakas = db.value.takas.filter(t => t.beamId === beam.id);
+                            const producedOnOrBefore = beamTakas.filter(t => 
+                                t.status === "PRODUCED" && t.updateTime && t.updateTime <= endOfTargetDate
+                            ).length;
+
+                            const remainingOnDate = Math.max(0, beam.totalCuts - producedOnOrBefore);
+
+                            if (remainingOnDate > 0) {
+                                const targetUnit = beam.unitId || beam.warehouseLocation;
+                                if (targetUnit) {
+                                    if (!countsMap[targetUnit]) countsMap[targetUnit] = 0;
+                                    countsMap[targetUnit] += remainingOnDate;
+                                }
+                            }
+                        }
+                    });
+
+                    // filter out undefined or unmapped
+                    return countsMap;
+                });
+
+                // Dashboard calculators & simple visual graphs
+                const calculateProducedMetersByUnit = computed(() => {
+                    const map = {};
+                    db.value.takas.forEach(t => {
+                        if (t.status === 'PRODUCED') {
+                            const b = db.value.beams.find(x => x.id === t.beamId);
+                            const unit = b ? (b.unitId || "Completed Warehouse") : "Completed Warehouse";
+                            if (!map[unit]) map[unit] = 0;
+                            map[unit] += t.meter;
+                        }
+                    });
+                    return map;
+                });
+
+                const getMetersPercentage = (meters) => {
+                    const vals = Object.values(calculateProducedMetersByUnit.value);
+                    const max = Math.max(...vals, 1);
+                    return (meters / max) * 100;
+                };
+
+                // JSON IO mechanics
+                const triggerDownload = () => {
+                    const formatted = JSON.stringify(db.value, null, 4);
+                    const blob = new Blob([formatted], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = `textile_industries_backup_${Date.now()}.json`;
+                    link.click();
+                    URL.revokeObjectURL(url);
+                    triggerAlert('JSON Backup generated and downloaded!');
+                };
+
+                const handleFileImport = (event) => {
+                    const file = event.target.files[0];
+                    if (!file) return;
+                    parseImportFile(file);
+                };
+
+                const handleFileDrop = (event) => {
+                    const file = event.dataTransfer.files[0];
+                    if (!file) return;
+                    parseImportFile(file);
+                };
+
+                const parseImportFile = (file) => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        try {
+                            const content = e.target.result;
+                            const parsed = JSON.parse(content);
+                            applyAndSaveImportedObject(parsed);
+                        } catch (err) {
+                            triggerAlert('Invalid JSON file format!', 'error');
+                        }
+                    };
+                    reader.readAsText(file);
+                };
+
+                const applyAndSaveImportedObject = (parsed) => {
+                    // Match room entities checks
+                    db.value = {
+                        warehouse_locations: parsed.warehouse_locations || initialDb.warehouse_locations,
+                        warping_machines: parsed.warping_machines || initialDb.warping_machines,
+                        powerlooms: parsed.powerlooms || initialDb.powerlooms,
+                        beams: parsed.beams || [],
+                        beam_types: parsed.beam_types || initialDb.beam_types,
+                        takas: parsed.takas || [],
+                        prefixes: parsed.prefixes || initialDb.prefixes
+                    };
+                    persistToLocalStorage();
+                    triggerAlert('JSON Imported! Local database synchronized successfully.');
+                    activeTab.value = 'dashboard';
+                };
+
+                const applyRawJson = () => {
+                    try {
+                        const parsed = JSON.parse(rawJsonInput.value);
+                        applyAndSaveImportedObject(parsed);
+                    } catch (err) {
+                        triggerAlert('Raw parse failed. Ensure proper JSON formatting.', 'error');
+                    }
+                };
+
+                const refreshRawJson = () => {
+                    rawJsonInput.value = JSON.stringify(db.value, null, 4);
+                    triggerAlert('Formatted current state to text editor');
+                };
+
+                const resetLocalDatabase = () => {
+                    if (confirm("Are you absolutely sure you want to purge all local inputs? All beams and reaped history will be erased.")) {
+                        db.value = { ...initialDb, beams: [], takas: [] };
+                        persistToLocalStorage();
+                        triggerAlert('Purged all database entries successfully!', 'rose');
+                    }
+                };
+
+                const loadSampleData = () => {
+                    db.value = {
+                        ...initialDb,
+                        beams: [
+                            {
+                                id: "B_SAMPLE_1",
+                                beamNumber: "B-1050",
+                                warpingMachineId: "Machine 1",
+                                beamType: "Cotton Filament",
+                                status: "ON_LOOM",
+                                warehouseLocation: null,
+                                unitId: "Unit 1",
+                                loomNumber: "1",
+                                dateString: "06-2026",
+                                totalCuts: 9,
+                                ends: 4800,
+                                operatorRate: 120.0,
+                                transportedBy: "Kishan Hamal",
+                                createdTime: Date.now() - 3 * 24 * 60 * 60 * 1000,
+                                placementTime: Date.now() - 2 * 24 * 60 * 60 * 1000,
+                                completionTime: null
+                            }
+                        ],
+                        takas: [
+                            { id: "TK-00001", beamId: "B_SAMPLE_1", cutNumber: 1, status: "PRODUCED", meter: 195.4, weight: 35.12, averageWeight: 35.12/195.4, updateTime: Date.now() - 24 * 60 * 60 * 1000, takaNumber: "U1C-0001" },
+                            { id: "TK-00002", beamId: "B_SAMPLE_1", cutNumber: 2, status: "PRODUCED", meter: 196.2, weight: 35.54, averageWeight: 35.54/196.2, updateTime: Date.now() - 12 * 60 * 60 * 1000, takaNumber: "U1C-0002" },
+                            { id: "TK-00003", beamId: "B_SAMPLE_1", cutNumber: 3, status: "REMAINING", meter: 0, weight: 0, averageWeight: 0, updateTime: null, takaNumber: null },
+                            { id: "TK-00004", beamId: "B_SAMPLE_1", cutNumber: 4, status: "REMAINING", meter: 0, weight: 0, averageWeight: 0, updateTime: null, takaNumber: null },
+                            { id: "TK-00005", beamId: "B_SAMPLE_1", cutNumber: 5, status: "REMAINING", meter: 0, weight: 0, averageWeight: 0, updateTime: null, takaNumber: null },
+                            { id: "TK-00006", beamId: "B_SAMPLE_1", cutNumber: 6, status: "REMAINING", meter: 0, weight: 0, averageWeight: 0, updateTime: null, takaNumber: null },
+                            { id: "TK-00007", beamId: "B_SAMPLE_1", cutNumber: 7, status: "REMAINING", meter: 0, weight: 0, averageWeight: 0, updateTime: null, takaNumber: null },
+                            { id: "TK-00008", beamId: "B_SAMPLE_1", cutNumber: 8, status: "REMAINING", meter: 0, weight: 0, averageWeight: 0, updateTime: null, takaNumber: null },
+                            { id: "TK-00009", beamId: "B_SAMPLE_1", cutNumber: 9, status: "REMAINING", meter: 0, weight: 0, averageWeight: 0, updateTime: null, takaNumber: null }
+                        ]
+                    };
+                    // Link active beam back to first loom
+                    db.value.powerlooms[0].activeBeamId = "B_SAMPLE_1";
+                    
+                    persistToLocalStorage();
+                    triggerAlert('Sample Demo loaded successfully! Try out charts, calculators, and syncing!');
+                };
+
+                const formatTimestamp = (ts) => {
+                    if (!ts) return 'Unrecorded';
+                    return new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute:'2-digit' });
+                };
+
+                onMounted(() => {
+                    loadFromLocalStorage();
+                });
+
+                return {
+                    db,
+                    tabs: [
+                        { id: 'dashboard', name: 'Dashboard', icon: 'fa-solid fa-chart-line' },
+                        { id: 'json_sync', name: 'Sync (JSON)', icon: 'fa-solid fa-arrows-up-down' },
+                        { id: 'setup', name: 'Setup', icon: 'fa-solid fa-gears' },
+                        { id: 'beams_tab', name: 'Beams & Yarn', icon: 'fa-solid fa-scroll' },
+                        { id: 'loom_assign', name: 'Sizing Assignment', icon: 'fa-solid fa-arrow-right-to-bracket' },
+                        { id: 'taka_reap', name: 'Daily Reaping', icon: 'fa-solid fa-scissors' },
+                        { id: 'taka_register', name: 'Ledger History', icon: 'fa-solid fa-receipt' },
+                        { id: 'calculator', name: 'Gala Stock Balance', icon: 'fa-solid fa-calculator' }
+                    ],
+                    activeTab,
+                    rawJsonInput,
+                    alert,
+                    
+                    // setup
+                    showAddMachine,
+                    showAddLoom,
+                    showAddPrefix,
+                    showAddType,
+                    getIsoDateTimeLocalString,
+                    beamFormDateTime,
+                    placementFormDateTime,
+                    reapingFormDateTime,
+                    calcLimitDateTime,
+                    
+                    // forms models
+                    newMachine,
+                    newLoom,
+                    newPrefix,
+                    newType,
+                    newBeam,
+
+                    // actions
+                    addWarpingMachine,
+                    deleteWarpingMachine,
+                    addPowerloom,
+                    deletePowerloom,
+                    addPrefix,
+                    deletePrefix,
+                    addBeamType,
+                    deleteBeamType,
+                    applyBeamTypePreset,
+                    createBeam,
+                    deleteBeam,
+
+                    // mount logic
+                    selectedLoomForAssign,
+                    selectedBeamForAssign,
+                    assignTransportedBy,
+                    getUnplacedBeams,
+                    executeMountBeam,
+
+                    // reap
+                    selectedLoomForReap,
+                    selectedTakaForReap,
+                    reapForm,
+                    getBeamShortName,
+                    getRemainingCutsOnLoomCount,
+                    getActiveBeamOnLoom,
+                    getCutsOfSelectedLoom,
+                    selectTakaForReaping,
+                    calculateReapAvg,
+                    computeAndAssignPreviewSerial,
+                    submitTakaOutput,
+                    goToReapPanel,
+
+                    // ledger queries
+                    getBeamNumber,
+                    getTakaUnitAndLoom,
+                    availableUnits,
+                    registerFilters,
+                    filteredTakas,
+                    totalRegisterMeters,
+                    totalRegisterWeight,
+
+                    // stock stock calculator
+                    calculateHistoricalStock,
+
+                    // stats
+                    calculateProducedMetersByUnit,
+                    getMetersPercentage,
+
+                    // json IO
+                    triggerDownload,
+                    handleFileImport,
+                    handleFileDrop,
+                    applyRawJson,
+                    refreshRawJson,
+                    resetLocalDatabase,
+                    loadSampleData,
+                    formatTimestamp
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>

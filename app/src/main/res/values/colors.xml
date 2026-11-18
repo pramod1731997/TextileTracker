@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="loomflow_jade">#FF0B6E5C</color>
+    <color name="loomflow_jade_dark">#FF072E28</color>
+    <color name="loomflow_amber">#FFD97724</color>
+    <color name="loomflow_porcelain">#FFF3F6F5</color>
+    <color name="loomflow_obsidian">#FF0B0F12</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

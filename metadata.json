@@ -1,0 +1,6 @@
+{
+  "name": "Textile Tracker",
+  "description": "Textile inventory and tracking app for recording beam creation, warehouse locations, powerloom assignments, and daily TAKA (cut) production.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
