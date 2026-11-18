@@ -145,8 +145,13 @@ class TextileRepository(private val database: AppDatabase) {
         }
     }
 
-    suspend fun updateBeam(beam: Beam) {
-        beamDao.insertBeam(beam)
+    suspend fun updateBeam(beam: Beam) = database.withTransaction {
+        val existing = beamDao.getBeamById(beam.id)
+            ?: throw IllegalArgumentException("Cannot update a beam that does not exist.")
+        check(existing.totalCuts == beam.totalCuts) {
+            "Cannot change the cut count for an existing beam through this form. Its generated taka records would no longer match."
+        }
+        beamDao.updateBeam(beam)
     }
 
     suspend fun updateBeamOperators(beamId: String, operatorName: String, operatorShares: String?) {
