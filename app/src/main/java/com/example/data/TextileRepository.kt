@@ -5,6 +5,111 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 
+/**
+ * A point-in-time copy of all nine Room tables for offline backup and restore.
+ */
+data class TextileBackupSnapshot(
+    val locations: List<WarehouseLocation>,
+    val machines: List<WarpingMachine>,
+    val looms: List<Powerloom>,
+    val beams: List<Beam>,
+    val beamTypes: List<BeamTypeConfig>,
+    val takas: List<Taka>,
+    val prefixes: List<UnitFabricPrefix>,
+    val galaRates: List<GalaRateConfig>,
+    val hamalWorkers: List<HamalWorker>
+)
+
+/**
+ * Reject invalid or partial backups before any existing factory records are removed.
+ * This also protects internal demo restore and future alternate import callers.
+ */
+internal fun validateBackupSnapshot(snapshot: TextileBackupSnapshot) {
+    fun <T> unique(items: List<T>, key: (T) -> String, name: String) {
+        val values = items.map(key)
+        require(values.none { it.isBlank() } && values.size == values.toSet().size) {
+            "Backup has missing or duplicate $name identifiers."
+        }
+    }
+
+    unique(snapshot.locations, { it.name }, "warehouse")
+    unique(snapshot.machines, { it.id }, "machine")
+    unique(snapshot.looms, { it.id }, "loom")
+    unique(snapshot.beams, { it.id }, "beam")
+    unique(snapshot.beamTypes, { it.name }, "beam type")
+    unique(snapshot.takas, { it.id }, "taka")
+    unique(snapshot.galaRates, { it.galaName }, "gala rate")
+    unique(snapshot.hamalWorkers, { it.name }, "worker")
+    unique(snapshot.prefixes, { it.unitId + "\u0000" + it.fabricType }, "fabric prefix")
+
+    val totalRecords = snapshot.locations.size + snapshot.machines.size + snapshot.looms.size +
+        snapshot.beams.size + snapshot.beamTypes.size + snapshot.takas.size +
+        snapshot.prefixes.size + snapshot.galaRates.size + snapshot.hamalWorkers.size
+    require(totalRecords > 0) { "Backup contains no records; refusing to erase the current database." }
+
+    val beamById = snapshot.beams.associateBy { it.id }
+    val loomById = snapshot.looms.associateBy { it.id }
+    snapshot.beams.forEach { beam ->
+        require(beam.id.isNotBlank() && beam.beamNumber.isNotBlank() && beam.totalCuts in 1..1000) {
+            "Invalid beam record: ${beam.id}."
+        }
+        require(beam.status in setOf("CREATED", "WAREHOUSE", "ON_LOOM", "COMPLETED")) {
+            "Unknown status for beam ${beam.id}."
+        }
+        require(beam.operatorRate.isFinite() && beam.operatorRate >= 0 &&
+            beam.hamalRate.isFinite() && beam.hamalRate >= 0) {
+            "Invalid wage rate for beam ${beam.id}."
+        }
+        if (beam.status == "ON_LOOM") {
+            val loom = loomById["${beam.unitId}-${beam.loomNumber}"]
+            require(loom?.activeBeamId == beam.id) {
+                "Beam ${beam.id} has no matching occupied loom in the backup."
+            }
+        }
+    }
+    val activeBeamIds = snapshot.looms.mapNotNull { loom ->
+        require(loom.id == "${loom.unitId}-${loom.loomNumber}") {
+            "Loom ${loom.id} has mismatched unit details."
+        }
+        loom.activeBeamId?.also { id ->
+            val beam = beamById[id]
+            require(beam != null && beam.status == "ON_LOOM" &&
+                beam.unitId == loom.unitId && beam.loomNumber == loom.loomNumber) {
+                "Loom ${loom.id} references an invalid active beam."
+            }
+        }
+    }
+    require(activeBeamIds.size == activeBeamIds.toSet().size) {
+        "A beam is assigned to multiple looms in this backup."
+    }
+
+    val cutsByBeam = snapshot.takas.groupBy { it.beamId }
+    snapshot.takas.forEach { taka ->
+        val beam = beamById[taka.beamId]
+        require(beam != null && taka.cutNumber in 1..beam.totalCuts) {
+            "Taka ${taka.id} refers to a missing beam or invalid cut."
+        }
+        require(taka.status in setOf("REMAINING", "PRODUCED") &&
+            taka.meter.isFinite() && taka.meter >= 0.0 &&
+            taka.weight.isFinite() && taka.weight >= 0.0 &&
+            taka.averageWeight.isFinite() && taka.averageWeight >= 0.0) {
+            "Taka ${taka.id} has invalid production data."
+        }
+    }
+    snapshot.beams.forEach { beam ->
+        val cuts = cutsByBeam[beam.id].orEmpty()
+        require(cuts.size == beam.totalCuts && cuts.map { it.cutNumber }.toSet().size == cuts.size) {
+            "Beam ${beam.id} has missing or duplicate taka cuts in the backup."
+        }
+    }
+    snapshot.galaRates.forEach { require(it.hamalRate.isFinite() && it.hamalRate >= 0.0) }
+    snapshot.beamTypes.forEach {
+        require(it.defaultCuts in 1..1000 && it.operatorRate.isFinite() && it.operatorRate >= 0.0) {
+            "Invalid beam type ${it.name} in backup."
+        }
+    }
+}
+
 class TextileRepository(private val database: AppDatabase) {
     private val machineDao = database.warpingMachineDao()
     private val loomDao = database.powerloomDao()
@@ -15,6 +120,21 @@ class TextileRepository(private val database: AppDatabase) {
     private val unitFabricPrefixDao = database.unitFabricPrefixDao()
     private val galaRateDao = database.galaRateConfigDao()
     private val hamalWorkerDao = database.hamalWorkerDao()
+
+    /** Consistent cross-table snapshot: writes cannot interleave midway through export. */
+    suspend fun readBackupSnapshot(): TextileBackupSnapshot = database.withTransaction {
+        TextileBackupSnapshot(
+            locations = warehouseDao.getAllLocationsList(),
+            machines = machineDao.getAllMachinesList(),
+            looms = loomDao.getAllPowerloomsList(),
+            beams = beamDao.getAllBeamsList(),
+            beamTypes = beamTypeDao.getAllBeamTypesList(),
+            takas = takaDao.getAllTakasList(),
+            prefixes = unitFabricPrefixDao.getAllPrefixes(),
+            galaRates = galaRateDao.getAllGalaRatesList(),
+            hamalWorkers = hamalWorkerDao.getAllHamalWorkersList()
+        )
+    }
 
     val allWarehouseLocations: Flow<List<WarehouseLocation>> = warehouseDao.getAllLocations()
     val allBeamTypes: Flow<List<BeamTypeConfig>> = beamTypeDao.getAllBeamTypes()
@@ -444,7 +564,13 @@ class TextileRepository(private val database: AppDatabase) {
         galaRates: List<GalaRateConfig> = emptyList(),
         hamalWorkers: List<HamalWorker> = emptyList()
     ) = database.withTransaction {
-        // Safe database clear with built-in Room call
+        // Validate the full replacement before deleting even one existing record.
+        validateBackupSnapshot(
+            TextileBackupSnapshot(
+                locations, machines, looms, beams, beamTypes, takas,
+                prefixes, galaRates, hamalWorkers
+            )
+        )
         database.clearAllTables()
 
         // Load new records in a single batch transaction

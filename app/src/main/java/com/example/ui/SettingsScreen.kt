@@ -7,6 +7,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -54,21 +56,33 @@ import androidx.compose.ui.res.painterResource
 @Composable
 fun SettingsScreen(viewModel: TextileViewModel) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val backupScope = rememberCoroutineScope()
     var restoreJsonInput by remember { mutableStateOf("") }
     var showRestoreConfirm by remember { mutableStateOf(false) }
+    var isRestoreInProgress by remember { mutableStateOf(false) }
 
     val createDocumentLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
         if (uri != null) {
-            try {
-                val jsonString = viewModel.exportBackupJson()
-                context.contentResolver.openOutputStream(uri)?.use { outputStream ->
-                    outputStream.write(jsonString.toByteArray())
+            backupScope.launch {
+                try {
+                    // A single committed Room snapshot, never partially populated UI flows.
+                    val jsonString = viewModel.exportBackupJson()
+                    withContext(Dispatchers.IO) {
+                        val stream = context.contentResolver.openOutputStream(uri)
+                            ?: error("Unable to open the selected backup destination.")
+                        stream.use { output ->
+                            output.write(jsonString.toByteArray(Charsets.UTF_8))
+                            output.flush()
+                        }
+                    }
+                    android.widget.Toast.makeText(context, "Offline backup saved successfully!", android.widget.Toast.LENGTH_SHORT).show()
+                } catch (e: Exception) {
+                    android.widget.Toast.makeText(
+                        context, "Backup failed: ${e.localizedMessage}", android.widget.Toast.LENGTH_LONG
+                    ).show()
                 }
-                android.widget.Toast.makeText(context, "Backup JSON file saved successfully!", android.widget.Toast.LENGTH_SHORT).show()
-            } catch (e: Exception) {
-                android.widget.Toast.makeText(context, "Failed to write file: ${e.localizedMessage}", android.widget.Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -77,14 +91,33 @@ fun SettingsScreen(viewModel: TextileViewModel) {
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
         if (uri != null) {
-            try {
-                context.contentResolver.openInputStream(uri)?.use { inputStream ->
-                    val jsonString = inputStream.bufferedReader().use { it.readText() }
+            backupScope.launch {
+                try {
+                    val jsonString = withContext(Dispatchers.IO) {
+                        val stream = context.contentResolver.openInputStream(uri)
+                            ?: error("Unable to open the selected backup file.")
+                        stream.use { input ->
+                            val bytes = java.io.ByteArrayOutputStream()
+                            val buffer = ByteArray(8192)
+                            val maxBytes = 64L * 1024L * 1024L
+                            var total = 0L
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count == -1) break
+                                total += count
+                                require(total <= maxBytes) { "Backup exceeds the 64 MB safety limit." }
+                                bytes.write(buffer, 0, count)
+                            }
+                            bytes.toString(Charsets.UTF_8.name())
+                        }
+                    }
                     restoreJsonInput = jsonString
                     showRestoreConfirm = true
+                } catch (e: Exception) {
+                    android.widget.Toast.makeText(
+                        context, "Could not read backup: ${e.localizedMessage}", android.widget.Toast.LENGTH_LONG
+                    ).show()
                 }
-            } catch (e: Exception) {
-                android.widget.Toast.makeText(context, "Failed to read file: ${e.localizedMessage}", android.widget.Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -1717,7 +1750,7 @@ fun SettingsScreen(viewModel: TextileViewModel) {
                                 }
                                 Spacer(Modifier.height(10.dp))
                                 Text(
-                                    "Save all raw factory data (machines, powerlooms, prefix definitions, beams, and TAKA cut lists) directly into a local JSON file. This can be shared or backed up in Google Drive.",
+                                    "Save a consistent snapshot of all nine local Room tables, including beams, looms, TAKAs, rates, and workers, as a JSON file you control. No app-level cloud sync is used.",
                                     fontSize = 13.5.sp,
                                     lineHeight = 19.sp,
                                     color = LoomFlowTheme.colors.onSurfaceVariant
@@ -1773,7 +1806,7 @@ fun SettingsScreen(viewModel: TextileViewModel) {
                                 }
                                 Spacer(Modifier.height(10.dp))
                                 Text(
-                                    "Caution: Selecting and restoring a backup JSON file will wipe your active database and replace all current assets. Double check before restoring.",
+                                    "Restore checks that every required table is present and validates related beam, loom, and TAKA records before replacing local data. Export your current backup before restoring.",
                                     fontSize = 13.5.sp,
                                     lineHeight = 19.sp,
                                     color = LoomFlowTheme.colors.error
@@ -2264,7 +2297,9 @@ fun SettingsScreen(viewModel: TextileViewModel) {
 
     if (showRestoreConfirm) {
         AlertDialog(
-            onDismissRequest = { showRestoreConfirm = false },
+            onDismissRequest = {
+                if (!isRestoreInProgress) showRestoreConfirm = false
+            },
             shape = RoundedCornerShape(24.dp),
             title = {
                 Row(
@@ -2314,18 +2349,24 @@ fun SettingsScreen(viewModel: TextileViewModel) {
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.restoreBackupJson(restoreJsonInput,
-                            onSuccess = {
-                                showRestoreConfirm = false
-                                restoreJsonInput = ""
-                                android.widget.Toast.makeText(context, "Restore complete!", android.widget.Toast.LENGTH_SHORT).show()
-                            },
-                            onError = {
-                                showRestoreConfirm = false
-                                android.widget.Toast.makeText(context, "Restore failed: $it", android.widget.Toast.LENGTH_LONG).show()
-                            }
-                        )
+                        if (!isRestoreInProgress) {
+                            isRestoreInProgress = true
+                            viewModel.restoreBackupJson(restoreJsonInput,
+                                onSuccess = {
+                                    isRestoreInProgress = false
+                                    showRestoreConfirm = false
+                                    restoreJsonInput = ""
+                                    android.widget.Toast.makeText(context, "Restore complete!", android.widget.Toast.LENGTH_SHORT).show()
+                                },
+                                onError = {
+                                    isRestoreInProgress = false
+                                    showRestoreConfirm = false
+                                    android.widget.Toast.makeText(context, "Restore failed: $it", android.widget.Toast.LENGTH_LONG).show()
+                                }
+                            )
+                        }
                     },
+                    enabled = !isRestoreInProgress,
                     colors = ButtonDefaults.buttonColors(containerColor = LoomFlowTheme.colors.error),
                     shape = RoundedCornerShape(12.dp)
                 ) {
@@ -2335,7 +2376,10 @@ fun SettingsScreen(viewModel: TextileViewModel) {
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showRestoreConfirm = false }) {
+                TextButton(
+                    onClick = { showRestoreConfirm = false },
+                    enabled = !isRestoreInProgress
+                ) {
                     Text("Cancel")
                 }
             }

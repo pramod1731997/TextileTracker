@@ -64,7 +64,8 @@ abstract class AppDatabase : RoomDatabase() {
                 )
                 .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
                 .addMigrations(MIGRATION_6_7)
-                .fallbackToDestructiveMigration(false)
+                // No destructive fallback: older schemas must migrate explicitly.
+                // 'fallbackToDestructiveMigration(false)' still deletes managed tables!
                 .build()
                 INSTANCE = instance
                 instance
