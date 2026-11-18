@@ -59,6 +59,7 @@ fun SettingsScreen(viewModel: TextileViewModel) {
     val backupScope = rememberCoroutineScope()
     var restoreJsonInput by remember { mutableStateOf("") }
     var showRestoreConfirm by remember { mutableStateOf(false) }
+    var isRestoreInProgress by remember { mutableStateOf(false) }
 
     val createDocumentLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -2296,7 +2297,9 @@ fun SettingsScreen(viewModel: TextileViewModel) {
 
     if (showRestoreConfirm) {
         AlertDialog(
-            onDismissRequest = { showRestoreConfirm = false },
+            onDismissRequest = {
+                if (!isRestoreInProgress) showRestoreConfirm = false
+            },
             shape = RoundedCornerShape(24.dp),
             title = {
                 Row(
@@ -2346,18 +2349,24 @@ fun SettingsScreen(viewModel: TextileViewModel) {
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.restoreBackupJson(restoreJsonInput,
-                            onSuccess = {
-                                showRestoreConfirm = false
-                                restoreJsonInput = ""
-                                android.widget.Toast.makeText(context, "Restore complete!", android.widget.Toast.LENGTH_SHORT).show()
-                            },
-                            onError = {
-                                showRestoreConfirm = false
-                                android.widget.Toast.makeText(context, "Restore failed: $it", android.widget.Toast.LENGTH_LONG).show()
-                            }
-                        )
+                        if (!isRestoreInProgress) {
+                            isRestoreInProgress = true
+                            viewModel.restoreBackupJson(restoreJsonInput,
+                                onSuccess = {
+                                    isRestoreInProgress = false
+                                    showRestoreConfirm = false
+                                    restoreJsonInput = ""
+                                    android.widget.Toast.makeText(context, "Restore complete!", android.widget.Toast.LENGTH_SHORT).show()
+                                },
+                                onError = {
+                                    isRestoreInProgress = false
+                                    showRestoreConfirm = false
+                                    android.widget.Toast.makeText(context, "Restore failed: $it", android.widget.Toast.LENGTH_LONG).show()
+                                }
+                            )
+                        }
                     },
+                    enabled = !isRestoreInProgress,
                     colors = ButtonDefaults.buttonColors(containerColor = LoomFlowTheme.colors.error),
                     shape = RoundedCornerShape(12.dp)
                 ) {
@@ -2367,7 +2376,10 @@ fun SettingsScreen(viewModel: TextileViewModel) {
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showRestoreConfirm = false }) {
+                TextButton(
+                    onClick = { showRestoreConfirm = false },
+                    enabled = !isRestoreInProgress
+                ) {
                     Text("Cancel")
                 }
             }
