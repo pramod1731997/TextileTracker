@@ -157,10 +157,10 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                     .padding(bottom = (LocalBottomBarClearance.current - 16.dp).coerceAtLeast(16.dp), end = 4.dp)
                     .size(56.dp)
                     .testTag("fab_create_beam"),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(6.dp),
                 color = LoomFlowTheme.colors.primary,
                 contentColor = LoomFlowTheme.colors.onPrimary,
-                shadowElevation = 10.dp,
+                shadowElevation = 0.dp,
                 border = BorderStroke(
                     width = 1.dp,
                     color = LoomFlowTheme.colors.onPrimary.copy(alpha = 0.35f)
@@ -262,7 +262,7 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                         colors = CardDefaults.cardColors(
                             containerColor = LoomFlowTheme.colors.primaryContainer.copy(alpha = 0.22f)
                         ),
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(6.dp),
                         border = BorderStroke(1.dp, LoomFlowTheme.colors.primary.copy(alpha = 0.22f))
                     ) {
                         Row(
@@ -368,7 +368,7 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                             focusedBorderColor = LoomFlowTheme.colors.primary,
                             unfocusedBorderColor = LoomFlowTheme.colors.outline.copy(alpha = 0.25f),
                         ),
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedCornerShape(6.dp),
                         modifier = Modifier
                             .weight(1f)
                             .testTag("beam_search_input")
@@ -379,7 +379,7 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                         modifier = Modifier
                             .size(48.dp)
                             .testTag("beam_filter_sort_button"),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(6.dp)
                     ) {
                         val isFiltered = sortBy != "DATE_DESC" || selectedYarnFilter != "ALL"
                         BadgedBox(
@@ -452,7 +452,7 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clip(RoundedCornerShape(8.dp))
+                                                .clip(RoundedCornerShape(4.dp))
                                                 .clickable { sortBy = optionCode }
                                                 .padding(vertical = 8.dp, horizontal = 4.dp),
                                             verticalAlignment = Alignment.CenterVertically
@@ -649,7 +649,7 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
 
             AlertDialog(
                 onDismissRequest = { showLocationDialog = null },
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(6.dp),
                 title = {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -660,7 +660,7 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                                 .size(38.dp)
                                 .background(
                                     color = LoomFlowTheme.colors.primaryContainer,
-                                    shape = RoundedCornerShape(10.dp)
+                                    shape = RoundedCornerShape(4.dp)
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
@@ -721,7 +721,7 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                                     focusedBorderColor = LoomFlowTheme.colors.primary.copy(alpha = 0.85f),
                                     unfocusedBorderColor = LoomFlowTheme.colors.outline.copy(alpha = 0.25f),
                                 ),
-                                shape = RoundedCornerShape(16.dp)
+                                shape = RoundedCornerShape(6.dp)
                             )
                             Box(
                                 modifier = Modifier
@@ -763,7 +763,7 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                                     focusedBorderColor = LoomFlowTheme.colors.primary.copy(alpha = 0.85f),
                                     unfocusedBorderColor = LoomFlowTheme.colors.outline.copy(alpha = 0.25f),
                                 ),
-                                shape = RoundedCornerShape(16.dp)
+                                shape = RoundedCornerShape(6.dp)
                             )
                         }
 
@@ -814,7 +814,7 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                                 focusedBorderColor = LoomFlowTheme.colors.primary.copy(alpha = 0.85f),
                                 unfocusedBorderColor = LoomFlowTheme.colors.outline.copy(alpha = 0.25f),
                             ),
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedCornerShape(6.dp)
                         )
 
                         OutlinedTextField(
@@ -841,7 +841,7 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                                 focusedBorderColor = LoomFlowTheme.colors.primary.copy(alpha = 0.85f),
                                 unfocusedBorderColor = LoomFlowTheme.colors.outline.copy(alpha = 0.25f),
                             ),
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedCornerShape(6.dp)
                         )
 
                         if (locationValidationError != null) {
@@ -868,7 +868,7 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                             }
                         },
                         enabled = locationValidationError == null,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(4.dp),
                         modifier = Modifier.testTag("confirm_warehouse_save")
                     ) {
                         Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -891,7 +891,7 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
             
             AlertDialog(
                 onDismissRequest = { showEditBeamTypeDialog = null },
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(6.dp),
                 title = {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -902,7 +902,7 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                                 .size(38.dp)
                                 .background(
                                     color = LoomFlowTheme.colors.primaryContainer,
-                                    shape = RoundedCornerShape(10.dp)
+                                    shape = RoundedCornerShape(4.dp)
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
@@ -958,9 +958,9 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(16.dp))
+                                    .clip(RoundedCornerShape(6.dp))
                                     .background(containerColor)
-                                    .border(if (isSelected) 1.5.dp else 1.0.dp, borderColor, RoundedCornerShape(16.dp))
+                                    .border(if (isSelected) 1.5.dp else 1.0.dp, borderColor, RoundedCornerShape(6.dp))
                                     .clickable { selectedBeamType = typeConfig.name }
                                     .padding(vertical = 14.dp, horizontal = 16.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -985,7 +985,7 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                             viewModel.updateBeamType(beamToEdit.id, selectedBeamType)
                             showEditBeamTypeDialog = null
                         },
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(4.dp)
                     ) {
                         Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
@@ -1023,7 +1023,7 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
 
             AlertDialog(
                 onDismissRequest = { showPlaceOnLoomDialog = null },
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(6.dp),
                 title = {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -1034,7 +1034,7 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                                 .size(38.dp)
                                 .background(
                                     color = LoomFlowTheme.colors.primaryContainer,
-                                    shape = RoundedCornerShape(10.dp)
+                                    shape = RoundedCornerShape(4.dp)
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
@@ -1078,7 +1078,7 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                             Card(
                                 colors = CardDefaults.cardColors(containerColor = LoomFlowTheme.colors.errorContainer.copy(alpha = 0.15f)),
                                 border = BorderStroke(1.dp, LoomFlowTheme.colors.error.copy(alpha = 0.3f)),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(4.dp)
                             ) {
                                 Text(
                                     text = "No Unit or Loom configurations detected. Please set them up in the app configuration settings.",
@@ -1106,7 +1106,7 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                                     Box(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .clip(RoundedCornerShape(12.dp))
+                                            .clip(RoundedCornerShape(4.dp))
                                             .background(
                                                 if (isSelected) LoomFlowTheme.colors.primary
                                                 else LoomFlowTheme.colors.surfaceVariant.copy(alpha = 0.3f)
@@ -1146,8 +1146,8 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .heightIn(max = 240.dp)
-                                        .background(LoomFlowTheme.colors.surfaceVariant.copy(alpha = 0.12f), RoundedCornerShape(16.dp))
-                                        .border(1.dp, LoomFlowTheme.colors.outline.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+                                        .background(LoomFlowTheme.colors.surfaceVariant.copy(alpha = 0.12f), RoundedCornerShape(6.dp))
+                                        .border(1.dp, LoomFlowTheme.colors.outline.copy(alpha = 0.25f), RoundedCornerShape(6.dp))
                                         .padding(8.dp)
                                         .verticalScroll(innerScrollState)
                                         .testTag("powerlooms_scroll_container")
@@ -1165,7 +1165,7 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                                                     Box(
                                                         modifier = Modifier
                                                             .weight(1f)
-                                                            .clip(RoundedCornerShape(10.dp))
+                                                            .clip(RoundedCornerShape(4.dp))
                                                             .background(
                                                                 when {
                                                                     isSelected -> LoomFlowTheme.colors.primaryContainer
@@ -1180,7 +1180,7 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                                                                     isLoomOccupied -> LoomFlowTheme.colors.error.copy(alpha = 0.3f)
                                                                     else -> Color.Transparent
                                                                 },
-                                                                shape = RoundedCornerShape(10.dp)
+                                                                shape = RoundedCornerShape(4.dp)
                                                             )
                                                             .clickable(enabled = !isLoomOccupied) {
                                                                 selectedLoom = loom.loomNumber
@@ -1270,7 +1270,7 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                                 focusedBorderColor = LoomFlowTheme.colors.primary.copy(alpha = 0.85f),
                                 unfocusedBorderColor = LoomFlowTheme.colors.outline.copy(alpha = 0.25f),
                             ),
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedCornerShape(6.dp)
                         )
 
                         OutlinedTextField(
@@ -1297,7 +1297,7 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                                 focusedBorderColor = LoomFlowTheme.colors.primary.copy(alpha = 0.85f),
                                 unfocusedBorderColor = LoomFlowTheme.colors.outline.copy(alpha = 0.25f),
                             ),
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedCornerShape(6.dp)
                         )
                     }
                 },
@@ -1316,7 +1316,7 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                             }
                         },
                         enabled = selectedUnit.isNotEmpty() && selectedLoom.isNotEmpty(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(4.dp),
                         modifier = Modifier.testTag("confirm_loom_assignment")
                     ) {
                         Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -1364,7 +1364,7 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
 
             AlertDialog(
                 onDismissRequest = { showEditOperatorsDialog = null },
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(6.dp),
                 title = {
                     Text("Edit Beam Operator(s) • ${beamToEdit.beamNumber}", fontWeight = FontWeight.Bold, style = LoomFlowTheme.typography.titleMedium)
                 },
@@ -1514,7 +1514,7 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
 
             AlertDialog(
                 onDismissRequest = { showEditHamalDialog = null },
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(6.dp),
                 title = {
                     Text("Edit Hamal & Gala Wage • ${beamToEdit.beamNumber}", fontWeight = FontWeight.Bold, style = LoomFlowTheme.typography.titleMedium)
                 },
@@ -1629,7 +1629,7 @@ fun StatusProgressStepper(status: String, beam: Beam) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(4.dp))
             .background(LoomFlowTheme.colors.surfaceVariant.copy(alpha = 0.25f))
             .padding(vertical = 10.dp, horizontal = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1760,7 +1760,7 @@ fun StatFilterCard(
             width = if (isSelected) 1.5.dp else 1.dp,
             color = if (isSelected) LoomFlowTheme.colors.primary else LoomFlowTheme.colors.outlineVariant
         ),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(6.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 2.dp else 0.5.dp)
     ) {
         Column(
@@ -1779,7 +1779,7 @@ fun StatFilterCard(
                         .size(32.dp)
                         .background(
                             color = (if (isSelected) LoomFlowTheme.colors.primary else color).copy(alpha = 0.14f),
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(4.dp)
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -1831,9 +1831,9 @@ fun QuickSortChip(
 
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(6.dp))
             .background(bgCol)
-            .border(1.dp, borderCol, RoundedCornerShape(20.dp))
+            .border(1.dp, borderCol, RoundedCornerShape(6.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1866,9 +1866,9 @@ fun QuickYarnChip(
 
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(6.dp))
             .background(bgCol)
-            .border(1.dp, borderCol, RoundedCornerShape(20.dp))
+            .border(1.dp, borderCol, RoundedCornerShape(6.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
@@ -1925,7 +1925,7 @@ fun BeamListItem(
             .fillMaxWidth()
             .testTag("beam_card_${beam.id}")
             .clickable { isExpanded = !isExpanded },
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(6.dp),
         colors = CardDefaults.cardColors(containerColor = LoomFlowTheme.colors.surface),
         border = BorderStroke(
             width = if (isExpanded) 1.5.dp else 1.dp,
@@ -1947,7 +1947,7 @@ fun BeamListItem(
                     Box(
                         modifier = Modifier
                             .size(40.dp)
-                            .background(statusTint.copy(alpha = 0.14f), RoundedCornerShape(12.dp)),
+                            .background(statusTint.copy(alpha = 0.14f), RoundedCornerShape(4.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -2005,7 +2005,7 @@ fun BeamListItem(
 
                 Surface(
                     color = statusTint.copy(alpha = 0.14f),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(4.dp),
                     border = BorderStroke(
                         width = 1.dp,
                         color = statusTint.copy(alpha = 0.35f)
@@ -2034,7 +2034,7 @@ fun BeamListItem(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(4.dp))
                         .background(LoomFlowTheme.colors.surfaceVariant.copy(alpha = 0.3f))
                         .padding(horizontal = 12.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -2095,9 +2095,9 @@ fun BeamListItem(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(6.dp))
                                 .background(LoomFlowTheme.colors.surfaceVariant.copy(alpha = 0.35f))
-                                .border(1.dp, LoomFlowTheme.colors.outlineVariant, RoundedCornerShape(14.dp))
+                                .border(1.dp, LoomFlowTheme.colors.outlineVariant, RoundedCornerShape(6.dp))
                                 .padding(10.dp)
                         ) {
                             Row(
@@ -2141,9 +2141,9 @@ fun BeamListItem(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(6.dp))
                                 .background(LoomFlowTheme.colors.surfaceVariant.copy(alpha = 0.35f))
-                                .border(1.dp, LoomFlowTheme.colors.outlineVariant, RoundedCornerShape(14.dp))
+                                .border(1.dp, LoomFlowTheme.colors.outlineVariant, RoundedCornerShape(6.dp))
                                 .padding(10.dp)
                         ) {
                             Row(
@@ -2187,9 +2187,9 @@ fun BeamListItem(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(6.dp))
                                 .background(LoomFlowTheme.colors.surfaceVariant.copy(alpha = 0.35f))
-                                .border(1.dp, LoomFlowTheme.colors.outlineVariant, RoundedCornerShape(14.dp))
+                                .border(1.dp, LoomFlowTheme.colors.outlineVariant, RoundedCornerShape(6.dp))
                                 .padding(10.dp)
                         ) {
                             Row(
@@ -2272,7 +2272,7 @@ fun BeamListItem(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(4.dp))
                             .clickable { onEditOperatorsClick() }
                             .testTag("edit_beam_operators_${beam.id}")
                             .padding(vertical = 8.dp),
@@ -2310,7 +2310,7 @@ fun BeamListItem(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(4.dp))
                             .clickable { onEditBeamTypeClick() }
                             .padding(vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -2363,7 +2363,7 @@ fun BeamListItem(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(4.dp))
                             .clickable { onEditHamalClick() }
                             .testTag("edit_beam_hamal_${beam.id}")
                             .padding(vertical = 8.dp),
@@ -2440,7 +2440,7 @@ fun BeamListItem(
                                 colors = CardDefaults.cardColors(
                                     containerColor = LoomFlowTheme.colors.surfaceVariant.copy(alpha = 0.25f)
                                 ),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(6.dp),
                                 border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                             ) {
                                 Row(
@@ -2534,7 +2534,7 @@ fun BeamListItem(
                                     contentColor = LoomFlowTheme.colors.onSecondaryContainer
                                 ),
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(4.dp)
                             ) {
                                 Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -2553,7 +2553,7 @@ fun BeamListItem(
                                     .heightIn(min = 48.dp)
                                     .testTag("place_loom_btn_${beam.id}"),
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(4.dp)
                             ) {
                                 Icon(
                                     imageVector = if (beam.status == "ON_LOOM") Icons.Default.SwapHoriz else Icons.Default.PlayArrow,
@@ -2708,7 +2708,7 @@ fun CreateBeamDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(6.dp),
         title = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -2719,7 +2719,7 @@ fun CreateBeamDialog(
                         .size(38.dp)
                         .background(
                             color = LoomFlowTheme.colors.primaryContainer,
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(4.dp)
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -2757,7 +2757,7 @@ fun CreateBeamDialog(
                     Card(
                         colors = CardDefaults.cardColors(containerColor = LoomFlowTheme.colors.errorContainer.copy(alpha = 0.15f)),
                         border = BorderStroke(1.dp, LoomFlowTheme.colors.error.copy(alpha = 0.3f)),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(6.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
@@ -2795,7 +2795,7 @@ fun CreateBeamDialog(
                                 disabledTrailingIconColor = LoomFlowTheme.colors.onSurfaceVariant,
                                 disabledPlaceholderColor = LoomFlowTheme.colors.onSurfaceVariant
                             ),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(6.dp),
                             modifier = Modifier.fillMaxWidth()
                         )
                         Box(
@@ -2856,7 +2856,7 @@ fun CreateBeamDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("beam_type_selector"),
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedCornerShape(6.dp)
                         )
                         Box(
                             modifier = Modifier
@@ -3014,12 +3014,12 @@ fun CreateBeamDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(56.dp)
-                            .clip(RoundedCornerShape(16.dp))
+                            .clip(RoundedCornerShape(6.dp))
                             .background(LoomFlowTheme.colors.surfaceVariant.copy(alpha = 0.12f))
                             .border(
                                 width = 1.dp,
                                 color = LoomFlowTheme.colors.outline.copy(alpha = 0.25f),
-                                shape = RoundedCornerShape(16.dp)
+                                shape = RoundedCornerShape(6.dp)
                             )
                             .clickable { showDatePicker = true }
                             .padding(horizontal = 16.dp),
@@ -3107,7 +3107,7 @@ fun CreateBeamDialog(
                                 focusedBorderColor = LoomFlowTheme.colors.primary.copy(alpha = 0.85f),
                                 unfocusedBorderColor = LoomFlowTheme.colors.outline.copy(alpha = 0.25f),
                             ),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(6.dp),
                             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                                 keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
                             )
@@ -3159,7 +3159,7 @@ fun CreateBeamDialog(
                             focusedBorderColor = LoomFlowTheme.colors.primary.copy(alpha = 0.85f),
                             unfocusedBorderColor = LoomFlowTheme.colors.outline.copy(alpha = 0.25f),
                         ),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(6.dp),
                         isError = finalErrorText != null
                     )
 
@@ -3171,7 +3171,7 @@ fun CreateBeamDialog(
                                 .padding(vertical = 4.dp),
                             colors = CardDefaults.cardColors(containerColor = LoomFlowTheme.colors.primaryContainer.copy(alpha = 0.25f)),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.primary.copy(alpha = 0.2f)),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(4.dp)
                         ) {
                             Column(modifier = Modifier.padding(12.dp)) {
                                 Text(
@@ -3276,7 +3276,7 @@ fun CreateBeamDialog(
                     enabled = machines.isNotEmpty() && beamId.isNotBlank() && localValidationError == null,
                     modifier = Modifier.fillMaxWidth().testTag("add_next_beam_btn"),
                     colors = ButtonDefaults.buttonColors(containerColor = LoomFlowTheme.colors.secondary),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(4.dp)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
@@ -3309,7 +3309,7 @@ fun CreateBeamDialog(
                     },
                     enabled = machines.isNotEmpty() && beamId.isNotBlank() && localValidationError == null,
                     modifier = Modifier.fillMaxWidth().testTag("submit_create_beam"),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(4.dp)
                 ) {
                     Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
