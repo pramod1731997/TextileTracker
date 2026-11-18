@@ -3,6 +3,8 @@ package com.example.data
 import androidx.room.*
 import kotlinx.coroutines.flow.Flow
 
+data class TakaNumberCandidate(val id: String, val takaNumber: String?)
+
 @Dao
 interface WarpingMachineDao {
     @Query("SELECT * FROM warping_machines ORDER BY id ASC")
@@ -10,6 +12,9 @@ interface WarpingMachineDao {
 
     @Query("SELECT * FROM warping_machines ORDER BY id ASC")
     suspend fun getAllMachinesList(): List<WarpingMachine>
+
+    @Query("SELECT * FROM warping_machines WHERE instr(lower(id), lower(:needle)) > 0 OR instr(lower(operatorName), lower(:needle)) > 0 ORDER BY id ASC LIMIT 60")
+    fun searchMachines(needle: String): Flow<List<WarpingMachine>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMachine(machine: WarpingMachine)
@@ -56,6 +61,9 @@ interface PowerloomDao {
     @Query("SELECT * FROM powerlooms ORDER BY unitId ASC, loomNumber ASC")
     suspend fun getAllPowerloomsList(): List<Powerloom>
 
+    @Query("SELECT * FROM powerlooms WHERE instr(lower(id), lower(:needle)) > 0 OR instr(lower(unitId), lower(:needle)) > 0 OR instr(lower(loomNumber), lower(:needle)) > 0 OR instr(lower(COALESCE(activeBeamId,'')), lower(:needle)) > 0 ORDER BY unitId, CAST(loomNumber AS INTEGER) ASC LIMIT 60")
+    fun searchLooms(needle: String): Flow<List<Powerloom>>
+
     @Query("SELECT * FROM powerlooms WHERE id = :loomId LIMIT 1")
     suspend fun getPowerloomById(loomId: String): Powerloom?
 
@@ -93,6 +101,9 @@ interface BeamDao {
     @Query("SELECT * FROM beams ORDER BY id ASC")
     suspend fun getAllBeamsList(): List<Beam>
 
+    @Query("SELECT * FROM beams WHERE instr(lower(id), lower(:needle)) > 0 OR instr(lower(beamNumber), lower(:needle)) > 0 OR instr(lower(beamType), lower(:needle)) > 0 OR instr(lower(status), lower(:needle)) > 0 OR instr(lower(warpingMachineId), lower(:needle)) > 0 OR instr(lower(COALESCE(unitId,'')), lower(:needle)) > 0 OR instr(lower(COALESCE(loomNumber,'')), lower(:needle)) > 0 OR instr(lower(COALESCE(warehouseLocation,'')), lower(:needle)) > 0 OR instr(lower(operatorName), lower(:needle)) > 0 OR instr(lower(COALESCE(transportedBy,'')), lower(:needle)) > 0 ORDER BY createdTime DESC LIMIT 60")
+    fun searchBeams(needle: String): Flow<List<Beam>>
+
     @Query("SELECT * FROM beams WHERE id = :beamId")
     suspend fun getBeamById(beamId: String): Beam?
 
@@ -119,6 +130,16 @@ interface TakaDao {
 
     @Query("SELECT * FROM takas")
     suspend fun getAllTakasList(): List<Taka>
+
+    @Query("SELECT id, takaNumber FROM takas WHERE updateTime >= :start AND updateTime < :end AND takaNumber IS NOT NULL")
+    suspend fun getNumbersForMonth(start: Long, end: Long): List<TakaNumberCandidate>
+
+    // Read only the selected production day, not every TAKA since factory startup.
+    @Query("SELECT t.* FROM takas t LEFT JOIN beams b ON t.beamId = b.id WHERE t.status = 'PRODUCED' AND t.updateTime >= :start AND t.updateTime < :end AND (:needle = '' OR instr(lower(t.id), lower(:needle)) > 0 OR instr(lower(COALESCE(t.takaNumber,'')), lower(:needle)) > 0 OR instr(lower(t.beamId), lower(:needle)) > 0 OR instr(lower(COALESCE(b.beamNumber,'')), lower(:needle)) > 0 OR instr(lower(COALESCE(b.unitId,'')), lower(:needle)) > 0) ORDER BY t.updateTime DESC, t.id DESC")
+    fun observeProducedOnDay(start: Long, end: Long, needle: String): Flow<List<Taka>>
+
+    @Query("SELECT t.* FROM takas t LEFT JOIN beams b ON t.beamId = b.id WHERE instr(lower(t.id), lower(:needle)) > 0 OR instr(lower(COALESCE(t.takaNumber,'')), lower(:needle)) > 0 OR instr(lower(t.beamId), lower(:needle)) > 0 OR instr(lower(t.status), lower(:needle)) > 0 OR instr(lower(COALESCE(b.beamNumber,'')), lower(:needle)) > 0 ORDER BY t.updateTime DESC, t.id DESC LIMIT 60")
+    fun searchTakas(needle: String): Flow<List<Taka>>
 
     @Query("SELECT COALESCE(MAX(CAST(SUBSTR(id, 4) AS INTEGER)), 0) FROM takas WHERE id GLOB 'TK-[0-9]*'")
     suspend fun getMaxNumericTakaId(): Int
@@ -196,6 +217,9 @@ interface BeamMovementDao {
     @Query("SELECT * FROM beam_movements ORDER BY occurredAt DESC, id DESC")
     fun observeMovements(): Flow<List<BeamMovement>>
 
+    @Query("SELECT * FROM beam_movements WHERE :needle = '' OR instr(lower(beamId), lower(:needle)) > 0 OR instr(lower(beamNumber), lower(:needle)) > 0 OR instr(lower(action), lower(:needle)) > 0 OR instr(lower(COALESCE(fromLocation,'')), lower(:needle)) > 0 OR instr(lower(COALESCE(toLocation,'')), lower(:needle)) > 0 OR instr(lower(COALESCE(handledBy,'')), lower(:needle)) > 0 ORDER BY occurredAt DESC, id DESC LIMIT 300")
+    fun searchRecentMovements(needle: String): Flow<List<BeamMovement>>
+
     @Query("SELECT * FROM beam_movements WHERE beamId = :beamId ORDER BY occurredAt ASC, id ASC")
     suspend fun forBeam(beamId: String): List<BeamMovement>
 
@@ -213,6 +237,9 @@ interface BeamMovementDao {
 interface TakaAuditDao {
     @Query("SELECT * FROM taka_audit ORDER BY changedAt DESC, id DESC")
     fun observeAudit(): Flow<List<TakaAudit>>
+
+    @Query("SELECT * FROM taka_audit WHERE :needle = '' OR instr(lower(beamId), lower(:needle)) > 0 OR instr(lower(takaId), lower(:needle)) > 0 OR instr(lower(action), lower(:needle)) > 0 OR instr(lower(oldStatus), lower(:needle)) > 0 OR instr(lower(newStatus), lower(:needle)) > 0 OR instr(lower(COALESCE(oldTakaNumber,'')), lower(:needle)) > 0 OR instr(lower(COALESCE(newTakaNumber,'')), lower(:needle)) > 0 ORDER BY changedAt DESC, id DESC LIMIT 300")
+    fun searchRecentAudits(needle: String): Flow<List<TakaAudit>>
 
     @Query("SELECT * FROM taka_audit WHERE takaId = :takaId ORDER BY changedAt ASC, id ASC")
     suspend fun forTaka(takaId: String): List<TakaAudit>
