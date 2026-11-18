@@ -120,7 +120,7 @@ sealed class Screen(
     val filledIcon: androidx.compose.ui.graphics.vector.ImageVector,
     val outlinedIcon: androidx.compose.ui.graphics.vector.ImageVector
 ) {
-    object Dashboard : Screen("dashboard", "Dashboard", "Studio", Icons.Default.Dashboard, Icons.Filled.Home, Icons.Outlined.Home)
+    object Dashboard : Screen("dashboard", "Mill Floor", "Floor", Icons.Default.Dashboard, Icons.Filled.Home, Icons.Outlined.Home)
     object Beams : Screen("beams", "Beams", "Beams", Icons.Default.Album, Icons.Filled.Layers, Icons.Outlined.Layers)
     object Looms : Screen("looms", "Looms", "Looms", Icons.Default.Factory, Icons.Filled.Factory, Icons.Outlined.Factory)
     object Register : Screen("taka_register", "Register", "Register", Icons.AutoMirrored.Filled.ReceiptLong, Icons.AutoMirrored.Filled.ReceiptLong, Icons.AutoMirrored.Outlined.ReceiptLong)
@@ -168,62 +168,6 @@ fun MainScreen(viewModel: TextileViewModel = viewModel()) {
         modifier = Modifier
             .fillMaxSize()
             .background(bgColor)
-            .drawWithCache {
-                // Cached Woven Atelier Backdrop: build grid Path & ambient radial Brushes once per resize/theme change
-                val gridStep = 36.dp.toPx()
-                val lineColor = outlineColor.copy(alpha = if (isDark) 0.08f else 0.14f)
-                val gridPath = Path().apply {
-                    var x = 0f
-                    while (x <= size.width) {
-                        moveTo(x, 0f)
-                        lineTo(x, size.height)
-                        x += gridStep
-                    }
-                    var y = 0f
-                    while (y <= size.height) {
-                        moveTo(0f, y)
-                        lineTo(size.width, y)
-                        y += gridStep
-                    }
-                }
-                val topRightCenter = Offset(size.width * 0.92f, size.height * 0.05f)
-                val topRightRadius = size.width * 0.85f
-                val topRightBrush = Brush.radialGradient(
-                    colors = listOf(
-                        primaryColor.copy(alpha = if (isDark) 0.14f else 0.06f),
-                        Color.Transparent
-                    ),
-                    center = topRightCenter,
-                    radius = topRightRadius.coerceAtLeast(1f)
-                )
-                val bottomLeftCenter = Offset(size.width * 0.08f, size.height * 0.90f)
-                val bottomLeftRadius = size.width * 0.75f
-                val bottomLeftBrush = Brush.radialGradient(
-                    colors = listOf(
-                        secondaryColor.copy(alpha = if (isDark) 0.10f else 0.05f),
-                        Color.Transparent
-                    ),
-                    center = bottomLeftCenter,
-                    radius = bottomLeftRadius.coerceAtLeast(1f)
-                )
-                onDrawBehind {
-                    drawPath(
-                        path = gridPath,
-                        color = lineColor,
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.75f)
-                    )
-                    drawCircle(
-                        brush = topRightBrush,
-                        radius = topRightRadius,
-                        center = topRightCenter
-                    )
-                    drawCircle(
-                        brush = bottomLeftBrush,
-                        radius = bottomLeftRadius,
-                        center = bottomLeftCenter
-                    )
-                }
-            }
     ) {
         val isWideScreen = maxWidth >= 600.dp
         val bottomClearance = if (isWideScreen) 20.dp else 114.dp
@@ -265,7 +209,7 @@ fun MainScreen(viewModel: TextileViewModel = viewModel()) {
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = "LOOMFLOW",
+                                    text = "WEAVE OS",
                                     fontFamily = MonoFontFamily,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
@@ -281,7 +225,8 @@ fun MainScreen(viewModel: TextileViewModel = viewModel()) {
                     ) {
                         Spacer(modifier = Modifier.height(8.dp))
                         navigationItems.forEach { screen ->
-                            val isSelected = currentRoute == screen.route
+                            val isSelected = currentRoute == screen.route ||
+                                (screen == Screen.Register && currentRoute == "quick_entry")
                             NavigationRailItem(
                                 selected = isSelected,
                                 onClick = { navigateToTab(screen.route) },
@@ -325,10 +270,12 @@ fun MainScreen(viewModel: TextileViewModel = viewModel()) {
                     popExitTransition = { fadeOut(animationSpec = tween(140)) }
                 ) {
                     composable(Screen.Dashboard.route) {
-                        DashboardScreen(
+                        WeaveOverviewScreen(
                             viewModel = viewModel,
-                            onCreateBeamClick = { navigateToTab(Screen.Beams.route) },
-                            onManageLoomsClick = { navigateToTab(Screen.Looms.route) }
+                            onCreateBeam = { navigateToTab(Screen.Beams.route) },
+                            onManageLooms = { navigateToTab(Screen.Looms.route) },
+                            onRecordTaka = { navController.navigate("quick_entry") },
+                            onOpenTrace = { navigateToTab(Screen.Trace.route) }
                         )
                     }
 
@@ -341,7 +288,19 @@ fun MainScreen(viewModel: TextileViewModel = viewModel()) {
                     }
 
                     composable(Screen.Register.route) {
-                        TakaRegisterScreen(viewModel = viewModel)
+                        TakaRegisterScreen(
+                            viewModel = viewModel,
+                            onQuickEntry = { navController.navigate("quick_entry") }
+                        )
+                    }
+
+                    composable("quick_entry") {
+                        WeaveQuickEntryScreen(
+                            viewModel = viewModel,
+                            onBack = { navController.popBackStack() },
+                            onFullRegister = { navigateToTab(Screen.Register.route) },
+                            onManageLooms = { navigateToTab(Screen.Looms.route) }
+                        )
                     }
 
                     composable(Screen.Trace.route) {
@@ -359,7 +318,7 @@ fun MainScreen(viewModel: TextileViewModel = viewModel()) {
             }
         }
 
-        // Studio Dock Floating Capsule Navigation Bar (Compact / Phone screens)
+        // WEAVE OS 2.0 floating navigation dock (phone screens)
         if (!isWideScreen) {
             Surface(
                 modifier = Modifier
@@ -386,7 +345,8 @@ fun MainScreen(viewModel: TextileViewModel = viewModel()) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     compactNavigationItems.forEach { screen ->
-                        val isSelected = currentRoute == screen.route
+                        val isSelected = currentRoute == screen.route ||
+                                (screen == Screen.Register && currentRoute == "quick_entry")
                         val pillBg by animateColorAsState(
                             targetValue = if (isSelected) LoomFlowTheme.colors.primary else Color.Transparent,
                             animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
