@@ -188,11 +188,11 @@ fun ReportsScreen(viewModel: TextileViewModel) {
                         Surface(
                             modifier = Modifier
                                 .defaultMinSize(minHeight = 48.dp)
-                                .clip(RoundedCornerShape(16.dp))
+                                .clip(RoundedCornerShape(6.dp))
                                 .clickable { activeTab = key }
                                 .testTag("tab_reports_$key"),
                             color = itemBgColor,
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(6.dp),
                             border = borderStroke,
                             shadowElevation = if (isSelected) 2.dp else 0.dp
                         ) {
@@ -236,7 +236,7 @@ fun ReportsScreen(viewModel: TextileViewModel) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(4.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant)
                             .padding(4.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -247,7 +247,7 @@ fun ReportsScreen(viewModel: TextileViewModel) {
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(RoundedCornerShape(4.dp))
                                     .background(
                                         if (isSelected) MaterialTheme.colorScheme.primary
                                         else Color.Transparent
@@ -272,7 +272,7 @@ fun ReportsScreen(viewModel: TextileViewModel) {
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(RoundedCornerShape(4.dp))
                                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                                     .clickable { showStartPicker = true }
                                     .padding(12.dp)
@@ -283,7 +283,7 @@ fun ReportsScreen(viewModel: TextileViewModel) {
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(RoundedCornerShape(4.dp))
                                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                                     .clickable { showEndPicker = true }
                                     .padding(12.dp)
@@ -349,7 +349,7 @@ fun ReportsScreen(viewModel: TextileViewModel) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth().testTag("gala_remaining_calculator_card"),
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(6.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)
@@ -379,7 +379,7 @@ fun ReportsScreen(viewModel: TextileViewModel) {
                             Box(
                                 modifier = Modifier
                                     .size(40.dp)
-                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), RoundedCornerShape(4.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -397,7 +397,7 @@ fun ReportsScreen(viewModel: TextileViewModel) {
                         Button(
                             onClick = { showCalculatorPicker = true },
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(6.dp),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("gala_calc_date_button")
                         ) {
                             Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -444,9 +444,9 @@ fun ReportsScreen(viewModel: TextileViewModel) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(14.dp))
+                                        .clip(RoundedCornerShape(6.dp))
                                         .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f))
-                                        .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), RoundedCornerShape(14.dp))
+                                        .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), RoundedCornerShape(6.dp))
                                         .padding(horizontal = 16.dp, vertical = 14.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
@@ -484,7 +484,7 @@ fun ReportsScreen(viewModel: TextileViewModel) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth().testTag("export_center_card"),
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(6.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)
@@ -497,7 +497,7 @@ fun ReportsScreen(viewModel: TextileViewModel) {
                             Box(
                                 modifier = Modifier
                                     .size(38.dp)
-                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), RoundedCornerShape(4.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -560,7 +560,7 @@ fun ReportsScreen(viewModel: TextileViewModel) {
                                         )
                                     },
                                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(6.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                                 ) {
                                     Icon(Icons.Default.GridOn, contentDescription = null, modifier = Modifier.size(17.dp))
@@ -583,7 +583,7 @@ fun ReportsScreen(viewModel: TextileViewModel) {
                                         )
                                     },
                                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(6.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                                 ) {
                                     Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(17.dp))
@@ -622,7 +622,7 @@ fun ReportsScreen(viewModel: TextileViewModel) {
                                         )
                                     },
                                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(6.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
                                 ) {
                                     Icon(Icons.Default.GridOn, contentDescription = null, modifier = Modifier.size(17.dp))
@@ -645,7 +645,7 @@ fun ReportsScreen(viewModel: TextileViewModel) {
                                         )
                                     },
                                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(6.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
                                 ) {
                                     Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(17.dp))
@@ -662,7 +662,7 @@ fun ReportsScreen(viewModel: TextileViewModel) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth().testTag("daily_report_hub_card"),
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(6.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.25f)),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)
@@ -675,7 +675,7 @@ fun ReportsScreen(viewModel: TextileViewModel) {
                             Box(
                                 modifier = Modifier
                                     .size(38.dp)
-                                    .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
+                                    .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f), RoundedCornerShape(4.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -708,7 +708,7 @@ fun ReportsScreen(viewModel: TextileViewModel) {
                         OutlinedButton(
                             onClick = { showDailyReportPicker = true },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(6.dp),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f))
                         ) {
                             Icon(Icons.Default.EditCalendar, contentDescription = null, modifier = Modifier.size(17.dp), tint = MaterialTheme.colorScheme.secondary)
@@ -765,7 +765,7 @@ fun ReportsScreen(viewModel: TextileViewModel) {
                                     )
                                 },
                                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(6.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
                             ) {
                                 Icon(Icons.Default.GridOn, contentDescription = null, modifier = Modifier.size(17.dp))
@@ -789,7 +789,7 @@ fun ReportsScreen(viewModel: TextileViewModel) {
                                     )
                                 },
                                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(6.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
                             ) {
                                 Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(17.dp))
@@ -805,7 +805,7 @@ fun ReportsScreen(viewModel: TextileViewModel) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(6.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
@@ -865,7 +865,7 @@ fun ReportsScreen(viewModel: TextileViewModel) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(6.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
@@ -946,7 +946,7 @@ fun ReportsScreen(viewModel: TextileViewModel) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(6.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
@@ -1179,7 +1179,7 @@ fun MetricCard(
 ) {
     Card(
         modifier = modifier.heightIn(min = 96.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(6.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
@@ -1194,7 +1194,7 @@ fun MetricCard(
             Box(
                 modifier = Modifier
                     .size(30.dp)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), RoundedCornerShape(9.dp)),
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), RoundedCornerShape(4.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -1316,7 +1316,7 @@ fun LoomProfitCalculatorTab() {
         item {
             Card(
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(6.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
@@ -1344,7 +1344,7 @@ fun LoomProfitCalculatorTab() {
                                 containerColor = if (materialType == "Cotton") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
                             ),
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(14.dp)
+                            shape = RoundedCornerShape(6.dp)
                         ) {
                             Text(
                                 "Cotton Count (Ne)",
@@ -1363,7 +1363,7 @@ fun LoomProfitCalculatorTab() {
                                 containerColor = if (materialType == "Polyester") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
                             ),
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(14.dp)
+                            shape = RoundedCornerShape(6.dp)
                         ) {
                             Text(
                                 "Polyester/Denier (D)",
@@ -1381,7 +1381,7 @@ fun LoomProfitCalculatorTab() {
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(6.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = when {
                         totalNetProfit < 0 -> MaterialTheme.colorScheme.errorContainer
@@ -1456,7 +1456,7 @@ fun LoomProfitCalculatorTab() {
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(6.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
@@ -1478,7 +1478,7 @@ fun LoomProfitCalculatorTab() {
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
                             singleLine = true,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(4.dp)
                         )
                         OutlinedTextField(
                             value = warpCountBySystem,
@@ -1487,7 +1487,7 @@ fun LoomProfitCalculatorTab() {
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
                             singleLine = true,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(4.dp)
                         )
                     }
 
@@ -1499,7 +1499,7 @@ fun LoomProfitCalculatorTab() {
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
                             singleLine = true,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(4.dp)
                         )
                         OutlinedTextField(
                             value = fabricWidthInches,
@@ -1508,7 +1508,7 @@ fun LoomProfitCalculatorTab() {
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
                             singleLine = true,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(4.dp)
                         )
                     }
 
@@ -1520,7 +1520,7 @@ fun LoomProfitCalculatorTab() {
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
                             singleLine = true,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(4.dp)
                         )
                         OutlinedTextField(
                             value = warpPricePerKg,
@@ -1529,7 +1529,7 @@ fun LoomProfitCalculatorTab() {
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
                             singleLine = true,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(4.dp)
                         )
                     }
 
@@ -1541,7 +1541,7 @@ fun LoomProfitCalculatorTab() {
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
                             singleLine = true,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(4.dp)
                         )
                         OutlinedTextField(
                             value = runLengthMeters,
@@ -1550,7 +1550,7 @@ fun LoomProfitCalculatorTab() {
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
                             singleLine = true,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(4.dp)
                         )
                     }
 
@@ -1562,7 +1562,7 @@ fun LoomProfitCalculatorTab() {
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
                             singleLine = true,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(4.dp)
                         )
                         OutlinedTextField(
                             value = operatorWageRatePerMeter,
@@ -1571,7 +1571,7 @@ fun LoomProfitCalculatorTab() {
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
                             singleLine = true,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(4.dp)
                         )
                     }
                 }
@@ -1582,7 +1582,7 @@ fun LoomProfitCalculatorTab() {
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(6.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                     contentColor = MaterialTheme.colorScheme.onSurface
@@ -1706,7 +1706,7 @@ fun LoomTakaReportTab(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp),
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(6.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
@@ -1775,7 +1775,7 @@ fun LoomTakaReportTab(
                             }
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(6.dp)
                     )
                 }
             }
@@ -1828,7 +1828,7 @@ fun LoomTakaReportTab(
 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(6.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = if (activeBeam == null) {
                             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
@@ -1859,7 +1859,7 @@ fun LoomTakaReportTab(
                                         .size(36.dp)
                                         .background(
                                             (if (activeBeam == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary).copy(alpha = 0.12f),
-                                            RoundedCornerShape(10.dp)
+                                            RoundedCornerShape(4.dp)
                                         ),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -1881,7 +1881,7 @@ fun LoomTakaReportTab(
 
                             // Active / Idle badge
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(4.dp),
                                 color = if (activeBeam == null) {
                                     MaterialTheme.colorScheme.surfaceVariant
                                 } else {
@@ -1924,7 +1924,7 @@ fun LoomTakaReportTab(
                                     .fillMaxWidth()
                                     .background(
                                         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                                        RoundedCornerShape(14.dp)
+                                        RoundedCornerShape(6.dp)
                                     )
                                     .padding(12.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween
@@ -1985,7 +1985,7 @@ fun LoomTakaReportTab(
                                     Box(
                                         modifier = Modifier
                                             .size(width = 64.dp, height = 46.dp)
-                                            .clip(RoundedCornerShape(10.dp))
+                                            .clip(RoundedCornerShape(4.dp))
                                             .background(
                                                 if (isProduced) {
                                                     MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
@@ -2000,7 +2000,7 @@ fun LoomTakaReportTab(
                                                 } else {
                                                     MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f)
                                                 },
-                                                shape = RoundedCornerShape(10.dp)
+                                                shape = RoundedCornerShape(4.dp)
                                             ),
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -2093,7 +2093,7 @@ fun WarpingMachineReportTab(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp),
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(6.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
@@ -2172,7 +2172,7 @@ fun WarpingMachineReportTab(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(6.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                     contentColor = MaterialTheme.colorScheme.onSurface
@@ -2243,7 +2243,7 @@ fun WarpingMachineReportTab(
 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(6.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
@@ -2260,7 +2260,7 @@ fun WarpingMachineReportTab(
                                     Box(
                                         modifier = Modifier
                                             .size(34.dp)
-                                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), RoundedCornerShape(10.dp)),
+                                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), RoundedCornerShape(4.dp)),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(Icons.Default.PrecisionManufacturing, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
@@ -2290,7 +2290,7 @@ fun WarpingMachineReportTab(
                                 else -> MaterialTheme.colorScheme.onSurfaceVariant
                             }
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(4.dp),
                                 color = statusColor,
                                 contentColor = statusLabelColor
                             ) {
@@ -2308,7 +2308,7 @@ fun WarpingMachineReportTab(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
                                 .padding(12.dp),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -2334,7 +2334,7 @@ fun WarpingMachineReportTab(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f), RoundedCornerShape(14.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f), RoundedCornerShape(6.dp))
                                 .padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
