@@ -90,3 +90,11 @@ val LoomHeroStartDark = Color(0xFF061E1A)
 val LoomHeroEndDark = Color(0xFF0D3B32)
 val LoomHeroAccent = Color(0xFFF4A24B)
 val LoomHeroOnDark = Color(0xFFF2FAF7)
+
+// Compatibility color tokens for older Dashboard and Reports components.
+// These references remain as a bridge while screens are migrated to LoomFlowTheme.colors.
+val AtelierCopper: Color = LoomLightSecondary
+val AtelierCream: Color = LoomLightSecondaryContainer
+val AtelierDeepIndigo: Color = LoomHeroStartLight
+val ColorOSSuccess: Color = LoomLightSuccess
+val ColorOSWarning: Color = LoomLightWarning

@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -46,7 +47,7 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
 
     fun loadTutorialDemoData() {
         backupCurrentData()
-        viewModelScope.launch {
+        launchLocalChange {
             val monthStr = getAppCurrentMonthStr()
             
             // 1. Insert Locations
@@ -93,7 +94,7 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun mountDemoBeamForTutorial() {
-        viewModelScope.launch {
+        launchLocalChange {
             val monthStr = getAppCurrentMonthStr()
             val beamId = "DEMO-B1_$monthStr"
             repository.placeBeamOnLoom(beamId, "Unit 1", "1", "Ramesh Kumar")
@@ -101,7 +102,7 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun registerDemoTakaForTutorial() {
-        viewModelScope.launch {
+        launchLocalChange {
             val monthStr = getAppCurrentMonthStr()
             val beamId = "DEMO-B1_$monthStr"
             val beamTakas = repository.getTakasForBeam(beamId).firstOrNull() ?: emptyList()
@@ -123,9 +124,27 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
         return "%02d-%04d".format(cal.get(java.util.Calendar.MONTH) + 1, cal.get(java.util.Calendar.YEAR))
     }
 
-    // Local Room writes only. Server synchronization may be added later as a separate layer.
+    // Repository errors must be visible to operators rather than crash a UI coroutine.
+    private val _operationErrors = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    val operationErrors: SharedFlow<String> = _operationErrors.asSharedFlow()
+
+    // Local Room writes only; future AWS sync will have a separate implementation.
     private fun launchLocalChange(block: suspend () -> Unit) {
-        viewModelScope.launch { block() }
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.e("TextileViewModel", "Local database operation rejected", e)
+                val reason = if (e is IllegalStateException || e is IllegalArgumentException) {
+                    e.message ?: "Cannot complete this operation."
+                } else {
+                    "Unable to save data. Please check the entry and try again."
+                }
+                _operationErrors.emit(reason)
+            }
+        }
     }
 
     init {
@@ -380,6 +399,16 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
         onError: (String) -> Unit
     ) {
         viewModelScope.launch {
+            if (quantity !in 1..1000 || totalCuts !in 1..1000 ||
+                ends < 0 || !operatorRate.isFinite() || operatorRate < 0.0
+            ) {
+                onError("Enter 1-1000 beams, 1-1000 cuts, non-negative ends and a valid operator rate.")
+                return@launch
+            }
+            if (beamNumberStr.isBlank() || beamType.isBlank() || dateString.isBlank() || createdTime <= 0L) {
+                onError("Please enter a beam number, type and valid date.")
+                return@launch
+            }
             // Find machine to validate range
             val machine = allMachines.value.find { it.id == machineId }
             if (machine == null) {
@@ -389,25 +418,25 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
 
             val resolvedOpName = operatorName.trim().ifBlank { machine.operatorName.trim() }
 
-            // Extract digits from the beam number
-            val digits = beamNumberStr.filter { it.isDigit() }
-            if (digits.isEmpty()) {
-                onError("Beam ID must contain a numeric part for range validation (e.g. B-1050 or 1050)")
+            // Preserve any prefix while incrementing the final numeric segment.
+            val numericMatch = Regex("""\d+""").findAll(beamNumberStr).lastOrNull()
+            if (numericMatch == null) {
+                onError("Beam number must include digits (e.g. B-1050).")
                 return@launch
             }
+            val digits = numericMatch.value
             val numValue = digits.toIntOrNull()
             if (numValue == null) {
-                onError("Invalid numeric value in Beam ID: $digits")
+                onError("Invalid beam number: $digits")
                 return@launch
             }
 
-            // If quantity is more than 1, validate max number in sequence
-            val maxNumValue = numValue + quantity - 1
+            val maxNumValue = numValue.toLong() + quantity - 1L
             if (numValue !in machine.rangeStart..machine.rangeEnd) {
                 onError("Starting Beam number $numValue is out of the machine's range (${machine.rangeStart} to ${machine.rangeEnd})")
                 return@launch
             }
-            if (maxNumValue !in machine.rangeStart..machine.rangeEnd) {
+            if (maxNumValue !in machine.rangeStart.toLong()..machine.rangeEnd.toLong()) {
                 onError("Highest Beam number in sequence ($maxNumValue) is out of the machine's range (${machine.rangeStart} to ${machine.rangeEnd})")
                 return@launch
             }
@@ -419,7 +448,7 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
             for (i in 0 until quantity) {
                 val currentNumVal = numValue + i
                 val formattedNumStr = currentNumVal.toString().padStart(digits.length, '0')
-                val currentBeamNumber = beamNumberStr.replace(digits, formattedNumStr)
+                val currentBeamNumber = beamNumberStr.replaceRange(numericMatch.range, formattedNumStr)
                 val internalBeamId = "${currentBeamNumber}_${dateString}"
 
                 val existing = repository.getBeamById(internalBeamId)
@@ -450,11 +479,15 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
                 return@launch
             }
 
-            // Save all generated beams
-            beamsToCreate.forEach { beam ->
-                repository.createBeam(beam)
+            // All or nothing: a conflicting beam may have been added after the UI check.
+            try {
+                repository.createBeams(beamsToCreate)
+                onSuccess()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                onError(e.message ?: "Unable to create the beams.")
             }
-            onSuccess()
         }
     }
 
