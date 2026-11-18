@@ -118,7 +118,8 @@ fun WeaveQuickEntryScreen(
 
     val meters = metersText.toDoubleOrNull()
     val weight = weightText.toDoubleOrNull()
-    val valid = pending != null &&
+    // Searching must never allow saving to a loom hidden by the current filter.
+    val valid = pending != null && loomsInUnit.any { it.id == loomId } &&
         meters != null && meters.isFinite() && meters > 0.0 &&
         weight != null && weight.isFinite() && weight > 0.0 && !saving
     val average = if (valid && meters != null && weight != null)
@@ -194,7 +195,10 @@ fun WeaveQuickEntryScreen(
                             }
                             OutlinedTextField(
                                 value = loomSearch,
-                                onValueChange = { loomSearch = it },
+                                onValueChange = {
+                                    loomSearch = it
+                                    error = null
+                                },
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text("Find loom by number") },
                                 singleLine = true
@@ -202,6 +206,13 @@ fun WeaveQuickEntryScreen(
                             if (loomsInUnit.isEmpty()) {
                                 Text("No mounted looms match this filter.", color = LoomFlowTheme.colors.onSurfaceVariant)
                             } else {
+                                if (loomsInUnit.none { it.id == loomId }) {
+                                    Text(
+                                        "Tap a loom from these results before saving.",
+                                        color = LoomFlowTheme.colors.warning,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
                                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     items(loomsInUnit, key = { "loom-" + it.id }) { loom ->
                                         FilterChip(
@@ -227,6 +238,11 @@ fun WeaveQuickEntryScreen(
                         item {
                             WeaveSurface(Modifier.fillMaxWidth()) {
                                 Text("2  CURRENT BEAM", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                Text(
+                                    (chosenLoom?.unitId ?: "") + " / Loom " + (chosenLoom?.loomNumber ?: "—"),
+                                    color = LoomFlowTheme.colors.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
                                 Text(
                                     selectedBeam.beamNumber,
                                     style = MaterialTheme.typography.headlineSmall,
