@@ -4,7 +4,11 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, feat/mill-atlas-full-redesign]
+    branches: [main]
+
+concurrency:
+  group: mill-atlas-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
