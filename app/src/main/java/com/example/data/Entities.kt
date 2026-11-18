@@ -1,6 +1,7 @@
 package com.example.data
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Entity(tableName = "warehouse_locations")
@@ -79,6 +80,53 @@ data class Taka(
     val averageWeight: Double = 0.0,  // Calculated as weight / meter
     val updateTime: Long? = null,     // Timestamp for report and filtering
     val takaNumber: String? = null    // Prefix-xxxx sequential number assigned upon production
+)
+
+/**
+ * Immutable, local-first record of a beam transition.
+ * No foreign key: deleting a beam must not erase its historical trail.
+ * Older records receive a BASELINE marker after migration; past movements are not guessed.
+ */
+@Entity(
+    tableName = "beam_movements",
+    indices = [Index(value = ["beamId"]), Index(value = ["occurredAt"])]
+)
+data class BeamMovement(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val beamId: String,
+    val beamNumber: String,
+    val action: String,
+    val fromLocation: String? = null,
+    val toLocation: String? = null,
+    val handledBy: String? = null,
+    val occurredAt: Long = System.currentTimeMillis(),
+    val notes: String? = null
+)
+
+/**
+ * Append-only log of production entry, revision, reversal and cut swaps.
+ * Both before and after measurements are stored for subsequent verification.
+ */
+@Entity(
+    tableName = "taka_audit",
+    indices = [Index(value = ["takaId"]), Index(value = ["changedAt"])]
+)
+data class TakaAudit(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val beamId: String,
+    val takaId: String,
+    val cutNumber: Int,
+    val action: String,
+    val oldStatus: String,
+    val newStatus: String,
+    val oldMeter: Double,
+    val newMeter: Double,
+    val oldWeight: Double,
+    val newWeight: Double,
+    val oldTakaNumber: String? = null,
+    val newTakaNumber: String? = null,
+    val changedAt: Long = System.currentTimeMillis(),
+    val details: String? = null
 )
 
 @Entity(tableName = "unit_fabric_prefixes", primaryKeys = ["unitId", "fabricType"])

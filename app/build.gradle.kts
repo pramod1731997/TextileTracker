@@ -44,9 +44,9 @@ android {
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
-      // Keep Phase 1 test builds isolated from the factory's installed production data.
+      // Keep Phase 3 test builds isolated from production and earlier test APKs.
       // The test APK uses a different Android application ID and a separate Room database.
-      applicationIdSuffix = ".phase1test"
+      applicationIdSuffix = ".phase3test"
       signingConfig = signingConfigs.getByName("debugConfig")
     }
   }

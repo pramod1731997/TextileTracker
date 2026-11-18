@@ -46,6 +46,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Factory
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
@@ -119,6 +121,7 @@ sealed class Screen(
     object Beams : Screen("beams", "Beams", "Beams", Icons.Default.Album, Icons.Filled.Layers, Icons.Outlined.Layers)
     object Looms : Screen("looms", "Looms", "Looms", Icons.Default.Factory, Icons.Filled.Factory, Icons.Outlined.Factory)
     object Register : Screen("taka_register", "Register", "Register", Icons.AutoMirrored.Filled.ReceiptLong, Icons.AutoMirrored.Filled.ReceiptLong, Icons.AutoMirrored.Outlined.ReceiptLong)
+    object Trace : Screen("factory_trace", "Factory Trace", "Trace", Icons.Filled.History, Icons.Filled.History, Icons.Outlined.History)
     object Reports : Screen("reports", "Reports", "Ledger", Icons.Default.BarChart, Icons.Filled.BarChart, Icons.Outlined.BarChart)
     object Settings : Screen("settings", "Settings", "Mill Setup", Icons.Default.Settings, Icons.Filled.Settings, Icons.Outlined.Settings)
 }
@@ -142,6 +145,7 @@ fun MainScreen(viewModel: TextileViewModel = viewModel()) {
             Screen.Beams,
             Screen.Looms,
             Screen.Register,
+            Screen.Trace,
             Screen.Reports,
             Screen.Settings
         )
@@ -332,6 +336,10 @@ fun MainScreen(viewModel: TextileViewModel = viewModel()) {
 
                     composable(Screen.Register.route) {
                         TakaRegisterScreen(viewModel = viewModel)
+                    }
+
+                    composable(Screen.Trace.route) {
+                        FactoryTraceScreen(viewModel = viewModel)
                     }
 
                     composable(Screen.Reports.route) {

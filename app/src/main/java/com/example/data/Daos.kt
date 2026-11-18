@@ -190,3 +190,39 @@ interface HamalWorkerDao {
     suspend fun deleteHamalWorker(worker: HamalWorker)
 }
 
+
+@Dao
+interface BeamMovementDao {
+    @Query("SELECT * FROM beam_movements ORDER BY occurredAt DESC, id DESC")
+    fun observeMovements(): Flow<List<BeamMovement>>
+
+    @Query("SELECT * FROM beam_movements WHERE beamId = :beamId ORDER BY occurredAt ASC, id ASC")
+    suspend fun forBeam(beamId: String): List<BeamMovement>
+
+    @Query("SELECT * FROM beam_movements ORDER BY occurredAt ASC, id ASC")
+    suspend fun allForBackup(): List<BeamMovement>
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertMovement(movement: BeamMovement): Long
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun restoreMovements(movements: List<BeamMovement>)
+}
+
+@Dao
+interface TakaAuditDao {
+    @Query("SELECT * FROM taka_audit ORDER BY changedAt DESC, id DESC")
+    fun observeAudit(): Flow<List<TakaAudit>>
+
+    @Query("SELECT * FROM taka_audit WHERE takaId = :takaId ORDER BY changedAt ASC, id ASC")
+    suspend fun forTaka(takaId: String): List<TakaAudit>
+
+    @Query("SELECT * FROM taka_audit ORDER BY changedAt ASC, id ASC")
+    suspend fun allForBackup(): List<TakaAudit>
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAudit(audit: TakaAudit): Long
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun restoreAudits(audits: List<TakaAudit>)
+}

@@ -175,6 +175,12 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
     val allTakas: StateFlow<List<Taka>> = repository.allTakas
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    val allMovements: StateFlow<List<BeamMovement>> = repository.allMovements
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val allTakaAudits: StateFlow<List<TakaAudit>> = repository.allAudits
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     val allWarehouseLocations: StateFlow<List<WarehouseLocation>> = repository.allWarehouseLocations
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -604,8 +610,8 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
     suspend fun exportBackupJson(): String = withContext(Dispatchers.Default) {
         val snapshot = repository.readBackupSnapshot()
         val root = org.json.JSONObject()
-        root.put("backup_format_version", 2)
-        root.put("room_schema_version", 7)
+        root.put("backup_format_version", 3)
+        root.put("room_schema_version", 8)
         root.put("exported_at", System.currentTimeMillis())
         
         // 1. Warehouse Locations
@@ -729,6 +735,46 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
         }
         root.put("hamal_workers", hamalWorkersArray)
 
+        // 10. Beam movements, including baseline records and deleted beams' histories
+        val movementsArray = org.json.JSONArray()
+        snapshot.movements.forEach { m ->
+            movementsArray.put(org.json.JSONObject().apply {
+                put("id", m.id)
+                put("beamId", m.beamId)
+                put("beamNumber", m.beamNumber)
+                put("action", m.action)
+                put("fromLocation", m.fromLocation ?: org.json.JSONObject.NULL)
+                put("toLocation", m.toLocation ?: org.json.JSONObject.NULL)
+                put("handledBy", m.handledBy ?: org.json.JSONObject.NULL)
+                put("occurredAt", m.occurredAt)
+                put("notes", m.notes ?: org.json.JSONObject.NULL)
+            })
+        }
+        root.put("beam_movements", movementsArray)
+
+        // 11. Append-only before/after correction audit
+        val auditsArray = org.json.JSONArray()
+        snapshot.audits.forEach { a ->
+            auditsArray.put(org.json.JSONObject().apply {
+                put("id", a.id)
+                put("beamId", a.beamId)
+                put("takaId", a.takaId)
+                put("cutNumber", a.cutNumber)
+                put("action", a.action)
+                put("oldStatus", a.oldStatus)
+                put("newStatus", a.newStatus)
+                put("oldMeter", a.oldMeter)
+                put("newMeter", a.newMeter)
+                put("oldWeight", a.oldWeight)
+                put("newWeight", a.newWeight)
+                put("oldTakaNumber", a.oldTakaNumber ?: org.json.JSONObject.NULL)
+                put("newTakaNumber", a.newTakaNumber ?: org.json.JSONObject.NULL)
+                put("changedAt", a.changedAt)
+                put("details", a.details ?: org.json.JSONObject.NULL)
+            })
+        }
+        root.put("taka_audit", auditsArray)
+
         root.toString(4)
     }
 
@@ -742,14 +788,20 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
                         "beams", "beam_types", "takas", "prefixes",
                         "gala_rates", "hamal_workers"
                     )
-                    requiredTables.forEach { table ->
+                    val formatVersion = root.optInt("backup_format_version", 1)
+                    require(formatVersion in 1..3) {
+                        "Unsupported backup format version $formatVersion."
+                    }
+                    val historyTables = listOf("beam_movements", "taka_audit")
+                    val expectedTables = if (formatVersion >= 3) {
+                        requiredTables + historyTables
+                    } else {
+                        requiredTables
+                    }
+                    expectedTables.forEach { table ->
                         require(root.optJSONArray(table) != null) {
                             "Backup is incomplete: missing or invalid table '$table'."
                         }
-                    }
-                    val formatVersion = root.optInt("backup_format_version", 1)
-                    require(formatVersion in 1..2) {
-                        "Unsupported backup format version $formatVersion."
                     }
                     val locationsList = mutableListOf<WarehouseLocation>()
                     val machinesList = mutableListOf<WarpingMachine>()
@@ -929,12 +981,72 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
                         }
                     }
 
+                    val movementsList = mutableListOf<BeamMovement>()
+                    root.optJSONArray("beam_movements")?.let { array ->
+                        for (i in 0 until array.length()) {
+                            val obj = array.getJSONObject(i)
+                            movementsList.add(
+                                BeamMovement(
+                                    id = obj.getLong("id"),
+                                    beamId = obj.getString("beamId"),
+                                    beamNumber = obj.getString("beamNumber"),
+                                    action = obj.getString("action"),
+                                    fromLocation = obj.optString("fromLocation", "").takeIf {
+                                        !obj.isNull("fromLocation") && it.isNotBlank()
+                                    },
+                                    toLocation = obj.optString("toLocation", "").takeIf {
+                                        !obj.isNull("toLocation") && it.isNotBlank()
+                                    },
+                                    handledBy = obj.optString("handledBy", "").takeIf {
+                                        !obj.isNull("handledBy") && it.isNotBlank()
+                                    },
+                                    occurredAt = obj.getLong("occurredAt"),
+                                    notes = obj.optString("notes", "").takeIf {
+                                        !obj.isNull("notes") && it.isNotBlank()
+                                    }
+                                )
+                            )
+                        }
+                    }
+
+                    val auditList = mutableListOf<TakaAudit>()
+                    root.optJSONArray("taka_audit")?.let { array ->
+                        for (i in 0 until array.length()) {
+                            val obj = array.getJSONObject(i)
+                            auditList.add(
+                                TakaAudit(
+                                    id = obj.getLong("id"),
+                                    beamId = obj.getString("beamId"),
+                                    takaId = obj.getString("takaId"),
+                                    cutNumber = obj.getInt("cutNumber"),
+                                    action = obj.getString("action"),
+                                    oldStatus = obj.getString("oldStatus"),
+                                    newStatus = obj.getString("newStatus"),
+                                    oldMeter = obj.getDouble("oldMeter"),
+                                    newMeter = obj.getDouble("newMeter"),
+                                    oldWeight = obj.getDouble("oldWeight"),
+                                    newWeight = obj.getDouble("newWeight"),
+                                    oldTakaNumber = obj.optString("oldTakaNumber", "").takeIf {
+                                        !obj.isNull("oldTakaNumber") && it.isNotBlank()
+                                    },
+                                    newTakaNumber = obj.optString("newTakaNumber", "").takeIf {
+                                        !obj.isNull("newTakaNumber") && it.isNotBlank()
+                                    },
+                                    changedAt = obj.getLong("changedAt"),
+                                    details = obj.optString("details", "").takeIf {
+                                        !obj.isNull("details") && it.isNotBlank()
+                                    }
+                                )
+                            )
+                        }
+                    }
                     val decoded = listOf(
                         locationsList, machinesList, loomsList, beamsList,
-                        beamTypesList, takasList, prefixesList, galaRatesList, hamalWorkersList
+                        beamTypesList, takasList, prefixesList, galaRatesList,
+                        hamalWorkersList, movementsList, auditList
                     )
                     // Never silently drop malformed rows from a backup.
-                    requiredTables.forEachIndexed { index, table ->
+                    expectedTables.forEachIndexed { index, table ->
                         require(decoded[index].size == root.getJSONArray(table).length()) {
                             "Backup '$table' contains a record with a missing or invalid identifier."
                         }
@@ -952,7 +1064,9 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
                     parsed[5] as List<Taka>,
                     parsed[6] as List<com.example.data.UnitFabricPrefix>,
                     parsed[7] as List<GalaRateConfig>,
-                    parsed[8] as List<HamalWorker>
+                    parsed[8] as List<HamalWorker>,
+                    parsed[9] as List<BeamMovement>,
+                    parsed[10] as List<TakaAudit>
                 )
                 onSuccess()
             } catch (e: CancellationException) {
