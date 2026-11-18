@@ -17,7 +17,9 @@ data class TextileBackupSnapshot(
     val takas: List<Taka>,
     val prefixes: List<UnitFabricPrefix>,
     val galaRates: List<GalaRateConfig>,
-    val hamalWorkers: List<HamalWorker>
+    val hamalWorkers: List<HamalWorker>,
+    val movements: List<BeamMovement> = emptyList(),
+    val audits: List<TakaAudit> = emptyList()
 )
 
 /**
@@ -41,6 +43,24 @@ internal fun validateBackupSnapshot(snapshot: TextileBackupSnapshot) {
     unique(snapshot.galaRates, { it.galaName }, "gala rate")
     unique(snapshot.hamalWorkers, { it.name }, "worker")
     unique(snapshot.prefixes, { it.unitId + "\u0000" + it.fabricType }, "fabric prefix")
+    require(snapshot.movements.all { it.id > 0L } &&
+        snapshot.movements.map { it.id }.distinct().size == snapshot.movements.size) {
+        "Duplicate or missing beam movement event IDs."
+    }
+    require(snapshot.audits.all { it.id > 0L } &&
+        snapshot.audits.map { it.id }.distinct().size == snapshot.audits.size) {
+        "Duplicate or missing correction audit IDs."
+    }
+    require(snapshot.movements.all {
+        it.beamId.isNotBlank() && it.beamNumber.isNotBlank() &&
+            it.action.isNotBlank() && it.occurredAt > 0L
+    }) { "Beam history contains an invalid event." }
+    require(snapshot.audits.all {
+        it.beamId.isNotBlank() && it.takaId.isNotBlank() && it.cutNumber > 0 &&
+            it.action.isNotBlank() && it.changedAt > 0L &&
+            it.oldMeter.isFinite() && it.newMeter.isFinite() &&
+            it.oldWeight.isFinite() && it.newWeight.isFinite()
+    }) { "Taka audit contains an invalid event." }
 
     val totalRecords = snapshot.locations.size + snapshot.machines.size + snapshot.looms.size +
         snapshot.beams.size + snapshot.beamTypes.size + snapshot.takas.size +
@@ -120,6 +140,70 @@ class TextileRepository(private val database: AppDatabase) {
     private val unitFabricPrefixDao = database.unitFabricPrefixDao()
     private val galaRateDao = database.galaRateConfigDao()
     private val hamalWorkerDao = database.hamalWorkerDao()
+    private val movementDao = database.beamMovementDao()
+    private val auditDao = database.takaAuditDao()
+
+    val allMovements: Flow<List<BeamMovement>> = movementDao.observeMovements()
+    val allAudits: Flow<List<TakaAudit>> = auditDao.observeAudit()
+
+    suspend fun getBeamMovementHistory(beamId: String): List<BeamMovement> =
+        movementDao.forBeam(beamId)
+
+    suspend fun getTakaCorrectionHistory(takaId: String): List<TakaAudit> =
+        auditDao.forTaka(takaId)
+
+    private fun beamLocation(beam: Beam): String = when (beam.status) {
+        "ON_LOOM" -> listOfNotNull(beam.unitId, beam.loomNumber).joinToString("-")
+        "WAREHOUSE" -> beam.warehouseLocation ?: beam.unitId ?: "Warehouse"
+        "COMPLETED" -> "Completed"
+        else -> "Warping / " + beam.warpingMachineId
+    }
+
+    private suspend fun recordMovement(
+        beam: Beam,
+        action: String,
+        from: String?,
+        to: String?,
+        handledBy: String? = null,
+        notes: String? = null
+    ) {
+        movementDao.insertMovement(
+            BeamMovement(
+                beamId = beam.id,
+                beamNumber = beam.beamNumber,
+                action = action,
+                fromLocation = from,
+                toLocation = to,
+                handledBy = handledBy,
+                notes = notes
+            )
+        )
+    }
+
+    private suspend fun recordTakaChange(
+        before: Taka,
+        after: Taka,
+        action: String,
+        notes: String? = null
+    ) {
+        auditDao.insertAudit(
+            TakaAudit(
+                beamId = before.beamId,
+                takaId = before.id,
+                cutNumber = before.cutNumber,
+                action = action,
+                oldStatus = before.status,
+                newStatus = after.status,
+                oldMeter = before.meter,
+                newMeter = after.meter,
+                oldWeight = before.weight,
+                newWeight = after.weight,
+                oldTakaNumber = before.takaNumber,
+                newTakaNumber = after.takaNumber,
+                details = notes
+            )
+        )
+    }
 
     /** Consistent cross-table snapshot: writes cannot interleave midway through export. */
     suspend fun readBackupSnapshot(): TextileBackupSnapshot = database.withTransaction {
@@ -132,7 +216,9 @@ class TextileRepository(private val database: AppDatabase) {
             takas = takaDao.getAllTakasList(),
             prefixes = unitFabricPrefixDao.getAllPrefixes(),
             galaRates = galaRateDao.getAllGalaRatesList(),
-            hamalWorkers = hamalWorkerDao.getAllHamalWorkersList()
+            hamalWorkers = hamalWorkerDao.getAllHamalWorkersList(),
+            movements = movementDao.allForBackup(),
+            audits = auditDao.allForBackup()
         )
     }
 
@@ -262,6 +348,7 @@ class TextileRepository(private val database: AppDatabase) {
                 )
             }
             takaDao.insertTakas(takas)
+            recordMovement(beam, "CREATED", null, beamLocation(beam), notes = "Beam generated")
         }
     }
 
@@ -330,17 +417,20 @@ class TextileRepository(private val database: AppDatabase) {
         }
 
         loomDao.clearBeamAssignments(beamId)
-        beamDao.updateBeam(
-            beam.copy(
-                status = "WAREHOUSE",
-                warehouseLocation = destination,
-                unitId = destination,
-                loomNumber = null,
-                transportedBy = cleanHamal,
-                hamalRate = resolvedRate,
-                transportTime = if (cleanHamal != null) System.currentTimeMillis() else null
-            )
+        val from = beamLocation(beam)
+        val updated = beam.copy(
+            status = "WAREHOUSE",
+            warehouseLocation = destination,
+            unitId = destination,
+            loomNumber = null,
+            transportedBy = cleanHamal,
+            hamalRate = resolvedRate,
+            transportTime = if (cleanHamal != null) System.currentTimeMillis() else null
         )
+        beamDao.updateBeam(updated)
+        if (from != beamLocation(updated) || beam.status != updated.status) {
+            recordMovement(beam, "TO_WAREHOUSE", from, beamLocation(updated), cleanHamal)
+        }
     }
 
     suspend fun swapCutDetails(beamId: String, cutA: Int, cutB: Int) = database.withTransaction {
@@ -366,6 +456,10 @@ class TextileRepository(private val database: AppDatabase) {
             )
             takaDao.updateTaka(updatedA)
             takaDao.updateTaka(updatedB)
+            if (updatedA != takaA || updatedB != takaB) {
+                recordTakaChange(takaA, updatedA, "SWAPPED", "Swapped details with cut $cutB")
+                recordTakaChange(takaB, updatedB, "SWAPPED", "Swapped details with cut $cutA")
+            }
         }
     }
 
@@ -414,17 +508,18 @@ class TextileRepository(private val database: AppDatabase) {
         check(loomDao.assignBeamIfVacant(loomId, beamId) == 1) {
             "Could not reserve loom " + loomId + ". It may already be occupied."
         }
-        beamDao.updateBeam(
-            beam.copy(
-                status = "ON_LOOM",
-                unitId = unitId,
-                loomNumber = loomNumber,
-                transportedBy = cleanHamal,
-                hamalRate = rate,
-                placementTime = now,
-                transportTime = if (cleanHamal != null) (beam.transportTime ?: now) else null
-            )
+        val from = beamLocation(beam)
+        val updated = beam.copy(
+            status = "ON_LOOM",
+            unitId = unitId,
+            loomNumber = loomNumber,
+            transportedBy = cleanHamal,
+            hamalRate = rate,
+            placementTime = now,
+            transportTime = if (cleanHamal != null) (beam.transportTime ?: now) else null
         )
+        beamDao.updateBeam(updated)
+        recordMovement(beam, "INSTALLED", from, beamLocation(updated), cleanHamal)
     }
 
     suspend fun unmountBeam(loomId: String, beamId: String) = database.withTransaction {
@@ -440,19 +535,26 @@ class TextileRepository(private val database: AppDatabase) {
         ) { "Beam and loom assignments do not match." }
 
         loomDao.clearBeamAssignments(beamId)
-        beamDao.updateBeam(
-            beam.copy(
-                status = "WAREHOUSE",
-                warehouseLocation = beam.unitId,
-                loomNumber = null
-            )
+        val from = beamLocation(beam)
+        val updated = beam.copy(
+            status = "WAREHOUSE",
+            warehouseLocation = beam.unitId,
+            loomNumber = null
         )
+        beamDao.updateBeam(updated)
+        recordMovement(beam, "UNMOUNTED", from, beamLocation(updated))
     }
 
     suspend fun deleteBeam(beamId: String) = database.withTransaction {
+        val existing = beamDao.getBeamById(beamId)
+            ?: throw IllegalArgumentException("Beam not found.")
         loomDao.clearBeamAssignments(beamId)
         takaDao.deleteTakasByBeam(beamId)
         beamDao.deleteBeamById(beamId)
+        recordMovement(
+            existing, "DELETED", beamLocation(existing), null,
+            notes = "Beam and related taka records removed; movement and correction history retained"
+        )
     }
 
     // --- TAKA (Cuts) ---
@@ -522,25 +624,35 @@ class TextileRepository(private val database: AppDatabase) {
             updateTime = if (status == "PRODUCED") updateTime else null,
             takaNumber = newNumber
         )
-        takaDao.updateTaka(updated)
+        if (updated != taka) {
+            takaDao.updateTaka(updated)
+            val operation = when {
+                taka.status == "REMAINING" && status == "PRODUCED" -> "REGISTERED"
+                taka.status == "PRODUCED" && status == "REMAINING" -> "REVERSED"
+                else -> "CORRECTED"
+            }
+            recordTakaChange(taka, updated, operation)
+        }
 
         val cuts = takaDao.getTakasListForBeam(beam.id)
         val allProduced = cuts.isNotEmpty() && cuts.all { it.status == "PRODUCED" }
-        if (allProduced) {
+        if (allProduced && beam.status != "COMPLETED") {
             val completedAt = cuts.mapNotNull { it.updateTime }.maxOrNull() ?: updateTime
-            beamDao.updateBeam(beam.copy(status = "COMPLETED", completionTime = completedAt))
+            val updatedBeam = beam.copy(status = "COMPLETED", completionTime = completedAt)
+            beamDao.updateBeam(updatedBeam)
             loomDao.clearBeamAssignments(beam.id)
-        } else if (beam.status == "COMPLETED") {
-            // A completed beam's old loom may now be occupied. Never silently reclaim it.
+            recordMovement(beam, "COMPLETED", beamLocation(beam), "Completed")
+        } else if (!allProduced && beam.status == "COMPLETED") {
+            // Reopen in storage; do not reclaim a loom that may already be occupied.
             loomDao.clearBeamAssignments(beam.id)
-            beamDao.updateBeam(
-                beam.copy(
-                    status = "WAREHOUSE",
-                    warehouseLocation = beam.warehouseLocation ?: beam.unitId,
-                    loomNumber = null,
-                    completionTime = null
-                )
+            val reopened = beam.copy(
+                status = "WAREHOUSE",
+                warehouseLocation = beam.warehouseLocation ?: beam.unitId,
+                loomNumber = null,
+                completionTime = null
             )
+            beamDao.updateBeam(reopened)
+            recordMovement(beam, "REOPENED", "Completed", beamLocation(reopened))
         }
     }
 
@@ -562,13 +674,15 @@ class TextileRepository(private val database: AppDatabase) {
         takas: List<Taka>,
         prefixes: List<UnitFabricPrefix>,
         galaRates: List<GalaRateConfig> = emptyList(),
-        hamalWorkers: List<HamalWorker> = emptyList()
+        hamalWorkers: List<HamalWorker> = emptyList(),
+        movements: List<BeamMovement> = emptyList(),
+        audits: List<TakaAudit> = emptyList()
     ) = database.withTransaction {
         // Validate the full replacement before deleting even one existing record.
         validateBackupSnapshot(
             TextileBackupSnapshot(
                 locations, machines, looms, beams, beamTypes, takas,
-                prefixes, galaRates, hamalWorkers
+                prefixes, galaRates, hamalWorkers, movements, audits
             )
         )
         database.clearAllTables()
@@ -583,6 +697,17 @@ class TextileRepository(private val database: AppDatabase) {
         prefixes.forEach { unitFabricPrefixDao.insertPrefix(it) }
         galaRates.forEach { galaRateDao.insertGalaRate(it) }
         hamalWorkers.forEach { hamalWorkerDao.insertHamalWorker(it) }
+        movementDao.restoreMovements(movements)
+        auditDao.restoreAudits(audits)
+        if (movements.isEmpty()) {
+            // Legacy exports have no historical movement table. Never fabricate prior moves.
+            beams.forEach { beam ->
+                recordMovement(
+                    beam, "BASELINE", null, beamLocation(beam),
+                    notes = "Restored from legacy backup; prior movements unavailable"
+                )
+            }
+        }
     }
 
     // Prepopulate some default data if empty
