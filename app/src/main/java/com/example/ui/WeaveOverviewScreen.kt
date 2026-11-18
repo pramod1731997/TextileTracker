@@ -46,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -69,6 +70,7 @@ import com.example.ui.theme.WeaveSurface
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.delay
 
 /**
  * WEAVE OS 2.0: real Room-driven mill overview. The unit grid reflects assigned
@@ -89,8 +91,19 @@ fun WeaveOverviewScreen(
     val beamById = remember(beams) { beams.associateBy { it.id } }
     val cutsByBeam = remember(takas) { takas.groupBy { it.beamId } }
 
-    // Report values are updated when Room records change, rather than animated estimates.
-    val dayBounds = remember { recordedLocalDayBounds(System.currentTimeMillis()) }
+    // Re-evaluate at midnight for overnight shifts. The timer only runs while
+    // the dashboard is composed and has no effect on stored production records.
+    var clockMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            val now = System.currentTimeMillis()
+            if (recordedLocalDayBounds(now) != recordedLocalDayBounds(clockMillis)) {
+                clockMillis = now
+            }
+            delay(60_000L)
+        }
+    }
+    val dayBounds = remember(clockMillis) { recordedLocalDayBounds(clockMillis) }
     val metrics = remember(looms, beams, takas, dayBounds) {
         calculateMillOverview(looms, beams, takas, dayBounds.first, dayBounds.second)
     }
@@ -114,8 +127,8 @@ fun WeaveOverviewScreen(
     val selectedLoom = looms.find { it.id == selectedLoomId }
     val selectedBeam = selectedLoom?.activeBeamId?.let(beamById::get)
     val selectedCuts = selectedBeam?.let { cutsByBeam[it.id].orEmpty() }.orEmpty()
-    val localDate = remember {
-        SimpleDateFormat("EEE, dd MMM yyyy", Locale.getDefault()).format(Date())
+    val localDate = remember(clockMillis) {
+        SimpleDateFormat("EEE, dd MMM yyyy", Locale.getDefault()).format(Date(clockMillis))
     }
 
     Scaffold(containerColor = LoomFlowTheme.colors.background) { scaffoldPadding ->
