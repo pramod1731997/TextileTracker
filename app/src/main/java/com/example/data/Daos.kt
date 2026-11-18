@@ -44,17 +44,27 @@ interface PowerloomDao {
     @Query("SELECT * FROM powerlooms ORDER BY unitId ASC, CAST(loomNumber AS INTEGER) ASC, loomNumber ASC")
     fun getAllPowerlooms(): Flow<List<Powerloom>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Query("SELECT * FROM powerlooms WHERE id = :loomId LIMIT 1")
+    suspend fun getPowerloomById(loomId: String): Powerloom?
+
+    @Query("SELECT * FROM powerlooms WHERE unitId = :unitId")
+    suspend fun getPowerloomsByUnit(unitId: String): List<Powerloom>
+
+    // A repeated bulk-add must never reset the active beam on an existing loom.
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertPowerloom(loom: Powerloom)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertPowerlooms(looms: List<Powerloom>)
 
     @Update
     suspend fun updatePowerloom(loom: Powerloom)
 
-    @Query("UPDATE powerlooms SET activeBeamId = :beamId WHERE id = :loomId")
-    suspend fun updateActiveBeam(loomId: String, beamId: String?)
+    @Query("UPDATE powerlooms SET activeBeamId = :beamId WHERE id = :loomId AND (activeBeamId IS NULL OR activeBeamId = :beamId)")
+    suspend fun assignBeamIfVacant(loomId: String, beamId: String): Int
+
+    @Query("UPDATE powerlooms SET activeBeamId = NULL WHERE activeBeamId = :beamId")
+    suspend fun clearBeamAssignments(beamId: String): Int
 
     @Query("DELETE FROM powerlooms WHERE unitId = :unitId")
     suspend fun deletePowerloomsByUnit(unitId: String)
@@ -74,6 +84,9 @@ interface BeamDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertBeam(beam: Beam)
 
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertNewBeam(beam: Beam)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertBeams(beams: List<Beam>)
 
@@ -92,8 +105,8 @@ interface TakaDao {
     @Query("SELECT * FROM takas")
     suspend fun getAllTakasList(): List<Taka>
 
-    @Query("SELECT * FROM takas WHERE id LIKE 'TK-%' ORDER BY id DESC LIMIT 1")
-    suspend fun getLastTakaGenerated(): Taka?
+    @Query("SELECT COALESCE(MAX(CAST(SUBSTR(id, 4) AS INTEGER)), 0) FROM takas WHERE id GLOB 'TK-[0-9]*'")
+    suspend fun getMaxNumericTakaId(): Int
 
     @Query("SELECT * FROM takas WHERE beamId = :beamId ORDER BY cutNumber ASC")
     fun getTakasForBeam(beamId: String): Flow<List<Taka>>
@@ -104,7 +117,7 @@ interface TakaDao {
     @Query("SELECT * FROM takas WHERE id = :takaId")
     suspend fun getTakaById(takaId: String): Taka?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertTakas(takas: List<Taka>)
 
     @Update
