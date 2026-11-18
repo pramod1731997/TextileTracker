@@ -123,72 +123,17 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
         return "%02d-%04d".format(cal.get(java.util.Calendar.MONTH) + 1, cal.get(java.util.Calendar.YEAR))
     }
 
-    val supabaseSyncManager: SupabaseSyncManager
-
-    private val _autoSyncEnabled = MutableStateFlow(false)
-    val autoSyncEnabled: StateFlow<Boolean> = _autoSyncEnabled.asStateFlow()
-
-    private val _isSupabaseSyncing = MutableStateFlow(false)
-    val isSupabaseSyncing: StateFlow<Boolean> = _isSupabaseSyncing.asStateFlow()
-
-    private val _supabaseSyncProgress = MutableStateFlow<String?>(null)
-    val supabaseSyncProgress: StateFlow<String?> = _supabaseSyncProgress.asStateFlow()
-
-    fun setAutoSyncEnabled(enabled: Boolean) {
-        prefs.edit().putBoolean("supabase_auto_sync", enabled).apply()
-        _autoSyncEnabled.value = enabled
-    }
-
-    fun triggerAutoSync() {
-        if (_autoSyncEnabled.value && supabaseSyncManager.isConfigured()) {
-            viewModelScope.launch {
-                try {
-                    supabaseSyncManager.pushToSupabase {}
-                } catch (e: Exception) {
-                    android.util.Log.e("TextileViewModel", "Auto-sync failed", e)
-                }
-            }
-        }
-    }
-
-    fun launchWithSync(block: suspend () -> Unit) {
-        viewModelScope.launch {
-            block()
-            triggerAutoSync()
-        }
-    }
-
-    fun pushToSupabase(onComplete: (Boolean, String) -> Unit) {
-        viewModelScope.launch {
-            _isSupabaseSyncing.value = true
-            _supabaseSyncProgress.value = "Starting connection..."
-            val result = supabaseSyncManager.pushToSupabase { progress ->
-                _supabaseSyncProgress.value = progress
-            }
-            _isSupabaseSyncing.value = false
-            _supabaseSyncProgress.value = null
-            onComplete(result.first, result.second)
-        }
-    }
-
-    fun pullFromSupabase(onComplete: (Boolean, String) -> Unit) {
-        viewModelScope.launch {
-            _isSupabaseSyncing.value = true
-            _supabaseSyncProgress.value = "Downloading data..."
-            val result = supabaseSyncManager.pullFromSupabase { progress ->
-                _supabaseSyncProgress.value = progress
-            }
-            _isSupabaseSyncing.value = false
-            _supabaseSyncProgress.value = null
-            onComplete(result.first, result.second)
-        }
+    // Local Room writes only. Server synchronization may be added later as a separate layer.
+    private fun launchLocalChange(block: suspend () -> Unit) {
+        viewModelScope.launch { block() }
     }
 
     init {
         val database = AppDatabase.getDatabase(application)
         repository = TextileRepository(database)
-        supabaseSyncManager = SupabaseSyncManager(repository, application)
-        _autoSyncEnabled.value = prefs.getBoolean("supabase_auto_sync", false)
+        // Clear obsolete cloud configuration from earlier installations; Room data is preserved.
+        application.deleteSharedPreferences("supabase_prefs")
+        prefs.edit().remove("supabase_auto_sync").apply()
         viewModelScope.launch {
             repository.prepopulateIfEmpty()
         }
@@ -309,7 +254,7 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
     // --- UI Operations & Event Handling ---
 
     fun addWarpingMachine(id: String, rangeStart: Int, rangeEnd: Int, operatorName: String) {
-        launchWithSync {
+        launchLocalChange {
             repository.insertMachine(WarpingMachine(id, rangeStart, rangeEnd, operatorName))
         }
     }
@@ -323,13 +268,13 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
     fun saveGalaRate(galaName: String, hamalRate: Double) {
         val clean = galaName.trim()
         if (clean.isEmpty()) return
-        launchWithSync {
+        launchLocalChange {
             repository.insertGalaRate(GalaRateConfig(clean, hamalRate.coerceAtLeast(0.0)))
         }
     }
 
     fun deleteGalaRate(config: GalaRateConfig) {
-        launchWithSync {
+        launchLocalChange {
             repository.deleteGalaRate(config)
         }
     }
@@ -337,44 +282,44 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
     fun addHamalWorker(name: String) {
         val clean = name.trim()
         if (clean.isEmpty()) return
-        launchWithSync {
+        launchLocalChange {
             repository.insertHamalWorker(HamalWorker(clean))
         }
     }
 
     fun deleteHamalWorker(worker: HamalWorker) {
-        launchWithSync {
+        launchLocalChange {
             repository.deleteHamalWorker(worker)
         }
     }
 
     fun updateBeamOperators(beamId: String, operatorName: String, operatorShares: String?) {
-        launchWithSync {
+        launchLocalChange {
             repository.updateBeamOperators(beamId, operatorName, operatorShares)
         }
     }
 
     fun updateBeamHamal(beamId: String, transportedBy: String?, hamalRate: Double, transportTime: Long? = null) {
-        launchWithSync {
+        launchLocalChange {
             repository.updateBeamHamal(beamId, transportedBy, hamalRate, transportTime)
         }
     }
 
     fun deleteWarpingMachine(machine: WarpingMachine) {
-        launchWithSync {
+        launchLocalChange {
             repository.deleteMachine(machine)
         }
     }
 
     fun addPowerloom(unitId: String, loomNumber: String) {
-        launchWithSync {
+        launchLocalChange {
             val loomId = "$unitId-$loomNumber"
             repository.insertPowerloom(Powerloom(loomId, unitId, loomNumber))
         }
     }
 
     fun addPowerloomsBulk(unitId: String, startLoom: Int, endLoom: Int) {
-        launchWithSync {
+        launchLocalChange {
             val looms = (startLoom..endLoom).map { i ->
                 val loomNumber = i.toString()
                 Powerloom("$unitId-$loomNumber", unitId, loomNumber)
@@ -384,37 +329,37 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun clearPowerloomsForUnit(unitId: String) {
-        launchWithSync {
+        launchLocalChange {
             repository.deletePowerloomsByUnit(unitId)
         }
     }
 
     fun deletePowerloom(loom: Powerloom) {
-        launchWithSync {
+        launchLocalChange {
             repository.deletePowerloom(loom)
         }
     }
     
     fun addWarehouseLocation(name: String) {
-        launchWithSync {
+        launchLocalChange {
             repository.insertWarehouseLocation(WarehouseLocation(name))
         }
     }
     
     fun deleteWarehouseLocation(location: WarehouseLocation) {
-        launchWithSync {
+        launchLocalChange {
             repository.deleteWarehouseLocation(location)
         }
     }
 
     fun addBeamType(name: String, description: String, ends: Int, defaultCuts: Int, operatorRate: Double) {
-        launchWithSync {
+        launchLocalChange {
             repository.insertBeamType(BeamTypeConfig(name, description, ends, defaultCuts, operatorRate))
         }
     }
 
     fun deleteBeamType(beamType: BeamTypeConfig) {
-        launchWithSync {
+        launchLocalChange {
             repository.deleteBeamType(beamType)
         }
     }
@@ -509,7 +454,6 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
             beamsToCreate.forEach { beam ->
                 repository.createBeam(beam)
             }
-            triggerAutoSync()
             onSuccess()
         }
     }
@@ -520,7 +464,7 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
         transportedBy: String?,
         hamalRate: Double? = null
     ) {
-        launchWithSync {
+        launchLocalChange {
             repository.moveBeamToWarehouse(beamId, location, transportedBy, hamalRate)
         }
     }
@@ -532,19 +476,19 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
         transportedBy: String?,
         hamalRate: Double? = null
     ) {
-        launchWithSync {
+        launchLocalChange {
             repository.placeBeamOnLoom(beamId, unitId, loomNumber, transportedBy, hamalRate)
         }
     }
 
     fun unmountBeamFromLoom(loomId: String, beamId: String) {
-        launchWithSync {
+        launchLocalChange {
             repository.unmountBeam(loomId, beamId)
         }
     }
 
     fun updateTakaProduction(takaId: String, meter: Double, weight: Double, status: String, updateTime: Long, customTakaNumber: String? = null) {
-        launchWithSync {
+        launchLocalChange {
             repository.updateTakaOutput(takaId, meter, weight, status, updateTime, customTakaNumber)
         }
     }
@@ -586,19 +530,19 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun swapCutDetails(beamId: String, cutA: Int, cutB: Int) {
-        launchWithSync {
+        launchLocalChange {
             repository.swapCutDetails(beamId, cutA, cutB)
         }
     }
 
     fun deleteBeam(beamId: String) {
-        launchWithSync {
+        launchLocalChange {
             repository.deleteBeam(beamId)
         }
     }
 
     fun updateBeamType(beamId: String, newBeamType: String) {
-        launchWithSync {
+        launchLocalChange {
             val config = allBeamTypes.value.find { it.name == newBeamType }
             val beam = repository.getBeamById(beamId)
             if (beam != null) {
@@ -613,7 +557,7 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun savePrefix(unitId: String, fabricType: String, prefix: String) {
-        launchWithSync {
+        launchLocalChange {
             repository.insertPrefix(com.example.data.UnitFabricPrefix(unitId, fabricType, prefix))
         }
     }
