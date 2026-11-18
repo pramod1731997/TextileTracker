@@ -106,6 +106,12 @@ fun BusinessHomePage(
                 }
             }
         }
+        item(key = "home-trend") {
+            BusinessProductionChart(takas = takas, days = 7, title = "Last 7 days")
+        }
+        item(key = "home-occupancy") {
+            BusinessOccupancyChart(looms = looms)
+        }
         item(key = "quick-head") { BusinessSection("Quick actions") }
         item(key = "quick") {
             BusinessCard {
@@ -258,6 +264,17 @@ fun BusinessLoomsPage(viewModel: TextileViewModel,onManage: () -> Unit) {
         item(key="loom-filter") { BusinessFilters(units,unit){unit=it} }
         item(key="loom-search") { BusinessSearch(query,{query=it},"Search loom number or unit") }
         item(key="loom-status"){BusinessFilters(listOf("All","Mounted","Available"),status){status=it}}
+        item(key="loom-occupancy") {
+            BusinessOccupancyChart(looms = looms)
+        }
+        item(key="loom-floor-map") {
+            BusinessLoomMap(
+                looms = looms,
+                beamsById = byId,
+                remainingCuts = remaining,
+                onManage = onManage
+            )
+        }
         if(visible.isEmpty())item { BusinessEmpty("No looms found",
             "Try another filter or configure a loom in Factory Setup.",
             action="Manage looms",onAction=onManage) }
