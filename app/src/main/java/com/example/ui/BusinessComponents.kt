@@ -63,35 +63,31 @@ fun BusinessPage(
     onAction: (() -> Unit)? = null,
     content: LazyListScope.() -> Unit
 ) {
-    Scaffold(containerColor = LoomFlowTheme.colors.background) { padding ->
-        LazyColumn(
-            modifier = modifier.fillMaxSize().padding(padding).testTag("business_page_" + title),
-            contentPadding = PaddingValues(
-                start = 16.dp, end = 16.dp, top = 16.dp,
-                bottom = LocalBottomBarClearance.current + 20.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item(key = "header") {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(title,
-                                style = MaterialTheme.typography.titleLarge,
-                                color = LoomFlowTheme.colors.onBackground,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(subtitle, style = MaterialTheme.typography.bodySmall,
-                                color = LoomFlowTheme.colors.onSurfaceVariant)
-                        }
-                        if (action != null && onAction != null) {
-                            TextButton(onClick = onAction) { Text(action, fontSize = 13.sp) }
-                        }
-                    }
+    // The parent navigation Scaffold already applies status-bar and bottom-nav insets.
+    // A second nested Scaffold doubled the blank space above every page.
+    LazyColumn(
+        modifier = modifier.fillMaxSize().testTag("business_page_" + title),
+        contentPadding = PaddingValues(
+            start = 16.dp, end = 16.dp, top = 4.dp, bottom = 14.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item(key = "header") {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(title, style = MaterialTheme.typography.titleLarge,
+                        color = LoomFlowTheme.colors.onBackground,
+                        fontWeight = FontWeight.SemiBold)
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall,
+                        color = LoomFlowTheme.colors.onSurfaceVariant, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis)
+                }
+                if (action != null && onAction != null) {
+                    TextButton(onClick = onAction) { Text(action, fontSize = 13.sp) }
                 }
             }
-            content()
         }
+        content()
     }
 }
 
