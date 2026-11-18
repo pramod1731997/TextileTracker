@@ -7,10 +7,13 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class TextileViewModel(application: Application) : AndroidViewModel(application) {
     private val repository: TextileRepository
     private val prefs = application.getSharedPreferences("textile_prefs", Context.MODE_PRIVATE)
@@ -175,11 +178,87 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
     val allTakas: StateFlow<List<Taka>> = repository.allTakas
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    // Keep optional full history subscriptions dormant unless a consumer needs them.
+    // Trace itself uses bounded SQL queries below.
     val allMovements: StateFlow<List<BeamMovement>> = repository.allMovements
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val allTakaAudits: StateFlow<List<TakaAudit>> = repository.allAudits
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private data class TraceRequest(
+        val section: String,
+        val needle: String,
+        val dayStart: Long,
+        val dayEnd: Long
+    )
+
+    private val requestedTrace = MutableStateFlow(TraceRequest("Daily", "", 0L, 0L))
+    // Debounce user typing and cancel obsolete Room queries automatically.
+    private val activeTrace = requestedTrace
+        .debounce(200)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), requestedTrace.value)
+
+    fun setTraceRequest(section: String, search: String, dayStart: Long, dayEnd: Long) {
+        val next = TraceRequest(section, search.trim(), dayStart, dayEnd)
+        if (requestedTrace.value != next) requestedTrace.value = next
+    }
+
+    val traceDaily: StateFlow<List<Taka>> = activeTrace
+        .flatMapLatest { req ->
+            if (req.section == "Daily" && req.dayEnd > req.dayStart)
+                repository.observeProducedOnDay(req.dayStart, req.dayEnd, req.needle)
+            else flowOf(emptyList())
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val traceMovements: StateFlow<List<BeamMovement>> = activeTrace
+        .flatMapLatest { req ->
+            if (req.section == "Movements" || (req.section == "Search" && req.needle.length >= 2))
+                repository.searchRecentMovements(req.needle)
+            else flowOf(emptyList())
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val traceCorrections: StateFlow<List<TakaAudit>> = activeTrace
+        .flatMapLatest { req ->
+            if (req.section == "Corrections" || (req.section == "Search" && req.needle.length >= 2))
+                repository.searchRecentAudits(req.needle)
+            else flowOf(emptyList())
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val traceSearchBeams: StateFlow<List<Beam>> = activeTrace
+        .flatMapLatest { req ->
+            if (req.section == "Search" && req.needle.length >= 2)
+                repository.searchBeams(req.needle)
+            else flowOf(emptyList())
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val traceSearchTakas: StateFlow<List<Taka>> = activeTrace
+        .flatMapLatest { req ->
+            if (req.section == "Search" && req.needle.length >= 2)
+                repository.searchTakas(req.needle)
+            else flowOf(emptyList())
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val traceSearchLooms: StateFlow<List<Powerloom>> = activeTrace
+        .flatMapLatest { req ->
+            if (req.section == "Search" && req.needle.length >= 2)
+                repository.searchLooms(req.needle)
+            else flowOf(emptyList())
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val traceSearchMachines: StateFlow<List<WarpingMachine>> = activeTrace
+        .flatMapLatest { req ->
+            if (req.section == "Search" && req.needle.length >= 2)
+                repository.searchMachines(req.needle)
+            else flowOf(emptyList())
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val allWarehouseLocations: StateFlow<List<WarehouseLocation>> = repository.allWarehouseLocations
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -611,7 +690,7 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
         val snapshot = repository.readBackupSnapshot()
         val root = org.json.JSONObject()
         root.put("backup_format_version", 3)
-        root.put("room_schema_version", 8)
+        root.put("room_schema_version", 9)
         root.put("exported_at", System.currentTimeMillis())
         
         // 1. Warehouse Locations
