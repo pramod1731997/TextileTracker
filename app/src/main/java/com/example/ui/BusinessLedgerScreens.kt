@@ -230,6 +230,9 @@ fun BusinessReportsPage(viewModel: TextileViewModel,onFullReports: () -> Unit) {
                     "Length",modifier=Modifier.weight(1f))
             }
         }
+        item(key="report-trend") {
+            BusinessProductionChart(takas = takas, days = 14, title = "Production · 14-day trend")
+        }
         item(key="report-weight"){
             BusinessCard{
                 BusinessSection("Recorded fabric weight")
@@ -238,6 +241,11 @@ fun BusinessReportsPage(viewModel: TextileViewModel,onFullReports: () -> Unit) {
             }
         }
         item(key="quality-head"){BusinessSection("Fabric quality","Recorded output")}
+        item(key="quality-chart") {
+            BusinessQualityChart(
+                qualityMeters = qualities.map { entry -> entry.first to entry.second.second }
+            )
+        }
         if(qualities.isEmpty())item{
             BusinessEmpty("Nothing recorded in this period","Try another date range.")
         }
