@@ -253,12 +253,12 @@ fun PowerloomScreen(viewModel: TextileViewModel) {
                                     Text("Filters", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 }
                             },
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(4.dp)
                         )
 
                         Row(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(4.dp))
                                 .background(LoomFlowTheme.colors.surfaceVariant.copy(alpha = 0.5f))
                                 .padding(2.dp),
                             horizontalArrangement = Arrangement.spacedBy(2.dp)
@@ -267,7 +267,7 @@ fun PowerloomScreen(viewModel: TextileViewModel) {
                                 onClick = { isCompactBoardMode = false },
                                 modifier = Modifier
                                     .size(48.dp)
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(4.dp))
                                     .background(if (!isCompactBoardMode) LoomFlowTheme.colors.secondaryContainer else Color.Transparent)
                             ) {
                                 Icon(
@@ -282,7 +282,7 @@ fun PowerloomScreen(viewModel: TextileViewModel) {
                                 onClick = { isCompactBoardMode = true },
                                 modifier = Modifier
                                     .size(48.dp)
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(4.dp))
                                     .background(if (isCompactBoardMode) LoomFlowTheme.colors.secondaryContainer else Color.Transparent)
                             ) {
                                 Icon(
@@ -485,7 +485,7 @@ fun PowerloomScreen(viewModel: TextileViewModel) {
                                         .clickable {
                                             selectedLoomForDetails = loom
                                         },
-                                    shape = RoundedCornerShape(18.dp),
+                                    shape = RoundedCornerShape(6.dp),
                                     colors = CardDefaults.cardColors(
                                         containerColor = if (hasBeam) {
                                             if (remainingTakaCount > 0) LoomFlowTheme.colors.primaryContainer
@@ -540,7 +540,7 @@ fun PowerloomScreen(viewModel: TextileViewModel) {
                                         if (hasBeam) {
                                             Box(
                                                 modifier = Modifier
-                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .clip(RoundedCornerShape(4.dp))
                                                     .background(
                                                         if (remainingTakaCount > 0) LoomFlowTheme.colors.primary.copy(alpha = 0.16f)
                                                         else LoomFlowTheme.colors.tertiary.copy(alpha = 0.16f)
@@ -558,7 +558,7 @@ fun PowerloomScreen(viewModel: TextileViewModel) {
                                         } else {
                                             Box(
                                                 modifier = Modifier
-                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .clip(RoundedCornerShape(4.dp))
                                                     .background(LoomFlowTheme.colors.surfaceVariant.copy(alpha = 0.6f))
                                                     .padding(horizontal = 8.dp, vertical = 4.dp)
                                             ) {
@@ -671,7 +671,7 @@ fun PowerloomScreen(viewModel: TextileViewModel) {
 
         AlertDialog(
             onDismissRequest = { selectedLoomForDetails = null },
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(6.dp),
             title = {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -684,7 +684,7 @@ fun PowerloomScreen(viewModel: TextileViewModel) {
                                 .size(38.dp)
                                 .background(
                                     color = LoomFlowTheme.colors.primaryContainer,
-                                    shape = RoundedCornerShape(10.dp)
+                                    shape = RoundedCornerShape(4.dp)
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
@@ -740,7 +740,7 @@ fun PowerloomScreen(viewModel: TextileViewModel) {
                                 contentColor = LoomFlowTheme.colors.onSecondaryContainer
                             ),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.secondary.copy(alpha = 0.15f)),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(6.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(14.dp)) {
@@ -853,7 +853,7 @@ fun PowerloomScreen(viewModel: TextileViewModel) {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(10.dp))
+                                            .clip(RoundedCornerShape(4.dp))
                                             .clickable { showProductionDialog = taka }
                                             .background(if (isProduced) LoomFlowTheme.colors.surfaceVariant.copy(alpha = 0.35f) else Color.Transparent)
                                             .padding(vertical = 8.dp, horizontal = 10.dp),
@@ -913,7 +913,7 @@ fun PowerloomScreen(viewModel: TextileViewModel) {
                                         selectedLoomForDetails = null // Dismiss popup first
                                         showInstallBeamDialogForLoom = loom
                                     },
-                                    shape = RoundedCornerShape(12.dp)
+                                    shape = RoundedCornerShape(4.dp)
                                 ) {
                                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
@@ -946,7 +946,7 @@ fun PowerloomScreen(viewModel: TextileViewModel) {
                                         colors = CardDefaults.cardColors(
                                             containerColor = LoomFlowTheme.colors.surfaceVariant.copy(alpha = 0.12f)
                                         ),
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = RoundedCornerShape(4.dp),
                                         border = BorderStroke(1.dp, LoomFlowTheme.colors.outline.copy(alpha = 0.06f))
                                     ) {
                                         Column(modifier = Modifier.padding(10.dp)) {
@@ -1140,7 +1140,7 @@ fun PowerloomCard(
                 .fillMaxWidth()
                 .testTag("loom_card_${loom.id}")
                 .clickable { onSelectLoom() },
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(6.dp),
             colors = CardDefaults.cardColors(
                 containerColor = if (isSuccessActive) {
                     LoomFlowTheme.colors.primaryContainer.copy(alpha = 0.25f)
@@ -1164,7 +1164,7 @@ fun PowerloomCard(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(
                         modifier = Modifier
-                            .background(LoomFlowTheme.colors.primaryContainer, RoundedCornerShape(10.dp))
+                            .background(LoomFlowTheme.colors.primaryContainer, RoundedCornerShape(4.dp))
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
                         Text(
@@ -1190,7 +1190,7 @@ fun PowerloomCard(
                     ) {
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(4.dp))
                                 .background(LoomFlowTheme.colors.secondaryContainer)
                                 .padding(horizontal = 10.dp, vertical = 6.dp)
                         ) {
@@ -1218,7 +1218,7 @@ fun PowerloomCard(
                 } else {
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(4.dp))
                             .background(LoomFlowTheme.colors.surfaceVariant)
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
@@ -1337,7 +1337,7 @@ fun PowerloomCard(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .clip(RoundedCornerShape(4.dp))
                                         .clickable { onRecordCut(taka) }
                                         .background(
                                             if (isProduced) LoomFlowTheme.colors.surfaceVariant.copy(alpha = 0.3f)
@@ -1413,7 +1413,7 @@ fun PowerloomCard(
                                     .fillMaxWidth()
                                     .heightIn(min = 48.dp),
                                 contentPadding = PaddingValues(vertical = 10.dp),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(4.dp)
                             ) {
                                 Icon(Icons.Default.Cancel, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -1461,7 +1461,7 @@ fun PowerloomCard(
                                     colors = CardDefaults.cardColors(
                                         containerColor = LoomFlowTheme.colors.surfaceVariant.copy(alpha = 0.25f)
                                     ),
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(6.dp),
                                     border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                                 ) {
                                     Column(modifier = Modifier.padding(12.dp)) {
@@ -1516,7 +1516,7 @@ fun PowerloomCard(
                                                 Row(
                                                     modifier = Modifier
                                                         .fillMaxWidth()
-                                                        .clip(RoundedCornerShape(8.dp))
+                                                        .clip(RoundedCornerShape(4.dp))
                                                         .clickable { onRecordCut(taka) }
                                                         .padding(vertical = 6.dp, horizontal = 4.dp),
                                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -1597,7 +1597,7 @@ fun PowerloomCard(
                         onClick = { onInstallBeamClick() },
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                         modifier = Modifier.heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(4.dp)
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
@@ -1613,9 +1613,9 @@ fun PowerloomCard(
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(4.dp))
                 .background(LoomFlowTheme.colors.success.copy(alpha = 0.08f * successAlpha))
-                .border(2.dp, LoomFlowTheme.colors.success.copy(alpha = 0.45f * successAlpha), RoundedCornerShape(12.dp)),
+                .border(2.dp, LoomFlowTheme.colors.success.copy(alpha = 0.45f * successAlpha), RoundedCornerShape(4.dp)),
             contentAlignment = Alignment.Center
         ) {
             Box(
@@ -1706,7 +1706,7 @@ fun TakaProductionDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(6.dp),
         title = {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1719,7 +1719,7 @@ fun TakaProductionDialog(
                             .size(38.dp)
                             .background(
                                 color = LoomFlowTheme.colors.primaryContainer,
-                                shape = RoundedCornerShape(10.dp)
+                                shape = RoundedCornerShape(4.dp)
                             ),
                         contentAlignment = Alignment.Center
                     ) {
@@ -1775,8 +1775,8 @@ fun TakaProductionDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(LoomFlowTheme.colors.tertiaryContainer.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
-                            .border(1.dp, LoomFlowTheme.colors.tertiary.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+                            .background(LoomFlowTheme.colors.tertiaryContainer.copy(alpha = 0.25f), RoundedCornerShape(4.dp))
+                            .border(1.dp, LoomFlowTheme.colors.tertiary.copy(alpha = 0.3f), RoundedCornerShape(4.dp))
                             .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1797,7 +1797,7 @@ fun TakaProductionDialog(
                                 onClick = { dropdownExpanded = true },
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                                 modifier = Modifier.height(34.dp),
-                                shape = RoundedCornerShape(8.dp)
+                                shape = RoundedCornerShape(4.dp)
                             ) {
                                 Text(
                                     text = if (swapTargetCut != null) "Cut #$swapTargetCut" else "Select Cut",
@@ -1835,7 +1835,7 @@ fun TakaProductionDialog(
                                 .size(48.dp)
                                 .background(
                                     color = if (swapTargetCut != null) LoomFlowTheme.colors.tertiary else LoomFlowTheme.colors.surfaceVariant,
-                                    shape = RoundedCornerShape(10.dp)
+                                    shape = RoundedCornerShape(4.dp)
                                 )
                         ) {
                             Icon(
@@ -1853,12 +1853,12 @@ fun TakaProductionDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(6.dp))
                         .background(LoomFlowTheme.colors.surfaceVariant.copy(alpha = 0.12f))
                         .border(
                             width = 1.dp,
                             color = LoomFlowTheme.colors.outline.copy(alpha = 0.25f),
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedCornerShape(6.dp)
                         )
                         .clickable { showDatePicker = true }
                         .padding(horizontal = 16.dp),
@@ -1919,7 +1919,7 @@ fun TakaProductionDialog(
                         focusedBorderColor = LoomFlowTheme.colors.primary.copy(alpha = 0.85f),
                         unfocusedBorderColor = LoomFlowTheme.colors.outline.copy(alpha = 0.25f),
                     ),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(6.dp),
                     singleLine = true
                 )
 
@@ -1947,7 +1947,7 @@ fun TakaProductionDialog(
                             focusedBorderColor = LoomFlowTheme.colors.primary.copy(alpha = 0.85f),
                             unfocusedBorderColor = LoomFlowTheme.colors.outline.copy(alpha = 0.25f),
                         ),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(6.dp),
                         singleLine = true,
                         suffix = { Text("m", fontWeight = FontWeight.Bold) },
                         isError = metersError != null
@@ -1996,7 +1996,7 @@ fun TakaProductionDialog(
                             focusedBorderColor = LoomFlowTheme.colors.primary.copy(alpha = 0.85f),
                             unfocusedBorderColor = LoomFlowTheme.colors.outline.copy(alpha = 0.25f),
                         ),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(6.dp),
                         singleLine = true,
                         suffix = { Text("kg", fontWeight = FontWeight.Bold) },
                         isError = weightError != null
@@ -2017,7 +2017,7 @@ fun TakaProductionDialog(
                 Card(
                     colors = CardDefaults.cardColors(containerColor = LoomFlowTheme.colors.surfaceVariant.copy(alpha = 0.5f)),
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(4.dp)
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(
@@ -2075,7 +2075,7 @@ fun TakaProductionDialog(
                     }
                 },
                 enabled = isTakaFormValid,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(4.dp),
                 modifier = Modifier.testTag("taka_save_button")
             ) {
                 Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -2103,8 +2103,8 @@ fun UnplacedBeamsSection(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 4.dp, vertical = 12.dp)
-            .background(LoomFlowTheme.colors.surface, RoundedCornerShape(22.dp))
-            .border(1.dp, LoomFlowTheme.colors.outlineVariant, RoundedCornerShape(22.dp))
+            .background(LoomFlowTheme.colors.surface, RoundedCornerShape(6.dp))
+            .border(1.dp, LoomFlowTheme.colors.outlineVariant, RoundedCornerShape(6.dp))
             .padding(18.dp)
     ) {
         Row(
@@ -2130,7 +2130,7 @@ fun UnplacedBeamsSection(
             Spacer(modifier = Modifier.width(8.dp))
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(4.dp))
                     .background(LoomFlowTheme.colors.primaryContainer)
                     .padding(horizontal = 10.dp, vertical = 6.dp)
             ) {
@@ -2176,12 +2176,12 @@ fun UnplacedBeamsSection(
                             .background(
                                 if (isSuccessActive) LoomFlowTheme.colors.success.copy(alpha = 0.08f)
                                 else LoomFlowTheme.colors.surfaceVariant.copy(alpha = 0.3f),
-                                RoundedCornerShape(16.dp)
+                                RoundedCornerShape(6.dp)
                             )
                             .border(
                                 width = if (isSuccessActive) 1.5.dp else 1.dp,
                                 color = rowBorderColor,
-                                shape = RoundedCornerShape(16.dp)
+                                shape = RoundedCornerShape(6.dp)
                             )
                             .padding(14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -2232,11 +2232,11 @@ fun UnplacedBeamsSection(
                                 Box(
                                     modifier = Modifier
                                         .size(36.dp)
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .clip(RoundedCornerShape(4.dp))
                                         .background(boxColor)
                                         .then(
                                             if (isCurrent) {
-                                                Modifier.border(1.5.dp, LoomFlowTheme.colors.outline, RoundedCornerShape(8.dp))
+                                                Modifier.border(1.5.dp, LoomFlowTheme.colors.outline, RoundedCornerShape(4.dp))
                                             } else Modifier
                                         )
                                         .clickable {
@@ -2279,7 +2279,7 @@ fun UnplacedBeamsSection(
                     Box(
                         modifier = Modifier
                             .matchParentSize()
-                            .clip(RoundedCornerShape(16.dp))
+                            .clip(RoundedCornerShape(6.dp))
                             .background(LoomFlowTheme.colors.success.copy(alpha = 0.06f * successAlpha)),
                         contentAlignment = Alignment.CenterEnd
                     ) {
@@ -2335,7 +2335,7 @@ fun InstallBeamDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(6.dp),
         title = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -2346,7 +2346,7 @@ fun InstallBeamDialog(
                         .size(38.dp)
                         .background(
                             color = LoomFlowTheme.colors.primaryContainer,
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(4.dp)
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -2384,7 +2384,7 @@ fun InstallBeamDialog(
                     Card(
                         colors = CardDefaults.cardColors(containerColor = LoomFlowTheme.colors.errorContainer.copy(alpha = 0.15f)),
                         border = BorderStroke(1.dp, LoomFlowTheme.colors.error.copy(alpha = 0.3f)),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(6.dp),
                         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                     ) {
                         Column(
@@ -2436,7 +2436,7 @@ fun InstallBeamDialog(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { selectedBeamId = beam.id },
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(6.dp),
                                 colors = CardDefaults.cardColors(containerColor = containerColor),
                                 border = BorderStroke(if (isSelected) 1.5.dp else 1.0.dp, borderColor)
                             ) {
@@ -2521,7 +2521,7 @@ fun InstallBeamDialog(
                             unfocusedBorderColor = LoomFlowTheme.colors.outline.copy(alpha = 0.25f),
                         ),
                         singleLine = true,
-                        shape = RoundedCornerShape(16.dp)
+                        shape = RoundedCornerShape(6.dp)
                     )
 
                     OutlinedTextField(
@@ -2548,7 +2548,7 @@ fun InstallBeamDialog(
                             unfocusedBorderColor = LoomFlowTheme.colors.outline.copy(alpha = 0.25f),
                         ),
                         singleLine = true,
-                        shape = RoundedCornerShape(16.dp)
+                        shape = RoundedCornerShape(6.dp)
                     )
                 }
             }
@@ -2565,7 +2565,7 @@ fun InstallBeamDialog(
                     }
                 },
                 enabled = selectedBeamId.isNotEmpty(),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(4.dp),
                 modifier = Modifier.testTag("confirm_install_beam_on_loom_btn")
             ) {
                 Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -2590,7 +2590,7 @@ fun UnloadBeamDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(6.dp),
         title = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -2601,7 +2601,7 @@ fun UnloadBeamDialog(
                         .size(38.dp)
                         .background(
                             color = LoomFlowTheme.colors.errorContainer,
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(4.dp)
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -2649,7 +2649,7 @@ fun UnloadBeamDialog(
             Button(
                 onClick = onConfirm,
                 colors = ButtonDefaults.buttonColors(containerColor = LoomFlowTheme.colors.error),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(4.dp)
             ) {
                 Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
