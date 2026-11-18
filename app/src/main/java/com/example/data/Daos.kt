@@ -8,6 +8,9 @@ interface WarpingMachineDao {
     @Query("SELECT * FROM warping_machines ORDER BY id ASC")
     fun getAllMachines(): Flow<List<WarpingMachine>>
 
+    @Query("SELECT * FROM warping_machines ORDER BY id ASC")
+    suspend fun getAllMachinesList(): List<WarpingMachine>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMachine(machine: WarpingMachine)
 
@@ -19,6 +22,9 @@ interface WarpingMachineDao {
 interface WarehouseLocationDao {
     @Query("SELECT * FROM warehouse_locations ORDER BY name ASC")
     fun getAllLocations(): Flow<List<WarehouseLocation>>
+
+    @Query("SELECT * FROM warehouse_locations ORDER BY name ASC")
+    suspend fun getAllLocationsList(): List<WarehouseLocation>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertLocation(location: WarehouseLocation)
@@ -32,6 +38,9 @@ interface BeamTypeConfigDao {
     @Query("SELECT * FROM beam_types ORDER BY name ASC")
     fun getAllBeamTypes(): Flow<List<BeamTypeConfig>>
 
+    @Query("SELECT * FROM beam_types ORDER BY name ASC")
+    suspend fun getAllBeamTypesList(): List<BeamTypeConfig>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertBeamType(beamType: BeamTypeConfig)
 
@@ -43,6 +52,9 @@ interface BeamTypeConfigDao {
 interface PowerloomDao {
     @Query("SELECT * FROM powerlooms ORDER BY unitId ASC, CAST(loomNumber AS INTEGER) ASC, loomNumber ASC")
     fun getAllPowerlooms(): Flow<List<Powerloom>>
+
+    @Query("SELECT * FROM powerlooms ORDER BY unitId ASC, loomNumber ASC")
+    suspend fun getAllPowerloomsList(): List<Powerloom>
 
     @Query("SELECT * FROM powerlooms WHERE id = :loomId LIMIT 1")
     suspend fun getPowerloomById(loomId: String): Powerloom?
@@ -77,6 +89,9 @@ interface PowerloomDao {
 interface BeamDao {
     @Query("SELECT * FROM beams ORDER BY createdTime DESC")
     fun getAllBeams(): Flow<List<Beam>>
+
+    @Query("SELECT * FROM beams ORDER BY id ASC")
+    suspend fun getAllBeamsList(): List<Beam>
 
     @Query("SELECT * FROM beams WHERE id = :beamId")
     suspend fun getBeamById(beamId: String): Beam?
@@ -150,6 +165,9 @@ interface GalaRateConfigDao {
     @Query("SELECT * FROM gala_rates ORDER BY galaName ASC")
     fun getAllGalaRates(): Flow<List<GalaRateConfig>>
 
+    @Query("SELECT * FROM gala_rates ORDER BY galaName ASC")
+    suspend fun getAllGalaRatesList(): List<GalaRateConfig>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertGalaRate(config: GalaRateConfig)
 
@@ -161,6 +179,9 @@ interface GalaRateConfigDao {
 interface HamalWorkerDao {
     @Query("SELECT * FROM hamal_workers ORDER BY name ASC")
     fun getAllHamalWorkers(): Flow<List<HamalWorker>>
+
+    @Query("SELECT * FROM hamal_workers ORDER BY name ASC")
+    suspend fun getAllHamalWorkersList(): List<HamalWorker>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertHamalWorker(worker: HamalWorker)
