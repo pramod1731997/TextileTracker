@@ -22,7 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ChevronRight
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AssistChip
@@ -190,7 +190,7 @@ fun BusinessRow(
                 maxLines = 1)
         }
         if (onClick != null) {
-            Icon(Icons.AutoMirrored.Filled.ChevronRight, contentDescription = null,
+            Icon(Icons.Default.ChevronRight, contentDescription = null,
                 tint = LoomFlowTheme.colors.onSurfaceVariant,
                 modifier = Modifier.size(18.dp))
         }
