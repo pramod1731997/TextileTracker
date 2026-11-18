@@ -55,11 +55,11 @@ data class LoomFlowColors(
 
 @Immutable
 data class LoomFlowShapes(
-    val extraSmall: Shape = RoundedCornerShape(8.dp),
-    val small: Shape = RoundedCornerShape(12.dp),
-    val medium: Shape = RoundedCornerShape(18.dp),
-    val large: Shape = RoundedCornerShape(22.dp),
-    val extraLarge: Shape = RoundedCornerShape(28.dp)
+    val extraSmall: Shape = RoundedCornerShape(2.dp),
+    val small: Shape = RoundedCornerShape(4.dp),
+    val medium: Shape = RoundedCornerShape(6.dp),
+    val large: Shape = RoundedCornerShape(10.dp),
+    val extraLarge: Shape = RoundedCornerShape(12.dp)
 )
 
 private val LightLoomFlowColors = LoomFlowColors(
@@ -232,11 +232,11 @@ private fun LoomFlowTypography.toBridgedTypography() = Typography(
 )
 
 private val BridgedShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    extraSmall = RoundedCornerShape(2.dp),
+    small = RoundedCornerShape(4.dp),
+    medium = RoundedCornerShape(6.dp),
+    large = RoundedCornerShape(10.dp),
+    extraLarge = RoundedCornerShape(12.dp)
 )
 
 @Composable
