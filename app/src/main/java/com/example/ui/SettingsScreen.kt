@@ -54,7 +54,7 @@ import androidx.compose.ui.res.painterResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(viewModel: TextileViewModel) {
+fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES") {
     val context = androidx.compose.ui.platform.LocalContext.current
     val backupScope = rememberCoroutineScope()
     var restoreJsonInput by remember { mutableStateOf("") }
@@ -130,7 +130,7 @@ fun SettingsScreen(viewModel: TextileViewModel) {
     val hamalWorkers by viewModel.allHamalWorkers.collectAsStateWithLifecycle()
     val knownGalaNames by viewModel.knownGalaNames.collectAsStateWithLifecycle()
 
-    var activeTabSetting by remember { mutableStateOf("MACHINES") } // MACHINES, LOOMS, BEAM_TYPES, HAMAL_RATES, BACKUP, BULK_IMPORT, TUTORIAL
+    var activeTabSetting by remember(initialTab) { mutableStateOf(initialTab) }
 
     // Warping Machine stateform
     var machineNameInput by remember { mutableStateOf("") }
@@ -174,8 +174,8 @@ fun SettingsScreen(viewModel: TextileViewModel) {
         containerColor = Color.Transparent,
         topBar = {
             AtelierTopBar(
-                eyebrow = "Mill Architecture",
-                title = "Factory Setup"
+                eyebrow = "Factory Setup",
+                title = "Manage settings"
             )
         }
     ) { paddingValues ->
@@ -192,76 +192,21 @@ fun SettingsScreen(viewModel: TextileViewModel) {
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
             ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 12.dp)
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                listOf(
-                    "MACHINES" to Pair("Warping Machines", Icons.Default.Settings),
-                    "LOOMS" to Pair("Powerloom Units", Icons.Default.PrecisionManufacturing),
-                    "BEAM_TYPES" to Pair("Beam Types", Icons.Default.Layers),
-                    "HAMAL_RATES" to Pair("Hamal & Gala Rates", Icons.Default.LocalShipping),
-                    "BACKUP" to Pair("Local Backup", Icons.Default.Backup),
-                    "BULK_IMPORT" to Pair("Bulk Data Entry", Icons.Default.CloudUpload),
-                    "TUTORIAL" to Pair("User Guide", Icons.AutoMirrored.Filled.Help)
-                ).forEach { (key, pair) ->
-                    val (label, icon) = pair
-                    val isSelected = activeTabSetting == key
-                    val contentColor = if (isSelected) {
-                        LoomFlowTheme.colors.onPrimary
-                    } else {
-                        LoomFlowTheme.colors.onSurfaceVariant
-                    }
-                    val itemBgColor = if (isSelected) {
-                        LoomFlowTheme.colors.primary
-                    } else {
-                        LoomFlowTheme.colors.surface
-                    }
-                    val borderStroke = if (isSelected) {
-                        BorderStroke(1.dp, LoomFlowTheme.colors.primary)
-                    } else {
-                        BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
-                    }
-
-                    Surface(
-                        modifier = Modifier
-                            .defaultMinSize(minHeight = 48.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable { activeTabSetting = key }
-                            .testTag("tab_settings_$key"),
-                        color = itemBgColor,
-                        shape = RoundedCornerShape(16.dp),
-                        border = borderStroke,
-                        shadowElevation = if (isSelected) 2.dp else 0.dp
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = label,
-                                tint = contentColor,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = label,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                                fontSize = 13.sp,
-                                color = contentColor
-                            )
-                        }
-                    }
-                }
-            }
-
+            Text(
+                text = when (activeTabSetting) {
+                    "MACHINES" -> "Warping machines"
+                    "LOOMS" -> "Powerloom units"
+                    "BEAM_TYPES" -> "Beam types & qualities"
+                    "HAMAL_RATES" -> "Workers, galas & rates"
+                    "BACKUP" -> "Backup & restore"
+                    "BULK_IMPORT" -> "Bulk data entry"
+                    else -> "Factory help"
+                },
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(vertical = 10.dp),
+                color = LoomFlowTheme.colors.onSurface
+            )
             if (activeTabSetting == "MACHINES") {
                 LazyColumn(
                     modifier = Modifier
