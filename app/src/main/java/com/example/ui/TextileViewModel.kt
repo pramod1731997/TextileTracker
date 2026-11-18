@@ -615,6 +615,33 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /**
+     * ATLAS operator workflow: do not acknowledge a save until Room has committed.
+     * This reuses the existing numbering, validation and production audit transaction.
+     */
+    fun saveAtlasTaka(
+        takaId: String,
+        meter: Double,
+        weight: Double,
+        onSaved: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            try {
+                require(meter.isFinite() && meter > 0.0) { "Meters must be greater than zero." }
+                require(weight.isFinite() && weight > 0.0) { "Weight must be greater than zero." }
+                repository.updateTakaOutput(
+                    takaId, meter, weight, "PRODUCED", System.currentTimeMillis()
+                )
+                onSaved()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                onError(error.message ?: "Production could not be saved.")
+            }
+        }
+    }
+
     fun generateDefaultTakaNumber(taka: Taka, updateTime: Long): String {
         val beam = allBeams.value.find { it.id == taka.beamId } ?: return ""
         val unitId = beam.unitId ?: "Unit 1"
