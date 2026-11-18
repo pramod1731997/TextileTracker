@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -133,13 +135,15 @@ private fun TraceRecord(
 @Composable
 fun FactoryTraceScreen(viewModel: TextileViewModel) {
     val beams by viewModel.allBeams.collectAsStateWithLifecycle()
-    val takas by viewModel.allTakas.collectAsStateWithLifecycle()
-    val looms by viewModel.allPowerlooms.collectAsStateWithLifecycle()
-    val machines by viewModel.allMachines.collectAsStateWithLifecycle()
-    val movements by viewModel.allMovements.collectAsStateWithLifecycle()
-    val corrections by viewModel.allTakaAudits.collectAsStateWithLifecycle()
-    val beamById = remember(beams) { beams.associateBy { it.id } }
+    val daily by viewModel.traceDaily.collectAsStateWithLifecycle()
+    val shownMovements by viewModel.traceMovements.collectAsStateWithLifecycle()
+    val shownCorrections by viewModel.traceCorrections.collectAsStateWithLifecycle()
+    val searchBeams by viewModel.traceSearchBeams.collectAsStateWithLifecycle()
+    val searchTakas by viewModel.traceSearchTakas.collectAsStateWithLifecycle()
+    val searchLooms by viewModel.traceSearchLooms.collectAsStateWithLifecycle()
+    val searchMachines by viewModel.traceSearchMachines.collectAsStateWithLifecycle()
 
+    val beamById = remember(beams) { beams.associateBy { it.id } }
     var section by rememberSaveable { mutableStateOf("Daily") }
     var search by rememberSaveable { mutableStateOf("") }
     var selectedDay by rememberSaveable {
@@ -147,69 +151,16 @@ fun FactoryTraceScreen(viewModel: TextileViewModel) {
     }
     var showDatePicker by remember { mutableStateOf(false) }
     val query = search.trim()
-
-    // Historical report dates are taken from taka production dates, not the
-    // later time a correction was entered in the audit log.
+    // The next midnight must respect local DST/calendar rules rather than adding 24 hours.
     val dayEnd = remember(selectedDay) { changeDay(selectedDay, 1) }
-    val daily = remember(takas, selectedDay, dayEnd, beams, query) {
-        takas.filter { taka ->
-            val updated = taka.updateTime
-            taka.status == "PRODUCED" &&
-                updated != null && updated >= selectedDay && updated < dayEnd &&
-                (query.isBlank() || listOf(
-                    taka.id, taka.takaNumber.orEmpty(), taka.beamId,
-                    beamById[taka.beamId]?.beamNumber.orEmpty(),
-                    beamById[taka.beamId]?.unitId.orEmpty()
-                ).any { it.contains(query, ignoreCase = true) })
-        }.sortedWith(compareByDescending<Taka> { it.updateTime ?: 0L }.thenBy { it.id })
+    val listState = rememberLazyListState()
+
+    // SQL executes on Room's worker executor. Old queries are cancelled after typing settles.
+    LaunchedEffect(section, query, selectedDay, dayEnd) {
+        viewModel.setTraceRequest(section, query, selectedDay, dayEnd)
     }
-    val shownMovements = remember(movements, query) {
-        movements.filter { m ->
-            query.isBlank() || listOf(
-                m.beamId, m.beamNumber, m.action,
-                m.fromLocation.orEmpty(), m.toLocation.orEmpty(), m.handledBy.orEmpty()
-            ).any { it.contains(query, ignoreCase = true) }
-        }.take(300)
-    }
-    val shownCorrections = remember(corrections, query) {
-        corrections.filter { audit ->
-            query.isBlank() || listOf(
-                audit.beamId, audit.takaId, audit.action, audit.oldStatus, audit.newStatus,
-                audit.oldTakaNumber.orEmpty(), audit.newTakaNumber.orEmpty(),
-                beamById[audit.beamId]?.beamNumber.orEmpty()
-            ).any { it.contains(query, ignoreCase = true) }
-        }.take(300)
-    }
-    val searchBeams = remember(beams, query) {
-        if (query.length < 2) emptyList() else beams.filter { b ->
-            listOf(
-                b.id, b.beamNumber, b.beamType, b.status,
-                b.warpingMachineId, b.unitId.orEmpty(), b.loomNumber.orEmpty(),
-                b.warehouseLocation.orEmpty(), b.operatorName, b.transportedBy.orEmpty()
-            ).any { it.contains(query, ignoreCase = true) }
-        }.take(60)
-    }
-    val searchTakas = remember(takas, query) {
-        if (query.length < 2) emptyList() else takas.filter { t ->
-            listOf(t.id, t.takaNumber.orEmpty(), t.beamId, t.status,
-                beamById[t.beamId]?.beamNumber.orEmpty()).any {
-                it.contains(query, ignoreCase = true)
-            }
-        }.take(60)
-    }
-    val searchLooms = remember(looms, query) {
-        if (query.length < 2) emptyList() else looms.filter { l ->
-            listOf(l.id, l.unitId, l.loomNumber, l.activeBeamId.orEmpty()).any {
-                it.contains(query, ignoreCase = true)
-            }
-        }.take(60)
-    }
-    val searchMachines = remember(machines, query) {
-        if (query.length < 2) emptyList() else machines.filter { machine ->
-            listOf(machine.id, machine.operatorName).any {
-                it.contains(query, ignoreCase = true)
-            }
-        }.take(60)
+    LaunchedEffect(section, selectedDay) {
+        listState.scrollToItem(0)
     }
 
     Scaffold(
@@ -247,6 +198,7 @@ fun FactoryTraceScreen(viewModel: TextileViewModel) {
             )
 
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     start = 14.dp,
@@ -330,7 +282,7 @@ fun FactoryTraceScreen(viewModel: TextileViewModel) {
                                     (movement.notes?.let { " · $it" } ?: "")
                             )
                         }
-                        if (movements.size > 300) {
+                        if (shownMovements.size >= 300) {
                             item { Text("Showing the latest 300 matching movement events.") }
                         }
                     }
@@ -360,7 +312,7 @@ fun FactoryTraceScreen(viewModel: TextileViewModel) {
                                     (audit.details?.let { " · $it" } ?: "")
                             )
                         }
-                        if (corrections.size > 300) {
+                        if (shownCorrections.size >= 300) {
                             item { Text("Showing the latest 300 matching audit events.") }
                         }
                     }
