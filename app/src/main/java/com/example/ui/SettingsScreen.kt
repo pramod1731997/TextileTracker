@@ -222,10 +222,10 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                 containerColor = LoomFlowTheme.colors.surface,
                                 contentColor = LoomFlowTheme.colors.onSurface
                             ),
-                            shape = RoundedCornerShape(22.dp),
+                            shape = RoundedCornerShape(16.dp),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                         ) {
-                            Column(modifier = Modifier.padding(20.dp)) {
+                            Column(modifier = Modifier.padding(16.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(
                                         modifier = Modifier
@@ -483,7 +483,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("machine_config_item_${machine.id}"),
-                            shape = RoundedCornerShape(20.dp),
+                            shape = RoundedCornerShape(12.dp),
                             colors = CardDefaults.cardColors(
                                 containerColor = LoomFlowTheme.colors.surface,
                                 contentColor = LoomFlowTheme.colors.onSurface
@@ -582,10 +582,10 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                 containerColor = LoomFlowTheme.colors.surface,
                                 contentColor = LoomFlowTheme.colors.onSurface
                             ),
-                            shape = RoundedCornerShape(22.dp),
+                            shape = RoundedCornerShape(16.dp),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                         ) {
-                            Column(modifier = Modifier.padding(20.dp)) {
+                            Column(modifier = Modifier.padding(16.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(
                                         modifier = Modifier
@@ -893,7 +893,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                             item {
                                 Surface(
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(16.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     color = LoomFlowTheme.colors.surfaceVariant.copy(alpha = 0.55f),
                                     border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                                 ) {
@@ -953,7 +953,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("loom_config_item_${loom.id}"),
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 colors = CardDefaults.cardColors(
                                     containerColor = LoomFlowTheme.colors.surface,
                                     contentColor = LoomFlowTheme.colors.onSurface
@@ -1033,10 +1033,10 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                 containerColor = LoomFlowTheme.colors.surface,
                                 contentColor = LoomFlowTheme.colors.onSurface
                             ),
-                            shape = RoundedCornerShape(22.dp),
+                            shape = RoundedCornerShape(16.dp),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                         ) {
-                            Column(modifier = Modifier.padding(20.dp)) {
+                            Column(modifier = Modifier.padding(16.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(
                                         modifier = Modifier
@@ -1217,7 +1217,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                         items(beamTypes, key = { it.name }) { type ->
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(20.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 colors = CardDefaults.cardColors(
                                     containerColor = LoomFlowTheme.colors.surface,
                                     contentColor = LoomFlowTheme.colors.onSurface
@@ -1277,10 +1277,10 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                 containerColor = LoomFlowTheme.colors.surface,
                                 contentColor = LoomFlowTheme.colors.onSurface
                             ),
-                            shape = RoundedCornerShape(22.dp),
+                            shape = RoundedCornerShape(16.dp),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                         ) {
-                            Column(modifier = Modifier.padding(20.dp)) {
+                            Column(modifier = Modifier.padding(16.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(
                                         modifier = Modifier
@@ -1437,7 +1437,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                         items(galaRates, key = { it.galaName }) { config ->
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(20.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 colors = CardDefaults.cardColors(
                                     containerColor = LoomFlowTheme.colors.surface,
                                     contentColor = LoomFlowTheme.colors.onSurface
@@ -1505,10 +1505,10 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                 containerColor = LoomFlowTheme.colors.surface,
                                 contentColor = LoomFlowTheme.colors.onSurface
                             ),
-                            shape = RoundedCornerShape(22.dp),
+                            shape = RoundedCornerShape(16.dp),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                         ) {
-                            Column(modifier = Modifier.padding(20.dp)) {
+                            Column(modifier = Modifier.padding(16.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(
                                         modifier = Modifier
@@ -1624,14 +1624,14 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                     item {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(22.dp),
+                            shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(
                                 containerColor = LoomFlowTheme.colors.surface,
                                 contentColor = LoomFlowTheme.colors.onSurface
                             ),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                         ) {
-                            Column(modifier = Modifier.padding(20.dp)) {
+                            Column(modifier = Modifier.padding(16.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
                                         imageVector = Icons.Default.Storage,
@@ -1666,10 +1666,10 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                 containerColor = LoomFlowTheme.colors.surface,
                                 contentColor = LoomFlowTheme.colors.onSurface
                             ),
-                            shape = RoundedCornerShape(22.dp),
+                            shape = RoundedCornerShape(16.dp),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                         ) {
-                            Column(modifier = Modifier.padding(20.dp)) {
+                            Column(modifier = Modifier.padding(16.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(
                                         modifier = Modifier
@@ -1721,10 +1721,10 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                 containerColor = LoomFlowTheme.colors.surface,
                                 contentColor = LoomFlowTheme.colors.onSurface
                             ),
-                            shape = RoundedCornerShape(22.dp),
+                            shape = RoundedCornerShape(16.dp),
                             border = BorderStroke(1.5.dp, LoomFlowTheme.colors.error.copy(alpha = 0.45f))
                         ) {
-                            Column(modifier = Modifier.padding(20.dp)) {
+                            Column(modifier = Modifier.padding(16.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(
                                         modifier = Modifier
@@ -1789,14 +1789,14 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                     item {
                         Card(
                             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                            shape = RoundedCornerShape(22.dp),
+                            shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(
                                 containerColor = LoomFlowTheme.colors.surface,
                                 contentColor = LoomFlowTheme.colors.onSurface
                             ),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                         ) {
-                            Column(modifier = Modifier.padding(20.dp)) {
+                            Column(modifier = Modifier.padding(16.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(
                                         modifier = Modifier
@@ -1836,7 +1836,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                     item {
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(12.dp),
                             color = LoomFlowTheme.colors.surfaceVariant.copy(alpha = 0.5f),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                         ) {
@@ -1894,7 +1894,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                     item {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(22.dp),
+                            shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(
                                 containerColor = LoomFlowTheme.colors.surface,
                                 contentColor = LoomFlowTheme.colors.onSurface
@@ -1997,7 +1997,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                         item {
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 colors = CardDefaults.cardColors(
                                     containerColor = LoomFlowTheme.colors.surface,
                                     contentColor = LoomFlowTheme.colors.onSurface
@@ -2106,7 +2106,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                 contentColor = LoomFlowTheme.colors.onSurface
                             ),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant),
-                            shape = RoundedCornerShape(22.dp)
+                            shape = RoundedCornerShape(16.dp)
                         ) {
                             Column(modifier = Modifier.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Image(
@@ -2114,7 +2114,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                     contentDescription = "LoomFlow Emblem",
                                     modifier = Modifier
                                         .size(68.dp)
-                                        .clip(RoundedCornerShape(16.dp)),
+                                        .clip(RoundedCornerShape(12.dp)),
                                     contentScale = ContentScale.Crop
                                 )
                                 Spacer(modifier = Modifier.height(14.dp))
@@ -2193,7 +2193,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                 contentColor = LoomFlowTheme.colors.onSurface
                             ),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant),
-                            shape = RoundedCornerShape(20.dp)
+                            shape = RoundedCornerShape(12.dp)
                         ) {
                             Column(modifier = Modifier.padding(18.dp)) {
                                 Row(
@@ -2245,7 +2245,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
             onDismissRequest = {
                 if (!isRestoreInProgress) showRestoreConfirm = false
             },
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(16.dp),
             title = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -2335,7 +2335,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
         val targetUnit = showDeleteConfirmUnit!!
         AlertDialog(
             onDismissRequest = { showDeleteConfirmUnit = null },
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(16.dp),
             title = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -2410,7 +2410,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
         
         AlertDialog(
             onDismissRequest = { showPrefixEditUnitId = null },
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(16.dp),
             title = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -2507,7 +2507,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                         focusedBorderColor = LoomFlowTheme.colors.primary.copy(alpha = 0.85f),
                                         unfocusedBorderColor = LoomFlowTheme.colors.outline.copy(alpha = 0.25f),
                                     ),
-                                    shape = RoundedCornerShape(16.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 )
                             }
@@ -2539,7 +2539,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
 
         AlertDialog(
             onDismissRequest = { editingMachine = null },
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(16.dp),
             title = {
                 Text(
                     text = "Edit ${targetMachine.id}",
