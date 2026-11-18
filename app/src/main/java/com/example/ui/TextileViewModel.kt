@@ -615,6 +615,39 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /**
+     * Operator-mode entry shares the existing validated/transactional repository writer.
+     * A success callback is raised ONLY after the Room transaction has completed.
+     * Callbacks run on the Main dispatcher; any failure leaves the form intact.
+     */
+    fun saveQuickProduction(
+        takaId: String,
+        meter: Double,
+        weight: Double,
+        onSaved: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            try {
+                require(meter.isFinite() && meter > 0.0) { "Enter meters greater than zero." }
+                require(weight.isFinite() && weight > 0.0) { "Enter weight greater than zero." }
+                repository.updateTakaOutput(
+                    takaId = takaId,
+                    meter = meter,
+                    weight = weight,
+                    status = "PRODUCED",
+                    updateTime = System.currentTimeMillis()
+                )
+                onSaved()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                android.util.Log.e("TextileViewModel", "WEAVE OS quick entry rejected", e)
+                onError(e.message ?: "Could not save production. Check the entry and try again.")
+            }
+        }
+    }
+
     fun generateDefaultTakaNumber(taka: Taka, updateTime: Long): String {
         val beam = allBeams.value.find { it.id == taka.beamId } ?: return ""
         val unitId = beam.unitId ?: "Unit 1"
