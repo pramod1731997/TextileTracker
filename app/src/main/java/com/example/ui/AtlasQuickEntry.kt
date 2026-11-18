@@ -72,7 +72,8 @@ fun AtlasQuickEntryPage(
             loomId=mounted.firstOrNull{it.unitId==unit}?.id.orEmpty()
             meters=""
             weight=""
-            saved=""
+            // Preserve successful feedback when the last cut completes a beam,
+            // causing the loom to leave the mounted list after Room commits.
         }
     }
     val selected=mounted.firstOrNull{it.id==loomId&&it.unitId==unit}
