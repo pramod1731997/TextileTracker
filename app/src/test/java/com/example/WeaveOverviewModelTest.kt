@@ -4,7 +4,7 @@ import com.example.data.Beam
 import com.example.data.Powerloom
 import com.example.data.Taka
 import com.example.ui.calculateMillOverview
-import com.example.ui.classifyWeaveLoom
+import com.example.ui.theme.classifyWeaveLoom
 import com.example.ui.loomNumberComparator
 import com.example.ui.recordedLocalDayBounds
 import com.example.ui.theme.WeaveLoomState
