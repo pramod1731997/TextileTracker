@@ -49,6 +49,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.BarChart
@@ -58,6 +59,8 @@ import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -150,6 +153,9 @@ fun MainScreen(viewModel: TextileViewModel = viewModel()) {
             Screen.Settings
         )
     }
+    // Six compact destinations fit small phones; reports/settings remain one tap away.
+    val compactNavigationItems = remember(navigationItems) { navigationItems.take(5) }
+    var moreMenuExpanded by remember { mutableStateOf(false) }
 
     val colors = LoomFlowTheme.colors
     val isDark = colors.isDark
@@ -379,7 +385,7 @@ fun MainScreen(viewModel: TextileViewModel = viewModel()) {
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    navigationItems.forEach { screen ->
+                    compactNavigationItems.forEach { screen ->
                         val isSelected = currentRoute == screen.route
                         val pillBg by animateColorAsState(
                             targetValue = if (isSelected) LoomFlowTheme.colors.primary else Color.Transparent,
@@ -421,6 +427,61 @@ fun MainScreen(viewModel: TextileViewModel = viewModel()) {
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
+                        }
+                    }
+
+                    val moreSelected = currentRoute == Screen.Reports.route ||
+                        currentRoute == Screen.Settings.route
+                    Box(
+                        modifier = Modifier.weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .minimumInteractiveComponentSize()
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(
+                                    if (moreSelected) LoomFlowTheme.colors.primary else Color.Transparent
+                                )
+                                .clickable { moreMenuExpanded = true }
+                                .padding(vertical = 7.dp, horizontal = 2.dp)
+                                .testTag(if (moreSelected) "nav_item_selected_more" else "nav_item_more"),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.MoreHoriz,
+                                contentDescription = "More sections",
+                                tint = if (moreSelected) LoomFlowTheme.colors.onPrimary
+                                    else LoomFlowTheme.colors.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                "More",
+                                fontSize = 11.5.sp,
+                                fontWeight = if (moreSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (moreSelected) LoomFlowTheme.colors.onPrimary
+                                    else LoomFlowTheme.colors.onSurfaceVariant
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = moreMenuExpanded,
+                            onDismissRequest = { moreMenuExpanded = false }
+                        ) {
+                            listOf(Screen.Reports, Screen.Settings).forEach { screen ->
+                                DropdownMenuItem(
+                                    text = { Text(screen.title) },
+                                    leadingIcon = {
+                                        Icon(screen.outlinedIcon, contentDescription = null)
+                                    },
+                                    onClick = {
+                                        moreMenuExpanded = false
+                                        navigateToTab(screen.route)
+                                    }
+                                )
+                            }
                         }
                     }
                 }

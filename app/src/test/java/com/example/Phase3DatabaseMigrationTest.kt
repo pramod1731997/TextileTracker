@@ -16,9 +16,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * An actual Room v7->v8 open test. A v8 database is built first to obtain
- * the exact existing 9-table schema, then its two new tables are removed and
- * SQLite's user_version is set to 7 to simulate the installed version.
+ * An actual Room v7->v9 open test. A v9 database is built first to obtain
+ * the complete Room schema, then Phase 3 tables and Phase 4 indexes are removed
+ * to simulate an older v7 device safely upgrading through both migrations.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -29,7 +29,7 @@ class Phase3DatabaseMigrationTest {
         val fileName = "phase3_migration_test.db"
         context.deleteDatabase(fileName)
         val original = Room.databaseBuilder(context, AppDatabase::class.java, fileName)
-            .addMigrations(AppDatabase.MIGRATION_6_7, AppDatabase.MIGRATION_7_8)
+            .addMigrations(AppDatabase.MIGRATION_6_7, AppDatabase.MIGRATION_7_8, AppDatabase.MIGRATION_8_9)
             .allowMainThreadQueries()
             .build()
         val before = TextileRepository(original)
@@ -48,11 +48,20 @@ class Phase3DatabaseMigrationTest {
         context.openOrCreateDatabase(fileName, Context.MODE_PRIVATE, null).use { raw ->
             raw.execSQL("DROP TABLE IF EXISTS beam_movements")
             raw.execSQL("DROP TABLE IF EXISTS taka_audit")
+            listOf(
+                "index_powerlooms_unitId",
+                "index_beams_status",
+                "index_beams_createdTime",
+                "index_takas_beamId",
+                "index_takas_updateTime"
+            ).forEach { indexName ->
+                raw.execSQL("DROP INDEX IF EXISTS $indexName")
+            }
             raw.version = 7
         }
 
         val upgraded = Room.databaseBuilder(context, AppDatabase::class.java, fileName)
-            .addMigrations(AppDatabase.MIGRATION_6_7, AppDatabase.MIGRATION_7_8)
+            .addMigrations(AppDatabase.MIGRATION_6_7, AppDatabase.MIGRATION_7_8, AppDatabase.MIGRATION_8_9)
             .allowMainThreadQueries()
             .build()
         try {

@@ -17,7 +17,7 @@ data class WarpingMachine(
     val operatorName: String = ""     // Comma-separated assigned operator name(s)
 )
 
-@Entity(tableName = "powerlooms")
+@Entity(tableName = "powerlooms", indices = [Index(value = ["unitId"])])
 data class Powerloom(
     @PrimaryKey val id: String,       // Format: "UnitId-LoomNo" e.g., "Unit 1-12"
     val unitId: String,               // e.g., "Unit 1"
@@ -25,7 +25,7 @@ data class Powerloom(
     val activeBeamId: String? = null  // Null if no beam is currently assigned/placed on it
 )
 
-@Entity(tableName = "beams")
+@Entity(tableName = "beams", indices = [Index(value = ["status"]), Index(value = ["createdTime"])])
 data class Beam(
     @PrimaryKey val id: String,       // internal id, e.g. UUID
     val beamNumber: String,           // The string user typed e.g. B-1050
@@ -69,7 +69,7 @@ data class BeamTypeConfig(
     val operatorRate: Double
 )
 
-@Entity(tableName = "takas")
+@Entity(tableName = "takas", indices = [Index(value = ["beamId"]), Index(value = ["updateTime"])])
 data class Taka(
     @PrimaryKey val id: String,       // e.g., "B1002-C1" to "B1002-C9"
     val beamId: String,               // Linked Beam ID

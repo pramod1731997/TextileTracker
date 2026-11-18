@@ -21,7 +21,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         BeamMovement::class,
         TakaAudit::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -100,6 +100,20 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Additive indexes for production-day queries, TAKA numbering and factory lists.
+         * SQLite leaves all existing beam/TAKA records untouched.
+         */
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_powerlooms_unitId ON powerlooms (unitId)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_beams_status ON beams (status)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_beams_createdTime ON beams (createdTime)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_takas_beamId ON takas (beamId)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_takas_updateTime ON takas (updateTime)")
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -108,7 +122,7 @@ abstract class AppDatabase : RoomDatabase() {
                     "textile_tracker_database"
                 )
                 .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
-                .addMigrations(MIGRATION_6_7, MIGRATION_7_8)
+                .addMigrations(MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                 // No destructive fallback: older schemas must migrate explicitly.
                 // 'fallbackToDestructiveMigration(false)' still deletes managed tables!
                 .build()
