@@ -54,20 +54,6 @@ import androidx.compose.ui.res.painterResource
 @Composable
 fun SettingsScreen(viewModel: TextileViewModel) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val coroutineScope = rememberCoroutineScope()
-    val autoSyncEnabled by viewModel.autoSyncEnabled.collectAsStateWithLifecycle()
-    val isSupabaseSyncing by viewModel.isSupabaseSyncing.collectAsStateWithLifecycle()
-    val supabaseSyncProgress by viewModel.supabaseSyncProgress.collectAsStateWithLifecycle()
-
-    var supabaseUrl by remember { mutableStateOf(viewModel.supabaseSyncManager.getUrl()) }
-    var supabaseAnonKey by remember { mutableStateOf(viewModel.supabaseSyncManager.getAnonKey()) }
-    var showDdlSchemaDialog by remember { mutableStateOf(false) }
-    var connectionTestStatus by remember { mutableStateOf<String?>(null) }
-    var isTestingConnection by remember { mutableStateOf(false) }
-    var isConnectionOk by remember { mutableStateOf<Boolean?>(null) }
-    var showSupabasePullConfirm by remember { mutableStateOf(false) }
-    var isPasswordVisible by remember { mutableStateOf(false) }
-
     var restoreJsonInput by remember { mutableStateOf("") }
     var showRestoreConfirm by remember { mutableStateOf(false) }
 
@@ -187,7 +173,7 @@ fun SettingsScreen(viewModel: TextileViewModel) {
                     "LOOMS" to Pair("Powerloom Units", Icons.Default.PrecisionManufacturing),
                     "BEAM_TYPES" to Pair("Beam Types", Icons.Default.Layers),
                     "HAMAL_RATES" to Pair("Hamal & Gala Rates", Icons.Default.LocalShipping),
-                    "BACKUP" to Pair("Backup/Restore", Icons.Default.Backup),
+                    "BACKUP" to Pair("Local Backup", Icons.Default.Backup),
                     "BULK_IMPORT" to Pair("Bulk Data Entry", Icons.Default.CloudUpload),
                     "TUTORIAL" to Pair("User Guide", Icons.AutoMirrored.Filled.Help)
                 ).forEach { (key, pair) ->
@@ -1652,115 +1638,12 @@ fun SettingsScreen(viewModel: TextileViewModel) {
                     }
                 }
             } else if (activeTabSetting == "BACKUP") {
-                // Supabase SQL DDL Schema Dialog
-                if (showDdlSchemaDialog) {
-                    AlertDialog(
-                        onDismissRequest = { showDdlSchemaDialog = false },
-                        title = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Code, contentDescription = null, tint = LoomFlowTheme.colors.primary)
-                                Spacer(Modifier.width(8.dp))
-                                Text("Supabase SQL Schema DDL")
-                            }
-                        },
-                        text = {
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                Text(
-                                    "Paste this SQL snippet in your Supabase SQL Editor. It creates or updates all 9 required tables and configures Row Level Security policies.",
-                                    fontSize = 13.sp,
-                                    lineHeight = 18.sp,
-                                    color = LoomFlowTheme.colors.onSurfaceVariant
-                                )
-                                Spacer(modifier = Modifier.height(10.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(240.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(Color(0xFF1E1E1E))
-                                        .padding(12.dp)
-                                        .horizontalScroll(rememberScrollState())
-                                        .verticalScroll(rememberScrollState())
-                                ) {
-                                    Text(
-                                        text = com.example.data.SupabaseSyncManager.SQL_SCHEMA_DDL,
-                                        color = Color(0xFFE0E0E0),
-                                        fontFamily = MonoFontFamily,
-                                        fontSize = 12.sp,
-                                        lineHeight = 17.sp
-                                    )
-                                }
-                            }
-                        },
-                        confirmButton = {
-                            Button(
-                                onClick = {
-                                    try {
-                                        val clipboardManager = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                                        val clipData = android.content.ClipData.newPlainText("Supabase Schema DDL", com.example.data.SupabaseSyncManager.SQL_SCHEMA_DDL)
-                                        clipboardManager.setPrimaryClip(clipData)
-                                        android.widget.Toast.makeText(context, "SQL code copied to clipboard!", android.widget.Toast.LENGTH_SHORT).show()
-                                    } catch (e: Exception) {
-                                        android.widget.Toast.makeText(context, "Failed to copy: ${e.localizedMessage}", android.widget.Toast.LENGTH_LONG).show()
-                                    }
-                                }
-                            ) {
-                                Icon(Icons.Default.ContentCopy, contentDescription = null)
-                                Spacer(Modifier.width(6.dp))
-                                Text("Copy Code")
-                            }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showDdlSchemaDialog = false }) {
-                                Text("Close")
-                            }
-                        }
-                    )
-                }
-
-                // Supabase Pull Confirmation Dialog
-                if (showSupabasePullConfirm) {
-                    AlertDialog(
-                        onDismissRequest = { showSupabasePullConfirm = false },
-                        title = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Warning, contentDescription = null, tint = LoomFlowTheme.colors.error)
-                                Spacer(Modifier.width(8.dp))
-                                Text("Confirm Remote Pull")
-                            }
-                        },
-                        text = {
-                            Text("Warning: Downloading and restoring from Supabase will COMPLETELY wipe and overwrite your local app database. Any unsynced local logs will be lost permanently. Proceed?")
-                        },
-                        confirmButton = {
-                            Button(
-                                onClick = {
-                                    showSupabasePullConfirm = false
-                                    viewModel.pullFromSupabase { success, msg ->
-                                        android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_LONG).show()
-                                    }
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = LoomFlowTheme.colors.error)
-                            ) {
-                                Text("Yes, Overwrite Local")
-                            }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showSupabasePullConfirm = false }) {
-                                Text("Cancel")
-                            }
-                        }
-                    )
-                }
-
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize().testTag("sync_status_hub_settings"),
+                    modifier = Modifier.fillMaxSize().testTag("local_backup_settings"),
                     contentPadding = PaddingValues(bottom = LocalBottomBarClearance.current),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // 1. Supabase Cloud Sync Hub Status
                     item {
-                        val isConfigured = viewModel.supabaseSyncManager.isConfigured()
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(22.dp),
@@ -1771,57 +1654,25 @@ fun SettingsScreen(viewModel: TextileViewModel) {
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                         ) {
                             Column(modifier = Modifier.padding(20.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(10.dp)
-                                                .clip(CircleShape)
-                                                .background(
-                                                    if (!isConfigured) LoomFlowTheme.colors.error 
-                                                    else if (autoSyncEnabled) LoomFlowTheme.colors.success
-                                                    else LoomFlowTheme.colors.primary 
-                                                )
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(
-                                            text = if (!isConfigured) "SUPABASE NOT CONFIGURED" else if (autoSyncEnabled) "REALTIME AUTO-SYNC: ACTIVE" else "SUPABASE: CONNECTED",
-                                            fontFamily = MonoFontFamily,
-                                            fontSize = 11.5.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            letterSpacing = 0.8.sp,
-                                            color = if (!isConfigured) LoomFlowTheme.colors.error else LoomFlowTheme.colors.primary
-                                        )
-                                    }
-
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text("AutoSync", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = LoomFlowTheme.colors.onSurfaceVariant)
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Switch(
-                                            checked = autoSyncEnabled,
-                                            enabled = isConfigured,
-                                            onCheckedChange = {
-                                                viewModel.setAutoSyncEnabled(it)
-                                                if (it) {
-                                                    viewModel.triggerAutoSync()
-                                                    android.widget.Toast.makeText(context, "Real-time auto-sync activated! Changes will upload automatically.", android.widget.Toast.LENGTH_SHORT).show()
-                                                }
-                                            }
-                                        )
-                                    }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Default.Storage,
+                                        contentDescription = null,
+                                        tint = LoomFlowTheme.colors.primary
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Text(
+                                        "Local Room Database",
+                                        fontFamily = DisplayFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 17.sp
+                                    )
                                 }
-
                                 Spacer(modifier = Modifier.height(10.dp))
                                 Text(
-                                    text = if (!isConfigured) {
-                                        "LoomFlow can sync your local production database directly to Supabase! Fill in your project URL and public key below to connect."
-                                    } else {
-                                        "Connected to server: ${viewModel.supabaseSyncManager.getUrl()}"
-                                    },
+                                    "Your factory records are stored on this device in the local Room database. " +
+                                        "No server connection or app-level cloud sync is active. " +
+                                        "Export JSON backups regularly, especially before reinstalling the app or changing devices.",
                                     fontSize = 13.5.sp,
                                     lineHeight = 19.sp,
                                     color = LoomFlowTheme.colors.onSurfaceVariant
@@ -1830,292 +1681,7 @@ fun SettingsScreen(viewModel: TextileViewModel) {
                         }
                     }
 
-                    // 2. Configuration Settings Panel
-                    item {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(22.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = LoomFlowTheme.colors.surface,
-                                contentColor = LoomFlowTheme.colors.onSurface
-                            ),
-                            border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
-                        ) {
-                            Column(modifier = Modifier.padding(20.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(36.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(LoomFlowTheme.colors.primary.copy(alpha = 0.12f)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(Icons.Default.CloudSync, contentDescription = null, tint = LoomFlowTheme.colors.primary, modifier = Modifier.size(20.dp))
-                                    }
-                                    Spacer(Modifier.width(10.dp))
-                                    Text(
-                                        "Supabase Account Credentials",
-                                        fontFamily = DisplayFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 17.sp
-                                    )
-                                }
-                                Spacer(Modifier.height(14.dp))
-
-                                OutlinedTextField(
-                                    value = supabaseUrl,
-                                    onValueChange = { supabaseUrl = it },
-                                    label = { Text("Supabase URL (with https://)") },
-                                    placeholder = { Text("https://your-project.supabase.co") },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    singleLine = true
-                                )
-                                Spacer(Modifier.height(10.dp))
-
-                                OutlinedTextField(
-                                    value = supabaseAnonKey,
-                                    onValueChange = { supabaseAnonKey = it },
-                                    label = { Text("Supabase Public Anon/Service Key") },
-                                    placeholder = { Text("eyJhbGciOi...") },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    singleLine = true,
-                                    visualTransformation = if (isPasswordVisible) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                                    trailingIcon = {
-                                        IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
-                                            Icon(
-                                                imageVector = if (isPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                                contentDescription = "Toggle Key Visibility"
-                                            )
-                                        }
-                                    }
-                                )
-
-                                if (connectionTestStatus != null) {
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    Card(
-                                        shape = RoundedCornerShape(14.dp),
-                                        colors = CardDefaults.cardColors(
-                                            containerColor = if (isConnectionOk == true) LoomFlowTheme.colors.primaryContainer else LoomFlowTheme.colors.errorContainer,
-                                            contentColor = if (isConnectionOk == true) LoomFlowTheme.colors.onPrimaryContainer else LoomFlowTheme.colors.onErrorContainer
-                                        ),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(12.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Icon(
-                                                imageVector = if (isConnectionOk == true) Icons.Default.CheckCircle else Icons.Default.Error,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                            Spacer(Modifier.width(8.dp))
-                                            Text(connectionTestStatus ?: "", fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
-                                        }
-                                    }
-                                }
-
-                                Spacer(Modifier.height(16.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    Button(
-                                        onClick = {
-                                            if (supabaseUrl.isBlank() || supabaseAnonKey.isBlank()) {
-                                                connectionTestStatus = "URL and Anon Key cannot be empty."
-                                                isConnectionOk = false
-                                                return@Button
-                                            }
-                                            coroutineScope.launch {
-                                                isTestingConnection = true
-                                                connectionTestStatus = "Testing connection to Supabase REST API..."
-                                                val res = viewModel.supabaseSyncManager.testConnection(supabaseUrl, supabaseAnonKey)
-                                                isTestingConnection = false
-                                                isConnectionOk = res.first
-                                                connectionTestStatus = res.second
-                                            }
-                                        },
-                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = LoomFlowTheme.colors.secondaryContainer, contentColor = LoomFlowTheme.colors.onSecondaryContainer),
-                                        enabled = !isTestingConnection
-                                    ) {
-                                        if (isTestingConnection) {
-                                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                                        } else {
-                                            Icon(Icons.Default.CloudSync, contentDescription = null, modifier = Modifier.size(16.dp))
-                                            Spacer(Modifier.width(6.dp))
-                                            Text("Test Connection", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                        }
-                                    }
-
-                                    Button(
-                                        onClick = {
-                                            viewModel.supabaseSyncManager.saveConfig(supabaseUrl, supabaseAnonKey)
-                                            android.widget.Toast.makeText(context, "Credentials saved successfully!", android.widget.Toast.LENGTH_SHORT).show()
-                                        },
-                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                                    ) {
-                                        Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                        Text("Save Settings", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // 3. Database Schema setup assistant
-                    item {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(22.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = LoomFlowTheme.colors.surface,
-                                contentColor = LoomFlowTheme.colors.onSurface
-                            ),
-                            border = BorderStroke(1.dp, LoomFlowTheme.colors.secondary.copy(alpha = 0.28f))
-                        ) {
-                            Column(modifier = Modifier.padding(20.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(36.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(LoomFlowTheme.colors.secondary.copy(alpha = 0.12f)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(Icons.Default.Code, contentDescription = null, tint = LoomFlowTheme.colors.secondary, modifier = Modifier.size(20.dp))
-                                    }
-                                    Spacer(Modifier.width(10.dp))
-                                    Text(
-                                        "Database Schema Setup",
-                                        fontFamily = DisplayFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 17.sp
-                                    )
-                                }
-                                Spacer(Modifier.height(10.dp))
-                                Text(
-                                    "To allow synchronization, you must execute our SQL setup script in your Supabase project dashboard to create the proper backend schema tables and configure security roles.",
-                                    fontSize = 13.5.sp,
-                                    lineHeight = 19.sp,
-                                    color = LoomFlowTheme.colors.onSurfaceVariant
-                                )
-                                Spacer(Modifier.height(14.dp))
-                                Button(
-                                    onClick = { showDdlSchemaDialog = true },
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = LoomFlowTheme.colors.secondary)
-                                ) {
-                                    Icon(Icons.Default.Code, contentDescription = null)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("View & Copy SQL Setup Script", fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-                    }
-
-                    // 4. Live Operations Sync Panel (Visible only when configured)
-                    if (viewModel.supabaseSyncManager.isConfigured()) {
-                        item {
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(22.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = LoomFlowTheme.colors.surface,
-                                    contentColor = LoomFlowTheme.colors.onSurface
-                                ),
-                                border = BorderStroke(1.dp, LoomFlowTheme.colors.primary.copy(alpha = 0.30f))
-                            ) {
-                                Column(modifier = Modifier.padding(20.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(36.dp)
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .background(LoomFlowTheme.colors.primary.copy(alpha = 0.12f)),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(Icons.Default.CloudSync, contentDescription = null, tint = LoomFlowTheme.colors.primary, modifier = Modifier.size(20.dp))
-                                        }
-                                        Spacer(Modifier.width(10.dp))
-                                        Text(
-                                            "Manual Database Replication",
-                                            fontFamily = DisplayFontFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 17.sp
-                                        )
-                                    }
-                                    Spacer(Modifier.height(10.dp))
-                                    Text(
-                                        "Manually push local logs to the Supabase server, or pull data from Supabase to restore your device database state.",
-                                        fontSize = 13.5.sp,
-                                        lineHeight = 19.sp,
-                                        color = LoomFlowTheme.colors.onSurfaceVariant
-                                    )
-
-                                    if (isSupabaseSyncing) {
-                                        Spacer(modifier = Modifier.height(14.dp))
-                                        Card(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            shape = RoundedCornerShape(14.dp),
-                                            colors = CardDefaults.cardColors(containerColor = LoomFlowTheme.colors.primary.copy(alpha = 0.1f))
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(14.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.5.dp)
-                                                Spacer(Modifier.width(12.dp))
-                                                Text(
-                                                    text = supabaseSyncProgress ?: "Transferring database records...",
-                                                    fontSize = 13.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = LoomFlowTheme.colors.primary
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        Button(
-                                            onClick = {
-                                                viewModel.pushToSupabase { success, msg ->
-                                                    android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_LONG).show()
-                                                }
-                                            },
-                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                                            enabled = !isSupabaseSyncing
-                                        ) {
-                                            Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(16.dp))
-                                            Spacer(Modifier.width(6.dp))
-                                            Text("Upload Data", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                        }
-
-                                        Button(
-                                            onClick = {
-                                                showSupabasePullConfirm = true
-                                            },
-                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                                            colors = ButtonDefaults.buttonColors(containerColor = LoomFlowTheme.colors.error),
-                                            enabled = !isSupabaseSyncing
-                                        ) {
-                                            Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp))
-                                            Spacer(Modifier.width(6.dp))
-                                            Text("Download Data", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // 5. Raw File JSON Backup Hub (Local File Export / Import)
+                    // Offline JSON backup and restore
                     item {
                         Card(
                             colors = CardDefaults.cardColors(
