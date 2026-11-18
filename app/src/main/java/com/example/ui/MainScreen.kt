@@ -94,6 +94,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.flow.collect
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -124,6 +125,12 @@ sealed class Screen(
 
 @Composable
 fun MainScreen(viewModel: TextileViewModel = viewModel()) {
+    val context = LocalContext.current
+    LaunchedEffect(viewModel, context) {
+        viewModel.operationErrors.collect { message ->
+            android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
     val navController = rememberNavController()
     val isFirstTime by viewModel.isFirstTimeUser.collectAsStateWithLifecycle()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
