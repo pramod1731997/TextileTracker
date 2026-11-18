@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -94,11 +96,21 @@ fun BusinessQuickEntryPage(
             }
             item(key="loom-heading"){BusinessSection("2. Choose loom")}
             item(key="loom-options"){
-                BusinessFilters(
-                    mounted.filter{it.unitId==unit}.map{it.id},
-                    loomId
-                ){nextId->
-                    if(!saving){loomId=nextId;meters="";weight="";saveError="";success=""}
+                LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    items(mounted.filter{it.unitId==unit},key={it.id}){loom->
+                        FilterChip(
+                            selected=loom.id==loomId,
+                            enabled=!saving,
+                            onClick={
+                                loomId=loom.id
+                                meters=""
+                                weight=""
+                                saveError=""
+                                success=""
+                            },
+                            label={Text("Loom "+loom.loomNumber)}
+                        )
+                    }
                 }
                 Text(
                     "Selected: " + (chosen?.let{ "Loom " + it.loomNumber } ?: "Choose a loom"),
