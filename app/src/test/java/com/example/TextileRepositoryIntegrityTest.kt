@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
  * Uses the real Room DAOs and a disposable, in-memory database.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [35])
 class TextileRepositoryIntegrityTest {
     private lateinit var database: AppDatabase
     private lateinit var repository: TextileRepository
