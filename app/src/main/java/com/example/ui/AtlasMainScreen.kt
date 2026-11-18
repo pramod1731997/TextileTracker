@@ -157,7 +157,6 @@ fun AtlasMainScreen(viewModel: TextileViewModel = viewModel()) {
                             )
                         }
                     }
-                    HorizontalDivider()
                 }
                 NavHost(
                     navController=controller,
