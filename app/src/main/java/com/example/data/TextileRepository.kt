@@ -146,6 +146,21 @@ class TextileRepository(private val database: AppDatabase) {
     val allMovements: Flow<List<BeamMovement>> = movementDao.observeMovements()
     val allAudits: Flow<List<TakaAudit>> = auditDao.observeAudit()
 
+    // Direct SQL filtering avoids loading years of production history into the Trace UI.
+    fun observeProducedOnDay(start: Long, end: Long, needle: String): Flow<List<Taka>> =
+        takaDao.observeProducedOnDay(start, end, needle)
+
+    fun searchRecentMovements(needle: String): Flow<List<BeamMovement>> =
+        movementDao.searchRecentMovements(needle)
+
+    fun searchRecentAudits(needle: String): Flow<List<TakaAudit>> =
+        auditDao.searchRecentAudits(needle)
+
+    fun searchBeams(needle: String): Flow<List<Beam>> = beamDao.searchBeams(needle)
+    fun searchTakas(needle: String): Flow<List<Taka>> = takaDao.searchTakas(needle)
+    fun searchLooms(needle: String): Flow<List<Powerloom>> = loomDao.searchLooms(needle)
+    fun searchMachines(needle: String): Flow<List<WarpingMachine>> = machineDao.searchMachines(needle)
+
     suspend fun getBeamMovementHistory(beamId: String): List<BeamMovement> =
         movementDao.forBeam(beamId)
 
@@ -585,10 +600,23 @@ class TextileRepository(private val database: AppDatabase) {
             ?: throw IllegalArgumentException("Taka not found.")
         val beam = beamDao.getBeamById(taka.beamId)
             ?: throw IllegalStateException("The beam for this taka no longer exists.")
-        val allTakas = takaDao.getAllTakasList()
         val newNumber = if (status == "REMAINING") {
             null
         } else {
+            // Only compare numbers from the selected local production month.
+            // Reading every historical TAKA here was O(factory lifetime) per entry.
+            val month = java.util.Calendar.getInstance().apply {
+                timeInMillis = updateTime
+                set(java.util.Calendar.DAY_OF_MONTH, 1)
+                set(java.util.Calendar.HOUR_OF_DAY, 0)
+                set(java.util.Calendar.MINUTE, 0)
+                set(java.util.Calendar.SECOND, 0)
+                set(java.util.Calendar.MILLISECOND, 0)
+            }
+            val start = month.timeInMillis
+            month.add(java.util.Calendar.MONTH, 1)
+            val end = month.timeInMillis
+            val monthNumbers = takaDao.getNumbersForMonth(start, end)
             var number = customTakaNumber?.trim()?.takeIf { it.isNotEmpty() }
                 ?: taka.takaNumber?.trim()?.takeIf { it.isNotEmpty() }
 
@@ -600,18 +628,17 @@ class TextileRepository(private val database: AppDatabase) {
                 }?.prefix?.trim()?.takeIf { it.isNotEmpty() }
                     ?: (unitId.replace(" ", "") + "-" + beam.beamType.take(4).uppercase())
 
-                val highestSeq = allTakas.asSequence()
-                    .filter { it.takaNumber?.startsWith(prefix + "-", ignoreCase = true) == true &&
-                        sameProductionMonth(it.updateTime, updateTime) }
+                val highestSeq = monthNumbers.asSequence()
+                    .filter { it.takaNumber?.startsWith(prefix + "-", ignoreCase = true) == true }
                     .mapNotNull { it.takaNumber?.substringAfterLast("-")?.toIntOrNull() }
                     .maxOrNull() ?: 0
+                check(highestSeq < Int.MAX_VALUE) { "TAKA numbering sequence is full." }
                 number = prefix + "-" + (highestSeq + 1).toString().padStart(4, '0')
             }
             require(number.length <= 100) { "Taka number is too long." }
-            check(allTakas.none {
+            check(monthNumbers.none {
                 it.id != takaId &&
-                    it.takaNumber?.trim()?.equals(number, ignoreCase = true) == true &&
-                    sameProductionMonth(it.updateTime, updateTime)
+                    it.takaNumber?.trim()?.equals(number, ignoreCase = true) == true
             }) { "Taka number " + number + " already exists for this month." }
             number
         }
@@ -654,14 +681,6 @@ class TextileRepository(private val database: AppDatabase) {
             beamDao.updateBeam(reopened)
             recordMovement(beam, "REOPENED", "Completed", beamLocation(reopened))
         }
-    }
-
-    private fun sameProductionMonth(a: Long?, b: Long): Boolean {
-        if (a == null) return false
-        val first = java.util.Calendar.getInstance().apply { timeInMillis = a }
-        val second = java.util.Calendar.getInstance().apply { timeInMillis = b }
-        return first.get(java.util.Calendar.YEAR) == second.get(java.util.Calendar.YEAR) &&
-            first.get(java.util.Calendar.MONTH) == second.get(java.util.Calendar.MONTH)
     }
 
     // Overwrite database tables completely using newly provided backup lists in a safe atomic transaction
