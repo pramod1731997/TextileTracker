@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
@@ -29,18 +30,19 @@ class BusinessEditionUiTest {
 
     @Test
     fun businessEntryHasReadableLabelAndAcceptsDecimals() {
+        var captured = ""
         composeRule.setContent {
             var meters by remember { mutableStateOf("") }
             LoomFlowTheme {
                 BusinessCard {
                     BusinessInput("Fabric length (meters)", meters,
-                        onChange = { meters = it }, decimal = true)
+                        onChange = { meters = it; captured = it }, decimal = true)
                 }
             }
         }
         composeRule.onNodeWithText("Fabric length (meters)").assertExists()
-        composeRule.onNodeWithText("Fabric length (meters)").performTextInput("195.50")
-        composeRule.onNodeWithText("195.50").assertExists()
+        composeRule.onNode(hasSetTextAction()).performTextInput("195.50")
+        composeRule.runOnIdle { assertEquals("195.50", captured) }
     }
 
     @Test
