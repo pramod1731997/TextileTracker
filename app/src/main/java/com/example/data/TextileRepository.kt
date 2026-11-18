@@ -89,12 +89,20 @@ class TextileRepository(private val database: AppDatabase) {
         }
     }
 
-    suspend fun deletePowerloomsByUnit(unitId: String) {
+    suspend fun deletePowerloomsByUnit(unitId: String) = database.withTransaction {
+        val looms = loomDao.getPowerloomsByUnit(unitId)
+        check(looms.none { it.activeBeamId != null }) {
+            "Cannot delete this unit while a loom has an active beam. Unmount its beam first."
+        }
         loomDao.deletePowerloomsByUnit(unitId)
     }
 
-    suspend fun deletePowerloom(loom: Powerloom) {
-        loomDao.deletePowerloom(loom)
+    suspend fun deletePowerloom(loom: Powerloom) = database.withTransaction {
+        val current = loomDao.getPowerloomById(loom.id) ?: return@withTransaction
+        check(current.activeBeamId == null) {
+            "Cannot delete an occupied loom. Unmount the beam first."
+        }
+        loomDao.deletePowerloom(current)
     }
 
     // --- Beams ---
@@ -104,30 +112,37 @@ class TextileRepository(private val database: AppDatabase) {
         return beamDao.getBeamById(beamId)
     }
 
-    // Creating a beam automatically creates its cuts (TAKAs)
-    suspend fun createBeam(beam: Beam) = database.withTransaction {
-        beamDao.insertBeam(beam)
-        
-        // Find last taka generated
-        val lastTaka = takaDao.getLastTakaGenerated()
-        var lastIdNum = 0
-        if (lastTaka != null && lastTaka.id.startsWith("TK-")) {
-            lastIdNum = lastTaka.id.substring(3).toIntOrNull() ?: 0
+    // Create the complete batch atomically: duplicate beam IDs or taka IDs roll back all inserts.
+    suspend fun createBeam(beam: Beam) = createBeams(listOf(beam))
+
+    suspend fun createBeams(beams: List<Beam>) = database.withTransaction {
+        require(beams.isNotEmpty()) { "Select at least one beam." }
+        require(beams.map { it.id }.distinct().size == beams.size) {
+            "The batch contains duplicate beam IDs."
         }
-        
-        val cutsToGenerate = beam.totalCuts
-        
-        // Pre-create cuts (TAKAs) for this beam
-        val takas = (1..cutsToGenerate).map { index ->
-            lastIdNum++
-            Taka(
-                id = "TK-${lastIdNum.toString().padStart(5, '0')}",
-                beamId = beam.id,
-                cutNumber = index,
-                status = "REMAINING"
-            )
+
+        var nextTakaId = takaDao.getMaxNumericTakaId()
+        for (beam in beams) {
+            require(beam.id.isNotBlank() && beam.beamNumber.isNotBlank()) {
+                "Beam number cannot be empty."
+            }
+            require(beam.totalCuts in 1..1000) { "Cuts per beam must be between 1 and 1000." }
+            require(beam.ends >= 0) { "Ends cannot be negative." }
+            require(beam.operatorRate.isFinite() && beam.operatorRate >= 0.0) {
+                "Operator rate must be a finite non-negative amount."
+            }
+            beamDao.insertNewBeam(beam)
+            val takas = (1..beam.totalCuts).map { index ->
+                nextTakaId++
+                Taka(
+                    id = "TK-" + nextTakaId.toString().padStart(5, '0'),
+                    beamId = beam.id,
+                    cutNumber = index,
+                    status = "REMAINING"
+                )
+            }
+            takaDao.insertTakas(takas)
         }
-        takaDao.insertTakas(takas)
     }
 
     suspend fun updateBeam(beam: Beam) {
@@ -164,35 +179,43 @@ class TextileRepository(private val database: AppDatabase) {
         return rates.find { it.galaName.trim().equals(galaName.trim(), ignoreCase = true) }?.hamalRate ?: 0.0
     }
 
-    // Move beam to warehouse / unit storage
+    // Moving an installed beam must also vacate its loom inside the same transaction.
     suspend fun moveBeamToWarehouse(
         beamId: String,
         location: String,
         transportedBy: String?,
         hamalRate: Double? = null
-    ) {
+    ) = database.withTransaction {
+        val destination = location.trim()
+        require(destination.isNotEmpty()) { "Choose a warehouse or gala before moving the beam." }
+        require(hamalRate == null || (hamalRate.isFinite() && hamalRate >= 0.0)) {
+            "Hamal rate must be a finite non-negative amount."
+        }
+
         val beam = beamDao.getBeamById(beamId)
-        if (beam != null) {
-            val cleanHamal = transportedBy?.trim()?.takeIf { it.isNotEmpty() }
-            if (cleanHamal != null) {
-                insertHamalWorker(HamalWorker(cleanHamal))
-            }
-            val resolvedRate = when {
-                cleanHamal == null -> 0.0
-                hamalRate != null -> hamalRate
-                else -> resolveGalaRate(location)
-            }
-            val updatedBeam = beam.copy(
+            ?: throw IllegalArgumentException("Beam not found.")
+        check(beam.status != "COMPLETED") { "Completed beams cannot be moved back to a warehouse." }
+
+        val cleanHamal = transportedBy?.trim()?.takeIf { it.isNotEmpty() }
+        if (cleanHamal != null) insertHamalWorker(HamalWorker(cleanHamal))
+        val resolvedRate = when {
+            cleanHamal == null -> 0.0
+            hamalRate != null -> hamalRate
+            else -> resolveGalaRate(destination)
+        }
+
+        loomDao.clearBeamAssignments(beamId)
+        beamDao.updateBeam(
+            beam.copy(
                 status = "WAREHOUSE",
-                warehouseLocation = location,
-                unitId = location, // Location is actually the selected UnitID/Gala!
+                warehouseLocation = destination,
+                unitId = destination,
                 loomNumber = null,
                 transportedBy = cleanHamal,
                 hamalRate = resolvedRate,
                 transportTime = if (cleanHamal != null) System.currentTimeMillis() else null
             )
-            beamDao.insertBeam(updatedBeam)
-        }
+        )
     }
 
     suspend fun swapCutDetails(beamId: String, cutA: Int, cutB: Int) = database.withTransaction {
@@ -221,7 +244,7 @@ class TextileRepository(private val database: AppDatabase) {
         }
     }
 
-    // Assign beam to powerloom (placement)
+    // Placement, removal and deletion must keep loom + beam records consistent.
     suspend fun placeBeamOnLoom(
         beamId: String,
         unitId: String,
@@ -229,58 +252,82 @@ class TextileRepository(private val database: AppDatabase) {
         transportedBy: String?,
         hamalRate: Double? = null
     ) = database.withTransaction {
+        require(unitId.isNotBlank() && loomNumber.isNotBlank()) { "Select a valid unit and loom." }
+        require(hamalRate == null || (hamalRate.isFinite() && hamalRate >= 0.0)) {
+            "Hamal rate must be a finite non-negative amount."
+        }
         val beam = beamDao.getBeamById(beamId)
-        if (beam != null) {
-            // First, if there was another loom holding this beam, clear it
-            if (beam.unitId != null && beam.loomNumber != null) {
-                val oldLoomId = "${beam.unitId}-${beam.loomNumber}"
-                loomDao.updateActiveBeam(oldLoomId, null)
-            }
+            ?: throw IllegalArgumentException("Beam not found.")
+        check(beam.status != "COMPLETED") { "A completed beam cannot be installed on a loom." }
 
-            val cleanHamal = transportedBy?.trim()?.takeIf { it.isNotEmpty() }
-            if (cleanHamal != null) {
-                insertHamalWorker(HamalWorker(cleanHamal))
-            }
-            val now = System.currentTimeMillis()
-            val resolvedRate = when {
-                cleanHamal == null -> 0.0
-                hamalRate != null -> hamalRate
-                beam.hamalRate > 0.0 && beam.unitId.equals(unitId, ignoreCase = true) -> beam.hamalRate
-                else -> resolveGalaRate(unitId)
-            }
+        val loomId = unitId + "-" + loomNumber
+        val destination = loomDao.getPowerloomById(loomId)
+            ?: throw IllegalArgumentException("The selected loom does not exist.")
+        check(destination.unitId == unitId && destination.loomNumber == loomNumber) {
+            "Loom details are inconsistent. Please check the selected unit."
+        }
+        check(destination.activeBeamId == null || destination.activeBeamId == beamId) {
+            "Loom " + loomId + " is already occupied by another beam."
+        }
+        if (beam.status == "ON_LOOM" &&
+            beam.unitId == unitId && beam.loomNumber == loomNumber &&
+            destination.activeBeamId == beamId
+        ) return@withTransaction
 
-            // Assign to new loom
-            val loomId = "$unitId-$loomNumber"
-            val updatedBeam = beam.copy(
+        val cleanHamal = transportedBy?.trim()?.takeIf { it.isNotEmpty() }
+        if (cleanHamal != null) insertHamalWorker(HamalWorker(cleanHamal))
+        val now = System.currentTimeMillis()
+        val rate = when {
+            cleanHamal == null -> 0.0
+            hamalRate != null -> hamalRate
+            beam.hamalRate > 0.0 && beam.unitId.equals(unitId, ignoreCase = true) -> beam.hamalRate
+            else -> resolveGalaRate(unitId)
+        }
+
+        // Clears *only* references to this beam, never another beam's slot.
+        loomDao.clearBeamAssignments(beamId)
+        check(loomDao.assignBeamIfVacant(loomId, beamId) == 1) {
+            "Could not reserve loom " + loomId + ". It may already be occupied."
+        }
+        beamDao.updateBeam(
+            beam.copy(
                 status = "ON_LOOM",
                 unitId = unitId,
                 loomNumber = loomNumber,
                 transportedBy = cleanHamal,
-                hamalRate = resolvedRate,
+                hamalRate = rate,
                 placementTime = now,
                 transportTime = if (cleanHamal != null) (beam.transportTime ?: now) else null
             )
-            beamDao.insertBeam(updatedBeam)
-            loomDao.updateActiveBeam(loomId, beamId)
-        }
+        )
     }
 
     suspend fun unmountBeam(loomId: String, beamId: String) = database.withTransaction {
-        loomDao.updateActiveBeam(loomId, null)
+        val loom = loomDao.getPowerloomById(loomId)
+            ?: throw IllegalArgumentException("Loom not found.")
+        check(loom.activeBeamId == beamId) {
+            "This loom no longer holds the selected beam. Refresh and try again."
+        }
         val beam = beamDao.getBeamById(beamId)
-        if (beam != null) {
-            val updatedBeam = beam.copy(
+            ?: throw IllegalArgumentException("Beam not found.")
+        check(beam.status == "ON_LOOM" &&
+            beam.unitId + "-" + beam.loomNumber == loomId
+        ) { "Beam and loom assignments do not match." }
+
+        loomDao.clearBeamAssignments(beamId)
+        beamDao.updateBeam(
+            beam.copy(
                 status = "WAREHOUSE",
-                warehouseLocation = beam.unitId, // keep stored in its current unit
+                warehouseLocation = beam.unitId,
                 loomNumber = null
             )
-            beamDao.insertBeam(updatedBeam)
-        }
+        )
     }
 
     suspend fun deleteBeam(beamId: String) = database.withTransaction {
-        beamDao.deleteBeamById(beamId)
+        loomDao.clearBeamAssignments(beamId)
         takaDao.deleteTakasByBeam(beamId)
+        beamDao.deleteBeamById(beamId)
     }
 
     // --- TAKA (Cuts) ---
@@ -290,93 +337,94 @@ class TextileRepository(private val database: AppDatabase) {
         return takaDao.getTakasForBeam(beamId)
     }
 
-    // Record or update daily TAKA output with selected date
-    suspend fun updateTakaOutput(takaId: String, meter: Double, weight: Double, status: String, updateTime: Long, customTakaNumber: String? = null) = database.withTransaction {
-        val taka = takaDao.getTakaById(takaId) ?: return@withTransaction
-        val calculatedAvgWeight = if (meter > 0) weight / meter else 0.0
-        
-        var nextTakaNumber = if (!customTakaNumber.isNullOrEmpty()) customTakaNumber else taka.takaNumber
-        if (status == "PRODUCED" && (nextTakaNumber == null || nextTakaNumber.isEmpty())) {
-            // Find the associated beam to get the unit and fabric type
-            val beam = beamDao.getBeamById(taka.beamId)
-            if (beam != null) {
+    // Input validation and number uniqueness happen inside a single Room transaction.
+    suspend fun updateTakaOutput(
+        takaId: String,
+        meter: Double,
+        weight: Double,
+        status: String,
+        updateTime: Long,
+        customTakaNumber: String? = null
+    ) = database.withTransaction {
+        require(status == "PRODUCED" || status == "REMAINING") { "Invalid taka status." }
+        require(meter.isFinite() && meter >= 0.0) { "Meters must be a non-negative finite number." }
+        require(weight.isFinite() && weight >= 0.0) { "Weight must be a non-negative finite number." }
+        if (status == "PRODUCED") {
+            require(meter > 0.0) { "Enter meters greater than zero for a produced taka." }
+            require(updateTime > 0L) { "Select a valid production date." }
+        }
+
+        val taka = takaDao.getTakaById(takaId)
+            ?: throw IllegalArgumentException("Taka not found.")
+        val beam = beamDao.getBeamById(taka.beamId)
+            ?: throw IllegalStateException("The beam for this taka no longer exists.")
+        val allTakas = takaDao.getAllTakasList()
+        val newNumber = if (status == "REMAINING") {
+            null
+        } else {
+            var number = customTakaNumber?.trim()?.takeIf { it.isNotEmpty() }
+                ?: taka.takaNumber?.trim()?.takeIf { it.isNotEmpty() }
+
+            if (number == null) {
                 val unitId = beam.unitId ?: "Unit 1"
-                val fabricType = beam.beamType
-                
-                // Fetch the configured prefix for this (unitId, fabricType) with robust case-insensitive trimming
-                val allPrefixes = unitFabricPrefixDao.getAllPrefixes()
-                val configuredPrefix = allPrefixes.find {
+                val prefix = unitFabricPrefixDao.getAllPrefixes().find {
                     it.unitId.trim().equals(unitId.trim(), ignoreCase = true) &&
-                    it.fabricType.trim().equals(fabricType.trim(), ignoreCase = true)
+                        it.fabricType.trim().equals(beam.beamType.trim(), ignoreCase = true)
                 }?.prefix?.trim()?.takeIf { it.isNotEmpty() }
-                
-                val prefix = configuredPrefix ?: run {
-                    val uClean = unitId.replace(" ", "")
-                    val fClean = fabricType.take(4).uppercase()
-                    "$uClean-$fClean"
-                }
+                    ?: (unitId.replace(" ", "") + "-" + beam.beamType.take(4).uppercase())
 
-                // Query all existing produced takas to find matching prefix seq within the same calendar month
-                val calTarget = java.util.Calendar.getInstance().apply { timeInMillis = updateTime }
-                val targetYear = calTarget.get(java.util.Calendar.YEAR)
-                val targetMonth = calTarget.get(java.util.Calendar.MONTH)
-
-                val allTakasInDb = takaDao.getAllTakasList()
-                val matchingTakas = allTakasInDb.filter { 
-                    if (it.takaNumber == null || !it.takaNumber.startsWith("$prefix-") || it.updateTime == null) {
-                        false
-                    } else {
-                        val calTaka = java.util.Calendar.getInstance().apply { timeInMillis = it.updateTime }
-                        calTaka.get(java.util.Calendar.YEAR) == targetYear && calTaka.get(java.util.Calendar.MONTH) == targetMonth
-                    }
-                }
-                val highestSeq = matchingTakas.mapNotNull { t ->
-                    t.takaNumber?.substringAfterLast("-")?.toIntOrNull()
-                }.maxOrNull() ?: 0
-                
-                val nextSeq = highestSeq + 1
-                nextTakaNumber = "$prefix-${nextSeq.toString().padStart(4, '0')}"
+                val highestSeq = allTakas.asSequence()
+                    .filter { it.takaNumber?.startsWith(prefix + "-", ignoreCase = true) == true &&
+                        sameProductionMonth(it.updateTime, updateTime) }
+                    .mapNotNull { it.takaNumber?.substringAfterLast("-")?.toIntOrNull() }
+                    .maxOrNull() ?: 0
+                number = prefix + "-" + (highestSeq + 1).toString().padStart(4, '0')
             }
-        } else if (status == "REMAINING") {
-            nextTakaNumber = null
+            require(number.length <= 100) { "Taka number is too long." }
+            check(allTakas.none {
+                it.id != takaId &&
+                    it.takaNumber?.trim()?.equals(number, ignoreCase = true) == true &&
+                    sameProductionMonth(it.updateTime, updateTime)
+            }) { "Taka number " + number + " already exists for this month." }
+            number
         }
-        
-        val updatedTaka = taka.copy(
-            meter = meter,
-            weight = weight,
-            averageWeight = calculatedAvgWeight,
+
+        val updated = taka.copy(
+            meter = if (status == "PRODUCED") meter else 0.0,
+            weight = if (status == "PRODUCED") weight else 0.0,
+            averageWeight = if (status == "PRODUCED") weight / meter else 0.0,
             status = status,
-            updateTime = updateTime,
-            takaNumber = nextTakaNumber
+            updateTime = if (status == "PRODUCED") updateTime else null,
+            takaNumber = newNumber
         )
-        takaDao.updateTaka(updatedTaka)
+        takaDao.updateTaka(updated)
 
-        // Check if all cuts belonging to this beam are finished PRODUCED
-        val beamId = taka.beamId
-        // Fetch all current takas for this beam from database safely
-        val allBeamTakas = takaDao.getTakasListForBeam(beamId)
-        
-        // Look at the status of other takas, considering the updated one
-        val updatedList = allBeamTakas.map { if (it.id == takaId) updatedTaka else it }
-        val allProduced = updatedList.isNotEmpty() && updatedList.all { it.status == "PRODUCED" }
-
+        val cuts = takaDao.getTakasListForBeam(beam.id)
+        val allProduced = cuts.isNotEmpty() && cuts.all { it.status == "PRODUCED" }
         if (allProduced) {
-            val beam = beamDao.getBeamById(beamId)
-            if (beam != null) {
-                // Mark beam as COMPLETED
-                val completedBeam = beam.copy(
-                    status = "COMPLETED",
-                    completionTime = updateTime // Align completion with last added Taka
+            val completedAt = cuts.mapNotNull { it.updateTime }.maxOrNull() ?: updateTime
+            beamDao.updateBeam(beam.copy(status = "COMPLETED", completionTime = completedAt))
+            loomDao.clearBeamAssignments(beam.id)
+        } else if (beam.status == "COMPLETED") {
+            // A completed beam's old loom may now be occupied. Never silently reclaim it.
+            loomDao.clearBeamAssignments(beam.id)
+            beamDao.updateBeam(
+                beam.copy(
+                    status = "WAREHOUSE",
+                    warehouseLocation = beam.warehouseLocation ?: beam.unitId,
+                    loomNumber = null,
+                    completionTime = null
                 )
-                beamDao.insertBeam(completedBeam)
-
-                // Free up the powerloom
-                if (beam.unitId != null && beam.loomNumber != null) {
-                    val loomId = "${beam.unitId}-${beam.loomNumber}"
-                    loomDao.updateActiveBeam(loomId, null)
-                }
-            }
+            )
         }
+    }
+
+    private fun sameProductionMonth(a: Long?, b: Long): Boolean {
+        if (a == null) return false
+        val first = java.util.Calendar.getInstance().apply { timeInMillis = a }
+        val second = java.util.Calendar.getInstance().apply { timeInMillis = b }
+        return first.get(java.util.Calendar.YEAR) == second.get(java.util.Calendar.YEAR) &&
+            first.get(java.util.Calendar.MONTH) == second.get(java.util.Calendar.MONTH)
     }
 
     // Overwrite database tables completely using newly provided backup lists in a safe atomic transaction
