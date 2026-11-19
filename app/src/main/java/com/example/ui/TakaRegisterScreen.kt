@@ -176,7 +176,7 @@ fun TakaRegisterScreen(viewModel: TextileViewModel) {
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 4.dp),
+                         .padding(vertical = 2.dp),
                     shape = RoundedCornerShape(12.dp),
                     color = LoomFlowTheme.colors.surface,
                     border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
@@ -184,7 +184,7 @@ fun TakaRegisterScreen(viewModel: TextileViewModel) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 6.dp),
+                            .padding(horizontal = 12.dp, vertical = 3.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -223,7 +223,7 @@ fun TakaRegisterScreen(viewModel: TextileViewModel) {
                                     newCal.add(Calendar.MONTH, -1)
                                     selectedMonth = newCal
                                 },
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier.size(42.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.ChevronLeft,
@@ -232,21 +232,13 @@ fun TakaRegisterScreen(viewModel: TextileViewModel) {
                                 )
                             }
 
-                            Text(
-                                text = "Switch",
-                                fontFamily = MonoFontFamily,
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = LoomFlowTheme.colors.onSurfaceVariant
-                            )
-
                             IconButton(
                                 onClick = {
                                     val newCal = selectedMonth.clone() as Calendar
                                     newCal.add(Calendar.MONTH, 1)
                                     selectedMonth = newCal
                                 },
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier.size(42.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.ChevronRight,
@@ -262,7 +254,7 @@ fun TakaRegisterScreen(viewModel: TextileViewModel) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 8.dp),
+                        .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -506,13 +498,13 @@ fun TakaRegisterScreen(viewModel: TextileViewModel) {
                     }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(4.dp))
 
                 // Statistic summary CARDS
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 12.dp),
+                        .padding(bottom = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Card(
@@ -525,7 +517,7 @@ fun TakaRegisterScreen(viewModel: TextileViewModel) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 18.dp),
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
@@ -556,7 +548,7 @@ fun TakaRegisterScreen(viewModel: TextileViewModel) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 18.dp),
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
@@ -587,7 +579,7 @@ fun TakaRegisterScreen(viewModel: TextileViewModel) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 18.dp),
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
