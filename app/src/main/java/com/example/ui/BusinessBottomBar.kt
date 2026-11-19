@@ -33,6 +33,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -101,12 +103,12 @@ fun BusinessBottomBar(activeRoot: String, onNavigate: (String) -> Unit) {
                 businessPrimaryTabs.forEach { tab ->
                     val isSelected = activeRoot == tab.route
                     val background by animateColorAsState(
-                        targetValue = if (isSelected) colors.primaryContainer else colors.surface,
+                        targetValue = if (isSelected) colors.primary else colors.surface,
                         animationSpec = tween(durationMillis = if (animationsEnabled) 180 else 0),
                         label = "dock_background_${tab.route}"
                     )
                     val foreground by animateColorAsState(
-                        targetValue = if (isSelected) colors.primary else colors.onSurfaceVariant,
+                        targetValue = if (isSelected) colors.onPrimary else colors.onSurfaceVariant,
                         animationSpec = tween(durationMillis = if (animationsEnabled) 180 else 0),
                         label = "dock_icon_${tab.route}"
                     )
@@ -114,7 +116,11 @@ fun BusinessBottomBar(activeRoot: String, onNavigate: (String) -> Unit) {
                         modifier = Modifier.weight(1f)
                             .heightIn(min = if (fontScale >= 1.3f) 68.dp else 56.dp)
                             .clip(RoundedCornerShape(15.dp))
-                            .background(background)
+                            .background(
+                                if (isSelected) Brush.horizontalGradient(
+                                    listOf(colors.primary, colors.tertiary)
+                                ) else Brush.linearGradient(listOf(background, background))
+                            )
                             .clickable(role = Role.Tab) {
                                 if (!isSelected) {
                                     if (systemHapticsEnabled) {
@@ -135,7 +141,7 @@ fun BusinessBottomBar(activeRoot: String, onNavigate: (String) -> Unit) {
                         Box(
                             modifier = Modifier.height(2.dp).fillMaxWidth(0.38f)
                                 .background(
-                                    if (isSelected) colors.primary else background,
+                                    if (isSelected) colors.heroAccent else Color.Transparent,
                                     RoundedCornerShape(2.dp)
                                 )
                         )
