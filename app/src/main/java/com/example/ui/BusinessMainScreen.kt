@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -65,6 +66,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.ui.theme.LoomFlowTheme
+import com.example.ui.theme.LocalBusinessEditorBack
 
 private data class BusinessDestination(val route: String, val label: String, val icon: ImageVector)
 private val primaryTabs = listOf(
@@ -115,7 +117,7 @@ fun BusinessMainScreen(viewModel: TextileViewModel = viewModel()) {
         else -> route
     }
 
-    CompositionLocalProvider(LocalBottomBarClearance provides 16.dp) {
+    CompositionLocalProvider(LocalBottomBarClearance provides 0.dp) {
         Scaffold(
             containerColor = colors.background,
             bottomBar = {
@@ -150,7 +152,7 @@ fun BusinessMainScreen(viewModel: TextileViewModel = viewModel()) {
                 }
             }
         ) { rootPadding ->
-            Row(modifier=Modifier.fillMaxSize().padding(rootPadding)) {
+            Row(modifier=Modifier.fillMaxSize().padding(rootPadding).consumeWindowInsets(rootPadding)) {
                 if (wide) {
                     NavigationRail(
                         modifier = Modifier.fillMaxHeight()
@@ -299,22 +301,14 @@ private fun BusinessAdvancedEditor(
     onBack: () -> Unit,
     content: @Composable () -> Unit
 ) {
-    Column(modifier=Modifier.fillMaxSize().background(LoomFlowTheme.colors.background)) {
-        Row(modifier=Modifier.fillMaxWidth()
-            .background(LoomFlowTheme.colors.surface)
-            .padding(horizontal=8.dp,vertical=2.dp),
-            verticalAlignment=Alignment.CenterVertically) {
-            TextButton(onClick=onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack,contentDescription=null)
-                Spacer(Modifier.width(4.dp))
-                Text("Back")
-            }
-            Spacer(Modifier.width(6.dp))
-            Text(title,style=MaterialTheme.typography.titleSmall,
-                color=LoomFlowTheme.colors.onSurface,
-                fontWeight=FontWeight.Medium)
+    // Legacy editors already own a real top app bar. Supplying a second
+    // header here produced doubled top spacing on Powerlooms & Cuts,
+    // TAKA Register, reports, trace and configuration.
+    CompositionLocalProvider(LocalBusinessEditorBack provides onBack) {
+        Box(modifier = Modifier.fillMaxSize()
+            .background(LoomFlowTheme.colors.background)
+            .testTag("business_advanced_editor")) {
+            content()
         }
-        HorizontalDivider(color=LoomFlowTheme.colors.outlineVariant)
-        Box(modifier=Modifier.weight(1f)){content()}
     }
 }
