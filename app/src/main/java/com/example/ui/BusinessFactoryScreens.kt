@@ -235,7 +235,14 @@ fun BusinessBeamsPage(
                         "WAREHOUSE"->LoomFlowTheme.colors.warning
                         else->LoomFlowTheme.colors.onSurfaceVariant
                     },
-                    onClick={ selectedBeamId = b.id }
+                    onClick={ selectedBeamId = b.id },
+                    leadingIcon = Icons.Default.Layers,
+                    accent = when (b.status) {
+                        "ON_LOOM" -> LoomFlowTheme.colors.secondary
+                        "WAREHOUSE" -> LoomFlowTheme.colors.tertiary
+                        "COMPLETED" -> LoomFlowTheme.colors.primary
+                        else -> LoomFlowTheme.colors.warning
+                    }
                 )
                 BusinessBeamProgress(cuts[b.id].orEmpty(), b.totalCuts)
             }
@@ -352,7 +359,10 @@ fun BusinessLoomsPage(
                             status=if(beam==null)"Available" else "Mounted",
                             statusColor=if(beam==null)LoomFlowTheme.colors.onSurfaceVariant
                                 else LoomFlowTheme.colors.success,
-                            onClick={selectedLoomId=l.id}
+                            onClick={selectedLoomId=l.id},
+                            leadingIcon = Icons.Default.Factory,
+                            accent = if (beam == null) LoomFlowTheme.colors.primary
+                                else LoomFlowTheme.colors.secondary
                         )
                         if(beam!=null) {
                             BusinessBeamProgress(
