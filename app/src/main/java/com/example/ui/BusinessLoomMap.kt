@@ -317,7 +317,7 @@ private fun BusinessLoomGrid(
                             val beam = loom.activeBeamId?.let { beamsById[it] }
                             val left = beam?.let { remainingCuts[it.id] }
                             val statusColor = when {
-                                beam == null -> colors.surface
+                                loom.activeBeamId == null -> colors.surface
                                 left == 0 -> colors.primaryContainer
                                 else -> colors.secondaryContainer
                             }
@@ -336,7 +336,7 @@ private fun BusinessLoomGrid(
                                     .testTag("loom_map_" + loom.id)
                                     .semantics {
                                         contentDescription = "Loom " + loom.loomNumber +
-                                            if (beam == null) ", available"
+                                            if (loom.activeBeamId == null) ", available"
                                             else ", beam mounted"
                                     }
                                     .padding(vertical = 6.dp, horizontal = 2.dp),
@@ -349,7 +349,7 @@ private fun BusinessLoomGrid(
                                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(
                                     when {
-                                        beam == null -> "Available"
+                                        loom.activeBeamId == null -> "Available"
                                         left == 0 -> "Cuts done"
                                         else -> "Mounted"
                                     },
@@ -410,7 +410,10 @@ private fun BusinessLoomDetails(
             TextButton(onClick = onManage) { Text("Manage") }
         }
         if (beam == null) {
-            Text("No beam assigned", style = MaterialTheme.typography.bodySmall)
+            Text(
+                if (loom.activeBeamId == null) "No beam assigned" else "Mounted beam record unavailable",
+                style = MaterialTheme.typography.bodySmall
+            )
         } else {
             Text("Beam ${beam.beamNumber} · ${beam.beamType}",
                 style = MaterialTheme.typography.bodyMedium,
