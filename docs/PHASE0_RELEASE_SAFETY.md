@@ -2,16 +2,16 @@
 
 This project uses a separate preview application ID: `com.aistudio.textiletracker.txlmbt.businesspreview`. It does **not** share the existing production app's Room database.
 
-## Stable tested baseline
+## CI-verified code baseline
 
-- Branch: `baseline/business-edition-2.1-tested`
+- Branch: `baseline/business-edition-2.1-ci-green`
 - Commit: `e9fb0d9c727f6f3925850e91dfe0a41c0f87e806`
 - Existing UI PR: #8 (`feat/business-edition-complete-ui` → `main`)
 - Phase 0 work happens on its own branch and must not be merged to production without review.
 
 ## One-time setup: persistent preview signing key
 
-The CI workflow originally generated a new key for each run. Android considers APKs signed by different keys to be different upgrade identities even if their package IDs match. Do not distribute those temporary-key APKs as upgrades.
+The version 2.1 code baseline passed CI but still requires on-device acceptance testing. The CI workflow originally generated a new key for each run. Android considers APKs signed by different keys to be different upgrade identities even if their package IDs match. Do not distribute those temporary-key APKs as upgrades.
 
 Generate and preserve a single **preview-only** keystore. A preview key was supplied separately for Phase 0; do not add it to Git, upload it to issues/PRs, or post its Base64 contents in chat.
 
