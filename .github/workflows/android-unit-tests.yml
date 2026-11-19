@@ -2,9 +2,9 @@ name: Android unit tests
 
 on:
   pull_request:
-    branches: [main, feat/business-edition-complete-ui, feat/phase0-release-safety, feat/phase1-business-ui-polish]
+    branches: [main, feat/business-edition-complete-ui, feat/phase0-release-safety, feat/phase1-business-ui-polish, feat/phase2-interactive-floor-map]
   push:
-    branches: [main, feat/business-edition-complete-ui, feat/phase0-release-safety, feat/phase1-business-ui-polish]
+    branches: [main, feat/business-edition-complete-ui, feat/phase0-release-safety, feat/phase1-business-ui-polish, feat/phase2-interactive-floor-map]
 
 concurrency:
   group: business-ui-${{ github.workflow }}-${{ github.ref }}
