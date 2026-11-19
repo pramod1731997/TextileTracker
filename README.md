@@ -31,7 +31,7 @@ The colorful preview supports light/dark appearance, compact navigation and redu
 | Default repository code | [`main`](https://github.com/pramod1731997/TextileTracker/tree/main) | Earlier baseline; does **not** yet contain the complete colorful preview. |
 | Latest preview source | [`feat/vibrant-factory-experience`](https://github.com/pramod1731997/TextileTracker/tree/feat/vibrant-factory-experience) | Builds on the preceding safety, navigation, registers, reporting, polishing and Warping Hall branches. |
 | Review | [PR #17 — Vibrant Factory Experience](https://github.com/pramod1731997/TextileTracker/pull/17) | Draft, not merged. |
-| **Next design step (review)** | [PR #18 — Advanced register polish](https://github.com/pramod1731997/TextileTracker/pull/18) | Responsive TAKA Register and Powerlooms & Cuts editors on a separate branch; **not merged**. |
+| **Next design step (review)** | [PR #18 — Advanced register polish](https://github.com/pramod1731997/TextileTracker/pull/18) | CI verified; stably signed preview **154** available from [run #44541903961](https://github.com/pramod1731997/TextileTracker/actions/runs/44541903961). Not yet device-approved or merged. |
 | Verified CI build | [GitHub Actions run #44536935522](https://github.com/pramod1731997/TextileTracker/actions/runs/44536935522) | Successful trusted-push build; preview `versionCode 146`. |
 
 **APK distribution:** On the verified workflow run, open **Artifacts** and download `TextileTracker-BusinessEdition-StablySigned-APK`. Access requires permission to this private repository. GitHub Actions artifacts are retained for a limited period.
@@ -94,7 +94,7 @@ The next design step is tracked in [draft PR #18](https://github.com/pramod17319
 
 - **Full TAKA Register:** Readable mobile TAKA cards, wide-screen accounting table, slim vibrant totals and compact search-category filters.
 - **Powerlooms & Cuts:** Compact mounted/available statistics, tighter list/grid navigation and broader loom/beam/quality search.
-- **Status:** Source changes are being verified; the default branch still contains the earlier baseline, and the latest verified preview remains the Vibrant Factory Experience until a newer build is confirmed.
+- **Status:** Advanced register source and CI are verified: [trusted build #44541903961](https://github.com/pramod1731997/TextileTracker/actions/runs/44541903961), preview versionCode **154**; the APK is signed with the existing preview certificate and its checksum has been checked. Physical-device testing and merge approval are still pending. The default branch continues to contain the earlier baseline.
 - **Safety:** Room schema, factory records and signing identity remain unchanged in this design step.
 
 Each subsequent implementation step will update the development README and the default-branch project overview. Final device testing and explicit merge approval remain required.
