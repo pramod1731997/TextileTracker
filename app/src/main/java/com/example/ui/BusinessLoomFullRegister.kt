@@ -72,7 +72,9 @@ internal fun BusinessLoomFullRegister(
                     .testTag("loom_full_" + loom.id)
                     .semantics {
                         contentDescription = "Loom " + loom.loomNumber +
-                            if (loom.activeBeamId == null) ", available" else ", beam mounted"
+                            ", " + businessLoomCellLabel(
+                                loom.activeBeamId != null, remaining
+                            )
                     }
                     .padding(horizontal = 2.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
