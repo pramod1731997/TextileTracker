@@ -174,7 +174,12 @@ fun BusinessMainScreen(viewModel: TextileViewModel = viewModel()) {
                         BusinessActivityPage(viewModel,onFullTrace={open("edit_trace")})
                     }
                     composable("reports") {
-                        BusinessReportsPage(viewModel,onFullReports={open("edit_reports")})
+                        BusinessReportsPage(
+                            viewModel,
+                            onFullReports = { open("edit_reports") },
+                            onTakaRegister = { open("edit_register") },
+                            onBackup = { open("settings_editor/BACKUP") }
+                        )
                     }
                     composable("factory_setup") {
                         BusinessFactorySetupPage(viewModel,
