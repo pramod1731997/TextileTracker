@@ -51,6 +51,7 @@ fun BusinessLoomMap(
     val units = remember(looms) { looms.map { it.unitId }.distinct().sorted() }
     var unit by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
     val currentUnit = unit?.takeIf { it in units } ?: units.firstOrNull().orEmpty()
     val displayed = remember(looms, currentUnit) {
         looms.filter { it.unitId == currentUnit }.sortedWith(
@@ -58,12 +59,14 @@ fun BusinessLoomMap(
                 .thenBy { it.loomNumber }
         )
     }
-    val selected = displayed.find { it.id == selectedId }
+    val shown = if (expanded) displayed else displayed.take(25)
+    val selected = shown.find { it.id == selectedId }
     val selectedBeam = selected?.activeBeamId?.let { beamsById[it] }
     val colors = LoomFlowTheme.colors
 
     BusinessCard {
-        BusinessSection("Interactive loom map", currentUnit)
+        BusinessSection("Interactive loom map",
+            if (units.isEmpty()) "No units" else currentUnit + " · " + displayed.size + " looms")
         if (units.isEmpty()) {
             Text("Set up a powerloom unit to see your floor map.",
                 style = MaterialTheme.typography.bodySmall,
@@ -75,7 +78,7 @@ fun BusinessLoomMap(
                 selectedId = null
             }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                displayed.chunked(5).forEach { row ->
+                shown.chunked(5).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.fillMaxWidth()) {
                         row.forEach { loom ->
@@ -123,6 +126,18 @@ fun BusinessLoomMap(
                         }
                         repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
+                }
+            }
+            if (displayed.size > 25) {
+                TextButton(
+                    onClick = {
+                        expanded = !expanded
+                        if (!expanded) selectedId = null
+                    },
+                    modifier = Modifier.testTag("loom_map_expand")
+                ) {
+                    Text(if (expanded) "Show first 25 looms"
+                        else "Show all " + displayed.size + " looms")
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(13.dp)) {
