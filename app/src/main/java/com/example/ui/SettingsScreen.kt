@@ -206,7 +206,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                 },
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(vertical = 10.dp),
+                modifier = Modifier.padding(vertical = 4.dp),
                 color = LoomFlowTheme.colors.onSurface
             )
             if (activeTabSetting == "MACHINES") {
@@ -215,7 +215,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                         .fillMaxSize()
                         .testTag("settings_machines_scroll"),
                     contentPadding = PaddingValues(bottom = LocalBottomBarClearance.current),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     // Entry/Creation Form
                     item {
@@ -227,7 +227,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                             shape = RoundedCornerShape(16.dp),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                         ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
+                            Column(modifier = Modifier.padding(13.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(
                                         modifier = Modifier
@@ -245,7 +245,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                     }
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Text(
-                                        "Configure Warping Machine Range",
+                                        "Warping machine",
                                         fontFamily = DisplayFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 17.sp,
@@ -287,6 +287,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                         machineOperatorInput.isNotBlank()
 
                                 OutlinedTextField(
+                                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                                     value = machineNameInput,
                                     onValueChange = { machineNameInput = it; machineFormError = null },
                                     label = { Text("Machine Name/No (e.g. Machine 4)") },
@@ -303,6 +304,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                 Spacer(modifier = Modifier.height(8.dp))
 
                                 OutlinedTextField(
+                                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                                     value = machineOperatorInput,
                                     onValueChange = { machineOperatorInput = it; machineFormError = null },
                                     label = { Text("Operator Name(s) (comma-separated)") },
@@ -322,6 +324,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     OutlinedTextField(
+                                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                                         value = newOperatorChipInput,
                                         onValueChange = { newOperatorChipInput = it },
                                         label = { Text("Add Co-Operator") },
@@ -387,6 +390,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         OutlinedTextField(
+                                            textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                                             value = machineRangeStartInput,
                                             onValueChange = { machineRangeStartInput = it; machineFormError = null },
                                             label = { Text("Range Start No") },
@@ -404,6 +408,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
 
                                     Column(modifier = Modifier.weight(1f)) {
                                         OutlinedTextField(
+                                            textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                                             value = machineRangeEndInput,
                                             onValueChange = { machineRangeEndInput = it; machineFormError = null },
                                             label = { Text("Range End No") },
@@ -575,7 +580,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                         .fillMaxSize()
                         .testTag("settings_looms_scroll"),
                     contentPadding = PaddingValues(bottom = LocalBottomBarClearance.current),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     // Entry/Creation Form
                     item {
@@ -587,7 +592,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                             shape = RoundedCornerShape(16.dp),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                         ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
+                            Column(modifier = Modifier.padding(13.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(
                                         modifier = Modifier
@@ -605,7 +610,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                     }
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Text(
-                                        "Register Loom to Unit Division",
+                                        "Add powerlooms to a unit",
                                         fontFamily = DisplayFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 17.sp,
@@ -681,7 +686,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                             "Must be a positive integer"
                                         } else if (bulkStartVal != null && bulkEndVal < bulkStartVal) {
                                             "Must be greater than or equal to start ($bulkStartVal)"
-                                        } else if (bulkStartVal != null && (bulkEndVal - bulkStartVal > 150)) {
+                                        } else if (bulkStartVal != null && (bulkEndVal.toLong() - bulkStartVal.toLong() + 1L > 150L)) {
                                             "Cannot generate more than 150 looms at once"
                                         } else null
                                     } else null
@@ -697,9 +702,10 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                 }
 
                                 OutlinedTextField(
+                                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                                     value = loomUnitInput,
                                     onValueChange = { loomUnitInput = it; loomFormError = null },
-                                    label = { Text("Plant Unit (e.g. Unit 1 또는 Unit A)") },
+                                    label = { Text("Unit name (e.g. Unit 1 or Unit A)") },
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag("input_loom_unit"),
@@ -736,6 +742,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                         }
 
                                         OutlinedTextField(
+                                            textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                                             value = loomNumberInput,
                                             onValueChange = { loomNumberInput = it; loomFormError = null },
                                             label = { Text("Loom Number (e.g. 14)") },
@@ -769,6 +776,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Column(modifier = Modifier.weight(1f)) {
                                             OutlinedTextField(
+                                                textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                                                 value = bulkStartNumberInput,
                                                 onValueChange = { bulkStartNumberInput = it; loomFormError = null },
                                                 label = { Text("Start Loom No.") },
@@ -786,6 +794,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
 
                                         Column(modifier = Modifier.weight(1f)) {
                                             OutlinedTextField(
+                                                textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                                                 value = bulkEndNumberInput,
                                                 onValueChange = { bulkEndNumberInput = it; loomFormError = null },
                                                 label = { Text("End Loom No.") },
@@ -802,16 +811,35 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                         }
                                     }
                                     Spacer(modifier = Modifier.height(6.dp))
-                                    val startCount = bulkStartNumberInput.toIntOrNull() ?: 1
-                                    val endCount = bulkEndNumberInput.toIntOrNull() ?: 1
-                                    val totalToCreate = (endCount - startCount + 1).coerceAtLeast(0)
-                                    Text(
-                                        text = "⚡ Auto-creates $totalToCreate looms ($startCount to $endCount) under '$loomUnitInput'.",
-                                        fontFamily = MonoFontFamily,
-                                        fontSize = 12.sp,
-                                        color = LoomFlowTheme.colors.secondary,
-                                        fontWeight = FontWeight.Medium
-                                    )
+                                    val startCount = bulkStartNumberInput.toIntOrNull()
+                                    val endCount = bulkEndNumberInput.toIntOrNull()
+                                    val validRange = startCount != null && endCount != null &&
+                                        startCount > 0 && endCount >= startCount &&
+                                        endCount.toLong() - startCount.toLong() + 1L <= 150L
+                                    if (validRange && startCount != null && endCount != null) {
+                                        val existingIds = remember(powerlooms, loomUnitInput) {
+                                            powerlooms.filter { it.unitId == loomUnitInput.trim() }
+                                                .map { it.loomNumber }.toSet()
+                                        }
+                                        val total = (endCount - startCount + 1)
+                                        val alreadyThere = (startCount..endCount)
+                                            .count { it.toString() in existingIds }
+                                        Text(
+                                            text = "$total selected · ${total - alreadyThere} new · $alreadyThere existing",
+                                            fontFamily = MonoFontFamily,
+                                            fontSize = 12.sp,
+                                            color = LoomFlowTheme.colors.secondary,
+                                            fontWeight = FontWeight.Medium,
+                                            modifier = Modifier.testTag("bulk_loom_preview")
+                                        )
+                                        Text("Existing loom assignments are preserved.",
+                                            color = LoomFlowTheme.colors.onSurfaceVariant,
+                                            style = MaterialTheme.typography.bodySmall)
+                                    } else {
+                                        Text("Enter a valid range of up to 150 loom numbers.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = LoomFlowTheme.colors.onSurfaceVariant)
+                                    }
                                 }
 
                                 if (loomFormError != null) {
@@ -846,11 +874,14 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                                 loomFormError = "Ranges must be valid integers"
                                             } else if (start > end) {
                                                 loomFormError = "Start loom number must be less than or equal to End loom number"
-                                            } else if (end - start > 150) {
+                                            } else if (end.toLong() - start.toLong() + 1L > 150L) {
                                                 loomFormError = "Safety restriction: Auto-generation is capped at 150 looms at a time."
                                             } else {
                                                 viewModel.addPowerloomsBulk(loomUnitInput.trim(), start, end)
-                                                loomFormError = "Successfully created looms $start to $end in '$loomUnitInput'!"
+                                                // Clear the submitted range immediately to prevent double taps.
+                                                bulkStartNumberInput = ""
+                                                bulkEndNumberInput = ""
+                                                loomFormError = "Submitted successfully: looms $start to $end. Existing looms remain unchanged."
                                             }
                                         }
                                     },
@@ -1027,7 +1058,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                         .fillMaxSize()
                         .testTag("settings_beam_types_scroll"),
                     contentPadding = PaddingValues(bottom = LocalBottomBarClearance.current),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     item {
                         Card(
@@ -1038,7 +1069,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                             shape = RoundedCornerShape(16.dp),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                         ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
+                            Column(modifier = Modifier.padding(13.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(
                                         modifier = Modifier
@@ -1056,7 +1087,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                     }
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Text(
-                                        "Add New Beam Type",
+                                        "Beam quality configuration",
                                         fontFamily = DisplayFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 17.sp,
@@ -1066,6 +1097,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                 Spacer(modifier = Modifier.height(14.dp))
 
                                 OutlinedTextField(
+                                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                                     value = btNameInput,
                                     onValueChange = { btNameInput = it; btFormError = null },
                                     label = { Text("Quality Name (e.g. Cotton 40s)") },
@@ -1074,6 +1106,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 OutlinedTextField(
+                                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                                     value = btDescInput,
                                     onValueChange = { btDescInput = it; btFormError = null },
                                     label = { Text("Description") },
@@ -1083,6 +1116,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                     OutlinedTextField(
+                                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                                         value = btEndsInput,
                                         onValueChange = { btEndsInput = it; btFormError = null },
                                         label = { Text("Ends") },
@@ -1123,6 +1157,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                             }
 
                                             OutlinedTextField(
+                                                textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                                                 value = btCutsInput,
                                                 onValueChange = { btCutsInput = it; btFormError = null },
                                                 label = null,
@@ -1150,6 +1185,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                 }
                                 Spacer(modifier = Modifier.height(8.dp))
                                 OutlinedTextField(
+                                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                                     value = btRateInput,
                                     onValueChange = { btRateInput = it; btFormError = null },
                                     label = { Text("Operator Rate per Beam (₹)") },
@@ -1270,7 +1306,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                         .fillMaxSize()
                         .testTag("settings_hamal_rates_scroll"),
                     contentPadding = PaddingValues(bottom = LocalBottomBarClearance.current),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     // 1. Gala-Wise Hamal Rate Form
                     item {
@@ -1282,7 +1318,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                             shape = RoundedCornerShape(16.dp),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                         ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
+                            Column(modifier = Modifier.padding(13.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(
                                         modifier = Modifier
@@ -1300,7 +1336,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                     }
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Text(
-                                        "Set Hamal Rate per Gala (Destination)",
+                                        "Gala transport rate",
                                         fontFamily = DisplayFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 17.sp,
@@ -1359,6 +1395,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
 
                                 Spacer(modifier = Modifier.height(10.dp))
                                 OutlinedTextField(
+                                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                                     value = galaNameInput,
                                     onValueChange = { galaNameInput = it; galaFormError = null },
                                     label = { Text("Gala / Unit / Warehouse Name") },
@@ -1370,6 +1407,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 OutlinedTextField(
+                                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                                     value = galaRateInput,
                                     onValueChange = { galaRateInput = it; galaFormError = null },
                                     label = { Text("Hamal Wage Rate per Beam (₹)") },
@@ -1510,7 +1548,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                             shape = RoundedCornerShape(16.dp),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                         ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
+                            Column(modifier = Modifier.padding(13.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(
                                         modifier = Modifier
@@ -1549,6 +1587,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     OutlinedTextField(
+                                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                                         value = newHamalWorkerInput,
                                         onValueChange = { newHamalWorkerInput = it; hamalFormError = null },
                                         label = { Text("Hamal Worker Name") },
@@ -1621,7 +1660,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().testTag("local_backup_settings"),
                     contentPadding = PaddingValues(bottom = LocalBottomBarClearance.current),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     item {
                         Card(
@@ -1633,7 +1672,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                             ),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                         ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
+                            Column(modifier = Modifier.padding(13.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
                                         imageVector = Icons.Default.Storage,
@@ -1671,7 +1710,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                             shape = RoundedCornerShape(16.dp),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                         ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
+                            Column(modifier = Modifier.padding(13.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(
                                         modifier = Modifier
@@ -1697,7 +1736,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                 }
                                 Spacer(Modifier.height(10.dp))
                                 Text(
-                                    "Save a consistent snapshot of all nine local Room tables, including beams, looms, TAKAs, rates, and workers, as a JSON file you control. No app-level cloud sync is used.",
+                                    "Save a consistent snapshot of supported local Room tables, including beams, looms, TAKAs, movement history, audit records, rates and workers, as a JSON file you control. No app-level cloud sync is used.",
                                     fontSize = 13.5.sp,
                                     lineHeight = 19.sp,
                                     color = LoomFlowTheme.colors.onSurfaceVariant
@@ -1726,7 +1765,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                             shape = RoundedCornerShape(16.dp),
                             border = BorderStroke(1.5.dp, LoomFlowTheme.colors.error.copy(alpha = 0.45f))
                         ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
+                            Column(modifier = Modifier.padding(13.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(
                                         modifier = Modifier
@@ -1786,7 +1825,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().testTag("bulk_import_section"),
                     contentPadding = PaddingValues(bottom = LocalBottomBarClearance.current),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     item {
                         Card(
@@ -1798,7 +1837,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                             ),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                         ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
+                            Column(modifier = Modifier.padding(13.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(
                                         modifier = Modifier
@@ -2010,7 +2049,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                     else LoomFlowTheme.colors.primary.copy(alpha = 0.45f)
                                 )
                             ) {
-                                Column(modifier = Modifier.padding(16.dp)) {
+                                Column(modifier = Modifier.padding(13.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(
                                             imageVector = if (isImportError) Icons.Default.Error else Icons.Default.CheckCircle,
@@ -2098,7 +2137,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().testTag("user_guide_section"),
                     contentPadding = PaddingValues(bottom = LocalBottomBarClearance.current),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     item {
                         Card(
@@ -2484,9 +2523,15 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                         }
                     } else {
                         beamTypes.forEach { type ->
-                            val existingPrefixValue = prefixes.find { it.unitId == unitId && it.fabricType == type.name }?.prefix ?: ""
+                            val existingPrefixValue = prefixes.find {
+                                it.unitId == unitId && it.fabricType == type.name
+                            }?.prefix ?: ""
                             var inputVal by remember(unitId, type.name) { mutableStateOf(existingPrefixValue) }
-                            
+                            var prefixSaving by remember(unitId, type.name) { mutableStateOf(false) }
+                            var prefixFeedback by remember(unitId, type.name) { mutableStateOf("") }
+                            val candidate = inputVal.trim().uppercase(java.util.Locale.ROOT)
+                            val prefixValid = candidate.matches(Regex("[A-Z0-9]{1,12}"))
+
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(
                                     text = "Fabric Type: ${type.name}",
@@ -2495,11 +2540,16 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                     color = LoomFlowTheme.colors.primary
                                 )
                                 OutlinedTextField(
+                                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                                     value = inputVal,
                                     onValueChange = {
-                                        inputVal = it
-                                        viewModel.savePrefix(unitId, type.name, it)
+                                        inputVal = it.uppercase(java.util.Locale.ROOT)
+                                        prefixFeedback = ""
                                     },
+                                    isError = inputVal.isNotBlank() && !prefixValid,
+                                    supportingText = if (inputVal.isNotBlank() && !prefixValid) {
+                                        { Text("Use 1–12 letters or digits", fontSize = 11.sp) }
+                                    } else null,
                                     placeholder = { Text("${unitId.replace(" ", "")}-${type.name.take(4).uppercase()}") },
                                     label = { Text("Custom prefix") },
                                     singleLine = true,
@@ -2512,6 +2562,40 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 )
+                                Row(modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(
+                                        prefixFeedback,
+                                        color = if (prefixFeedback == "Saved") LoomFlowTheme.colors.primary
+                                            else LoomFlowTheme.colors.error,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    TextButton(
+                                        enabled = prefixValid && !prefixSaving &&
+                                            candidate != existingPrefixValue,
+                                        modifier = Modifier.testTag("save_unit_prefix_" + type.name),
+                                        onClick = {
+                                            if (!prefixSaving) {
+                                                prefixSaving = true
+                                                viewModel.saveBusinessPrefix(
+                                                    unitId, type.name, candidate,
+                                                    onSaved = {
+                                                        prefixSaving = false
+                                                        prefixFeedback = "Saved"
+                                                    },
+                                                    onError = { message ->
+                                                        prefixSaving = false
+                                                        prefixFeedback = message
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    ) {
+                                        Text(if (prefixSaving) "Saving..." else "Save prefix")
+                                    }
+                                }
                             }
                         }
                     }
@@ -2562,6 +2646,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                         color = LoomFlowTheme.colors.onSurfaceVariant
                     )
                     OutlinedTextField(
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                         value = editOps,
                         onValueChange = { editOps = it; editError = null },
                         label = { Text("Operator Name(s) (comma-separated)") },
@@ -2576,6 +2661,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         OutlinedTextField(
+                            textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                             value = appendOpInput,
                             onValueChange = { appendOpInput = it },
                             label = { Text("Add Operator") },
@@ -2625,6 +2711,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
+                            textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                             value = editStart,
                             onValueChange = { editStart = it; editError = null },
                             label = { Text("Range Start") },
@@ -2633,6 +2720,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedTextField(
+                            textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                             value = editEnd,
                             onValueChange = { editEnd = it; editError = null },
                             label = { Text("Range End") },
