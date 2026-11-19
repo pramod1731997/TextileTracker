@@ -2,6 +2,7 @@ package com.example
 
 import com.example.data.Powerloom
 import com.example.data.Taka
+import com.example.ui.businessLastSevenDaysStart
 import com.example.ui.summarizeLoomOccupancy
 import com.example.ui.summarizeProductionDays
 import org.junit.Assert.assertEquals
@@ -69,6 +70,14 @@ class BusinessVisualizationTest {
         val empty = summarizeLoomOccupancy(emptyList())
         assertEquals(0,empty.total)
         assertEquals(0,empty.mounted)
+    }
+
+    @Test
+    fun lastSevenDayRangeIncludesSixEarlierMidnightsAcrossMonthBoundaries() {
+        assertEquals(at(2026, 11, 13, 0),
+            businessLastSevenDaysStart(at(2026, 11, 19, 15)))
+        assertEquals(at(2026, 10, 27, 0),
+            businessLastSevenDaysStart(at(2026, 11, 2, 22)))
     }
 
     @Test(expected=IllegalArgumentException::class)
