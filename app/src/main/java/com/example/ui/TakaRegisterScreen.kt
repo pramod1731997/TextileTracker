@@ -150,6 +150,8 @@ fun TakaRegisterScreen(viewModel: TextileViewModel) {
 
     Scaffold(
         containerColor = Color.Transparent,
+        // Host Scaffold already owns system bars and navigation insets.
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         topBar = {
             AtelierTopBar(
                 eyebrow = "Output Ledger",
@@ -633,7 +635,7 @@ fun TakaRegisterScreen(viewModel: TextileViewModel) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = LocalBottomBarClearance.current),
+                    contentPadding = PaddingValues(top = 2.dp, bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (filteredTakas.isEmpty()) {
