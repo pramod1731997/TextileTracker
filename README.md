@@ -31,6 +31,7 @@ The colorful preview supports light/dark appearance, compact navigation and redu
 | Default repository code | [`main`](https://github.com/pramod1731997/TextileTracker/tree/main) | Earlier baseline; does **not** yet contain the complete colorful preview. |
 | Latest preview source | [`feat/vibrant-factory-experience`](https://github.com/pramod1731997/TextileTracker/tree/feat/vibrant-factory-experience) | Builds on the preceding safety, navigation, registers, reporting, polishing and Warping Hall branches. |
 | Review | [PR #17 — Vibrant Factory Experience](https://github.com/pramod1731997/TextileTracker/pull/17) | Draft, not merged. |
+| **Next design step (review)** | [PR #18 — Advanced register polish](https://github.com/pramod1731997/TextileTracker/pull/18) | Responsive TAKA Register and Powerlooms & Cuts editors on a separate branch; **not merged**. |
 | Verified CI build | [GitHub Actions run #44536935522](https://github.com/pramod1731997/TextileTracker/actions/runs/44536935522) | Successful trusted-push build; preview `versionCode 146`. |
 
 **APK distribution:** On the verified workflow run, open **Artifacts** and download `TextileTracker-BusinessEdition-StablySigned-APK`. Access requires permission to this private repository. GitHub Actions artifacts are retained for a limited period.
@@ -87,6 +88,17 @@ app/src/test/              # Kotlin, Room and Compose-related regression tests
 docs/                      # Preview safety and release QA (development branch)
 ```
 
+## Advanced editor polish — in review
+
+The next design step is tracked in [draft PR #18](https://github.com/pramod1731997/TextileTracker/pull/18) and its [feature-branch README](https://github.com/pramod1731997/TextileTracker/blob/feat/vibrant-advanced-registers/README.md).
+
+- **Full TAKA Register:** Readable mobile TAKA cards, wide-screen accounting table, slim vibrant totals and compact search-category filters.
+- **Powerlooms & Cuts:** Compact mounted/available statistics, tighter list/grid navigation and broader loom/beam/quality search.
+- **Status:** Source changes are being verified; the default branch still contains the earlier baseline, and the latest verified preview remains the Vibrant Factory Experience until a newer build is confirmed.
+- **Safety:** Room schema, factory records and signing identity remain unchanged in this design step.
+
+Each subsequent implementation step will update the development README and the default-branch project overview. Final device testing and explicit merge approval remain required.
+
 ## Data handling and limitations
 
 - **Offline-first:** Factory data is stored locally in Room. The app does not provide automatic multi-device synchronization.
@@ -102,7 +114,8 @@ docs/                      # Preview safety and release QA (development branch)
 - **Phase 5:** Backdated TAKAs, editable serial numbers and historical analytics.
 - **Phase 6:** Accessibility, performance checks, large-dataset backup/restore tests and QA guidance.
 - **Current visual work:** Compact Warping Hall and the colorful **Vibrant Factory Experience**.
-- **Next improvements:** Consistent advanced editor styling, easier bulk operations, richer on-device feedback and final release acceptance.
+- **Advanced editor polish:** Responsive Full TAKA Register and Powerlooms & Cuts (**draft PR #18; not merged**).
+- **Next improvements:** Warping Hall creation forms, Factory Setup editors, easier bulk operations, richer feedback and device release acceptance.
 
 For on-device verification steps, see the [Phase 6 release checklist](https://github.com/pramod1731997/TextileTracker/blob/feat/vibrant-factory-experience/docs/PHASE6_RELEASE_QA.md).
 
