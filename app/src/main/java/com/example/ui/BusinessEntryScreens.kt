@@ -46,7 +46,7 @@ import java.util.Locale
 /** Empty measurements are allowed while typing; nonpositive or malformed values are not. */
 internal fun businessMeasurementValidation(value: String): String? {
     if (value.isBlank()) return null
-    val number = value.toDoubleOrNull()
+    val number = value.trim().toDoubleOrNull()
     return if (number == null || !number.isFinite() || number <= 0.0) {
         "Enter a positive number"
     } else null
@@ -98,8 +98,8 @@ fun BusinessQuickEntryPage(
     val beam = chosen?.activeBeamId?.let{beamsById[it]}
     val cuts=beam?.let{cutsByBeam[it.id].orEmpty()}.orEmpty()
     val next=cuts.filter{it.status=="REMAINING"}.minByOrNull{it.cutNumber}
-    val m=meters.toDoubleOrNull()
-    val w=weight.toDoubleOrNull()
+    val m=meters.trim().toDoubleOrNull()
+    val w=weight.trim().toDoubleOrNull()
     val lengthError = businessMeasurementValidation(meters)
     val weightError = businessMeasurementValidation(weight)
     val canSave=!saving && next!=null && lengthError==null && weightError==null &&
