@@ -156,6 +156,41 @@ class TextileBackupSafetyTest {
     }
 
     @Test
+    fun largeFactorySnapshotRestoresAllLoomsCutsAndAuditWithoutLoss() = runBlocking {
+        seed()
+        // Simulate multiple loom units and months of retained production.
+        for (number in 2..90) {
+            repository.insertPowerloom(
+                Powerloom("Unit 1-$number", "Unit 1", number.toString())
+            )
+        }
+        for (number in 2..121) {
+            repository.createBeam(beam("B$number"))
+        }
+        val cut = db.takaDao().getTakasListForBeam("B2").first()
+        repository.updateTakaOutput(
+            cut.id, 180.5, 12.2, "PRODUCED",
+            System.currentTimeMillis() - 86400000L, "COT-9001"
+        )
+        val original = repository.readBackupSnapshot()
+        assertEquals(90, original.looms.size)
+        assertEquals(121, original.beams.size)
+        assertEquals(242, original.takas.size)
+        assertTrue(original.movements.size >= 121)
+        assertTrue(original.audits.isNotEmpty())
+
+        restore(original)
+        val verified = repository.readBackupSnapshot()
+        assertEquals(original.looms.toSet(), verified.looms.toSet())
+        assertEquals(original.beams.toSet(), verified.beams.toSet())
+        assertEquals(original.takas.toSet(), verified.takas.toSet())
+        assertEquals(original.movements, verified.movements)
+        assertEquals(original.audits, verified.audits)
+        assertEquals(original.prefixes, verified.prefixes)
+        assertEquals("COT-9001", verified.takas.first { it.id == cut.id }.takaNumber)
+    }
+
+    @Test
     fun emptyBackupCannotDeleteCurrentData() = runBlocking {
         val original = seed()
         val empty = original.copy(
