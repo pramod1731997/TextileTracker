@@ -308,7 +308,8 @@ fun BusinessRow(
     leadingIcon: ImageVector? = null,
     status: String? = null,
     statusColor: Color = LoomFlowTheme.colors.onSurfaceVariant,
-    onClick: (() -> Unit)? = null
+    onClick: (() -> Unit)? = null,
+    accent: Color = LoomFlowTheme.colors.primary
 ) {
     val row = if (onClick == null) modifier else modifier.clickable(
         role = Role.Button, onClick = onClick
@@ -320,11 +321,14 @@ fun BusinessRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (leadingIcon != null) {
-            Surface(shape = RoundedCornerShape(9.dp),
-                color = LoomFlowTheme.colors.primaryContainer) {
-                Box(modifier = Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+            Surface(shape = RoundedCornerShape(10.dp),
+                color = lerp(
+                    LoomFlowTheme.colors.surface, accent,
+                    if (LoomFlowTheme.colors.isDark) 0.20f else 0.12f
+                )) {
+                Box(modifier = Modifier.size(37.dp), contentAlignment = Alignment.Center) {
                     Icon(leadingIcon, contentDescription = null,
-                        tint = LoomFlowTheme.colors.primary,
+                        tint = accent,
                         modifier = Modifier.size(19.dp))
                 }
             }
