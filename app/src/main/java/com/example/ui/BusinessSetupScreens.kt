@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -24,11 +25,14 @@ import androidx.compose.material.icons.filled.PrecisionManufacturing
 import androidx.compose.material.icons.filled.Summarize
 import androidx.compose.material.icons.filled.Tag
 import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -52,17 +56,63 @@ fun BusinessFactorySetupPage(
     val hamals by viewModel.allHamalWorkers.collectAsStateWithLifecycle()
     val galaRates by viewModel.allGalaRates.collectAsStateWithLifecycle()
     val prefixes by viewModel.allPrefixes.collectAsStateWithLifecycle()
+    // These three saved masters are required before ordinary production workflows.
+    val configured = listOf(
+        machines.isNotEmpty(), looms.isNotEmpty(), types.isNotEmpty()
+    ).count { it }
+    val nextStep = when {
+        machines.isEmpty() -> Triple("Warping machines", "MACHINES", "Add machine ranges and operators")
+        looms.isEmpty() -> Triple("Powerloom units", "LOOMS", "Create your loom numbers and units")
+        types.isEmpty() -> Triple("Beam types", "BEAM_TYPES", "Configure fabric qualities and cuts")
+        else -> Triple("Backup & restore", "BACKUP", "Export a secure offline factory backup")
+    }
 
     BusinessPage(
         title = "Factory Setup",
         subtitle = "Configure masters, users and data protection"
     ) {
         item(key = "setup-overview") {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BusinessStat("Warping", machines.size.toString(), "Machines",
-                    modifier = Modifier.weight(1f))
-                BusinessStat("Powerlooms", looms.size.toString(), "Stations",
-                    modifier = Modifier.weight(1f))
+            BusinessCard(modifier = Modifier.fillMaxWidth().testTag("factory_setup_readiness")) {
+                Row(modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Factory readiness", fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleMedium)
+                    Text("$configured / 3 essentials", color = LoomFlowTheme.colors.primary,
+                        style = MaterialTheme.typography.labelMedium)
+                }
+                LinearProgressIndicator(
+                    progress = { configured / 3f },
+                    modifier = Modifier.fillMaxWidth().height(6.dp),
+                    color = LoomFlowTheme.colors.primary,
+                    trackColor = LoomFlowTheme.colors.primaryContainer
+                )
+                Row(modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(
+                        "${machines.size} machines  ·  ${looms.size} looms  ·  ${types.size} qualities",
+                        color = LoomFlowTheme.colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                Row(modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            if (configured == 3) "Essentials configured" else "Next: " + nextStep.first,
+                            fontWeight = FontWeight.Medium,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text(nextStep.third, color = LoomFlowTheme.colors.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+                    TextButton(
+                        modifier = Modifier.testTag("factory_setup_next"),
+                        onClick = { openSection(nextStep.second) }
+                    ) {
+                        Text(if (configured == 3) "Backup" else "Set up")
+                    }
+                }
             }
         }
         item(key = "factory-masters-heading") { BusinessSection("Factory & machines") }
@@ -77,10 +127,6 @@ fun BusinessFactorySetupPage(
                         looms.size + " looms",
                     leadingIcon = Icons.Default.Factory,
                     onClick = { openSection("LOOMS") })
-                BusinessRow("Galas & transport",
-                    locations.size.toString() + " locations · " + galaRates.size + " transport rates",
-                    leadingIcon = Icons.Default.LocalShipping,
-                    onClick = { openSection("HAMAL_RATES") })
             }
         }
         item(key = "production-masters-heading") { BusinessSection("Production configuration") }
@@ -103,8 +149,9 @@ fun BusinessFactorySetupPage(
         item(key = "people-heading") { BusinessSection("Workers & charges") }
         item(key = "people") {
             BusinessCard {
-                BusinessRow("Hamal workers & rates",
-                    hamals.size.toString() + " workers · " + galaRates.size + " saved rates",
+                BusinessRow("Galas, hamals & rates",
+                    locations.size.toString() + " galas · " + hamals.size + " workers · " +
+                        galaRates.size + " rates",
                     leadingIcon = Icons.Default.People,
                     onClick = { openSection("HAMAL_RATES") })
                 BusinessRow("Warping operators",
