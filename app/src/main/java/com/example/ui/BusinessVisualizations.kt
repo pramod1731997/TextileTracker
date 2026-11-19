@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -106,13 +107,16 @@ fun BusinessProductionChart(
     takas: List<Taka>,
     days: Int = 7,
     title: String = "Production trend",
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    now: Long = System.currentTimeMillis()
 ) {
-    val now = remember { System.currentTimeMillis() }
-    val points = remember(takas, days, now) { summarizeProductionDays(takas, now, days) }
+    var rangeDays by rememberSaveable { mutableIntStateOf(days) }
+    val points = remember(takas, rangeDays, now) {
+        summarizeProductionDays(takas, now, rangeDays)
+    }
     var metric by rememberSaveable { mutableStateOf("TAKAs") }
-    var selected by rememberSaveable(days) { mutableIntStateOf(days - 1) }
-    val safeIndex = selected.coerceIn(0, days - 1)
+    var selected by rememberSaveable(rangeDays) { mutableIntStateOf(rangeDays - 1) }
+    val safeIndex = selected.coerceIn(0, rangeDays - 1)
     val chosen = points[safeIndex]
     val amounts = remember(points, metric) {
         points.map { if (metric == "TAKAs") it.cuts.toDouble() else it.meters }
@@ -120,8 +124,18 @@ fun BusinessProductionChart(
     val max = (amounts.maxOrNull() ?: 0.0).coerceAtLeast(1.0)
     val colors = LoomFlowTheme.colors
     BusinessCard(modifier) {
-        Text(title, style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold)
+        Row(modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text(title, style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            TextButton(
+                modifier = Modifier.testTag("production_range_toggle"),
+                onClick = { rangeDays = if (rangeDays == 7) 14 else 7 }
+            ) {
+                Text(if (rangeDays == 7) "14 days" else "7 days",
+                    style = MaterialTheme.typography.labelMedium)
+            }
+        }
         BusinessFilters(listOf("TAKAs", "Meters"), metric) { metric = it }
         Row(verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -176,14 +190,17 @@ fun BusinessProductionChart(
                                 .background(tint, RoundedCornerShape(
                                     topStart = 5.dp, topEnd = 5.dp)))
                         }
-                        Text(day.label, fontSize = 11.sp,
+                        Text(
+                            if (rangeDays <= 7) day.label else
+                                SimpleDateFormat("d", Locale.getDefault()).format(Date(day.startMillis)),
+                            fontSize = 11.sp,
                             color = colors.onSurfaceVariant,
                             modifier = Modifier.padding(top = 5.dp))
                     }
                 }
             }
         }
-        Text("Tap any day to see its saved production total",
+        Text("Tap a bar to inspect a day · " + rangeDays + "-day view",
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant)
     }
