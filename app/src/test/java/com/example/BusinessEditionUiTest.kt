@@ -21,6 +21,7 @@ import com.example.ui.BusinessPageHeader
 import com.example.ui.BusinessLoomMap
 import com.example.ui.HomeProductionHero
 import com.example.ui.FactoryQuickActions
+import com.example.ui.FactoryEditorHeader
 import com.example.ui.BusinessWorkspaceTiles
 import com.example.ui.AdvancedTakaRegisterRow
 import com.example.ui.AdvancedRegisterMetrics
@@ -150,6 +151,21 @@ class BusinessEditionUiTest {
         composeRule.onNodeWithText("COT-1004").assertExists()
         composeRule.onNodeWithTag("taka_badge_T1").performClick()
         composeRule.runOnIdle { assertTrue(opened) }
+    }
+
+    @Test
+    fun masterEditorsHaveLiveSavedCountsAndReadableContext() {
+        composeRule.setContent {
+            LoomFlowTheme {
+                FactoryEditorHeader(
+                    section = "LOOMS", machines = 3, looms = 90,
+                    beamTypes = 4, workers = 2, galas = 2
+                )
+            }
+        }
+        composeRule.onNodeWithTag("factory_editor_header").assertExists()
+        composeRule.onNodeWithText("Powerloom units").assertExists()
+        composeRule.onNodeWithText("90").assertExists()
     }
 
     @Test

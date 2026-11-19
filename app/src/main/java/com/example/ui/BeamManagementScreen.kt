@@ -2537,6 +2537,8 @@ fun CreateBeamDialog(
     var beamType by remember(beamTypes) { mutableStateOf(beamTypes.firstOrNull()?.name ?: "Cotton Filament") }
     var errorText by remember { mutableStateOf<String?>(null) }
     var quantityInput by remember { mutableStateOf("1") }
+    var isSaving by remember { mutableStateOf(false) }
+    var savedFeedback by remember { mutableStateOf<String?>(null) }
     
     // For date selection
     var showDatePicker by remember { mutableStateOf(false) }
@@ -2565,39 +2567,81 @@ fun CreateBeamDialog(
         customSplitInputs = emptyMap()
     }
     
-    // Auto-generate beam number matching Selected Warping Machine, Existing Beams & Selected Month
-    LaunchedEffect(machineId, allBeams, formattedDateString) {
+    // Refresh suggestions when machine or month changes, not on every background record update:
+    // a user-edited beam number must not be silently overwritten as data changes.
+    LaunchedEffect(machineId, formattedDateString) {
         val machine = selectedMachine
         if (machine != null) {
             beamId = determineNextBeamNumber(machine, allBeams, formattedDateString)
         }
     }
 
-    val digits = remember(beamId) { beamId.filter { it.isDigit() } }
-    val numValue = remember(digits) { digits.toIntOrNull() }
-    val quantity = remember(quantityInput) { quantityInput.toIntOrNull()?.coerceAtLeast(1) ?: 1 }
-
-    val localValidationError = remember(beamId, selectedMachine, digits, numValue, quantity) {
+    val quantity = quantityInput.toIntOrNull()
+    val batchDraft = remember(selectedMachine, beamId, quantityInput, formattedDateString, allBeams) {
+        beamBatchDraft(selectedMachine, beamId, quantityInput, formattedDateString, allBeams)
+    }
+    val localValidationError = batchDraft.error
+    val customSplitError = if (useCustomSplit && selectedOperators.size > 1) {
+        val rate = beamTypes.find { it.name == beamType }?.operatorRate ?: 0.0
+        val amounts = selectedOperators.map {
+            customSplitInputs[it]?.trim()?.toDoubleOrNull()
+        }
         when {
-            beamId.isBlank() -> "Beam ID cannot be blank"
-            digits.isEmpty() -> "Beam ID must be numeric (e.g. 1050)"
-            numValue == null -> "Invalid numeric value in Beam ID (numbers are too large)"
-            selectedMachine != null -> {
-                val lastNumValue = numValue + quantity - 1
-                if (numValue !in selectedMachine.rangeStart..selectedMachine.rangeEnd) {
-                    "Starting Beam number $numValue is out of machine range (${selectedMachine.rangeStart} to ${selectedMachine.rangeEnd})"
-                } else if (lastNumValue !in selectedMachine.rangeStart..selectedMachine.rangeEnd) {
-                    "Highest Beam number in sequence ($lastNumValue) exceeds machine range limit (${selectedMachine.rangeEnd})"
-                } else null
-            }
+            amounts.any { it == null || !it.isFinite() || it < 0.0 } ->
+                "Enter non-negative wages for every selected operator."
+            kotlin.math.abs(amounts.filterNotNull().sum() - rate) > 0.05 ->
+                "Operator shares must total ₹%.2f.".format(rate)
             else -> null
         }
+    } else null
+    val finalErrorText = errorText ?: localValidationError ?: customSplitError
+    val canSubmit = !isSaving && machineId.isNotBlank() &&
+        beamTypes.any { it.name == beamType } &&
+        batchDraft.error == null && customSplitError == null &&
+        quantity != null && quantity in 1..1000
+
+    fun submitBeam(closeAfter: Boolean) {
+        if (!canSubmit || isSaving) return
+        val config = beamTypes.find { it.name == beamType } ?: return
+        val originalId = beamId
+        val originalQuantity = quantity ?: return
+        val resolvedOps = selectedOperators.ifEmpty {
+            selectedMachine?.getOperatorsList().orEmpty()
+        }
+        val operatorShares = if (useCustomSplit && resolvedOps.size > 1) {
+            encodeOperatorShares(resolvedOps.associateWith {
+                customSplitInputs[it]?.toDoubleOrNull() ?: 0.0
+            })
+        } else null
+        isSaving = true
+        errorText = null
+        savedFeedback = null
+        onCreate(
+            originalId, machineId, beamType, formattedDateString,
+            config.defaultCuts, config.ends, config.operatorRate,
+            selectedDate.time, originalQuantity, resolvedOps.joinToString(", "),
+            operatorShares,
+            {
+                isSaving = false
+                if (closeAfter) {
+                    onDismiss()
+                } else {
+                    savedFeedback = "Saved ${originalQuantity} beam(s) from $originalId."
+                    val nextId = nextBeamNumber(originalId, originalQuantity)
+                    beamId = nextId
+                    quantityInput = "1"
+                }
+            },
+            { message ->
+                isSaving = false
+                savedFeedback = null
+                errorText = message
+            }
+        )
     }
 
-    val finalErrorText = errorText ?: localValidationError
-
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!isSaving) onDismiss() },
         shape = RoundedCornerShape(16.dp),
         title = {
             Row(
@@ -2620,7 +2664,7 @@ fun CreateBeamDialog(
                         modifier = Modifier.size(20.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(9.dp))
                 Column {
                     Text(
                         text = "New warp beams",
@@ -2638,7 +2682,7 @@ fun CreateBeamDialog(
         },
         text = {
             Column(
-                verticalArrangement = Arrangement.spacedBy(9.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
@@ -2661,7 +2705,7 @@ fun CreateBeamDialog(
                 } else {
                     // 1st: SELECT WARPING MACHINE
                     Text(
-                        text = "1. WARPING MACHINE",
+                        text = "01  MACHINE",
                         style = LoomFlowTheme.typography.labelSmall,
                         color = LoomFlowTheme.colors.primary,
                         fontWeight = FontWeight.Bold,
@@ -2719,7 +2763,7 @@ fun CreateBeamDialog(
 
                     // 2nd: SELECT BEAM TYPE
                     Text(
-                        text = "2. BEAM QUALITY",
+                        text = "02  QUALITY",
                         style = LoomFlowTheme.typography.labelSmall,
                         color = LoomFlowTheme.colors.primary,
                         fontWeight = FontWeight.Bold,
@@ -2793,7 +2837,7 @@ fun CreateBeamDialog(
                     }
 
                     Text(
-                        text = "WARPING OPERATOR(S) & SALARY SPLIT",
+                        text = "OPERATORS & WAGE SHARING",
                         style = LoomFlowTheme.typography.labelSmall,
                         color = LoomFlowTheme.colors.primary,
                         fontWeight = FontWeight.Bold,
@@ -2894,7 +2938,7 @@ fun CreateBeamDialog(
 
                     // 3rd: SELECT ENTRY DATE - Custom Outlined look
                     Text(
-                        text = "3. WARPING DATE",
+                        text = "03  WARPING DATE",
                         style = LoomFlowTheme.typography.labelSmall,
                         color = LoomFlowTheme.colors.primary,
                         fontWeight = FontWeight.Bold,
@@ -2946,7 +2990,7 @@ fun CreateBeamDialog(
 
                     // 4th: BATCH QUANTITY INDICATION
                     Text(
-                        text = "4. BATCH QUANTITY",
+                        text = "04  BATCH COUNT",
                         style = LoomFlowTheme.typography.labelSmall,
                         color = LoomFlowTheme.colors.primary,
                         fontWeight = FontWeight.Bold,
@@ -3005,8 +3049,8 @@ fun CreateBeamDialog(
 
                         FilledIconButton(
                             onClick = {
-                                val current = quantityInput.toIntOrNull() ?: 1
-                                quantityInput = (current + 1).toString()
+                                val current = quantityInput.toIntOrNull() ?: 0
+                                if (current in 1..999) quantityInput = (current + 1).toString()
                             },
                             modifier = Modifier
                                 .size(48.dp)
@@ -3025,7 +3069,7 @@ fun CreateBeamDialog(
 
                     // 5th: BEAM ID AUTO-NUMBERED
                     Text(
-                        text = "5. STARTING BEAM NUMBER",
+                        text = "05  FIRST BEAM NUMBER",
                         style = LoomFlowTheme.typography.labelSmall,
                         color = LoomFlowTheme.colors.primary,
                         fontWeight = FontWeight.Bold,
@@ -3053,43 +3097,52 @@ fun CreateBeamDialog(
                         isError = finalErrorText != null
                     )
 
-                    // Live Sequence Draft Preview card
-                    if (localValidationError == null && numValue != null && selectedMachine != null) {
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 4.dp),
-                            colors = CardDefaults.cardColors(containerColor = LoomFlowTheme.colors.primaryContainer.copy(alpha = 0.25f)),
-                            border = BorderStroke(1.dp, LoomFlowTheme.colors.primary.copy(alpha = 0.2f)),
-                            shape = RoundedCornerShape(12.dp)
+                    // Preview mirrors ViewModel sequencing, including prefixes and padding.
+                    if (batchDraft.error == null && selectedMachine != null) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().testTag("beam_batch_preview"),
+                            shape = RoundedCornerShape(12.dp),
+                            color = LoomFlowTheme.colors.secondaryContainer.copy(alpha = 0.54f),
+                            border = BorderStroke(1.dp, LoomFlowTheme.colors.secondary.copy(alpha = 0.23f))
                         ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
+                            Column(
+                                modifier = Modifier.padding(11.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text("READY TO CREATE  ·  ${batchDraft.ids.size} BEAMS",
+                                    fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                                    color = LoomFlowTheme.colors.secondary,
+                                    letterSpacing = 0.6.sp)
+                                val firstFew = batchDraft.ids.take(5).joinToString(" · ")
+                                val lastNumber = batchDraft.ids.lastOrNull().orEmpty()
                                 Text(
-                                    text = "SEQUENCE DRAFT PREVIEW",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = LoomFlowTheme.colors.primary,
-                                    letterSpacing = 1.1.sp
+                                    if (batchDraft.ids.size > 5)
+                                        "$firstFew  …  $lastNumber"
+                                    else firstFew,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = LoomFlowTheme.colors.onSecondaryContainer,
+                                    maxLines = 3
                                 )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                val generatedIds = (0 until quantity).map { idx ->
-                                    val currentNum = numValue + idx
-                                    beamId.replace(digits, currentNum.toString())
-                                }
                                 Text(
-                                    text = "Generates ${quantity} beam(s): " + generatedIds.joinToString(", "),
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = LoomFlowTheme.colors.onPrimaryContainer
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = "Machine: ${selectedMachine.id} • Target month: $formattedDateString",
+                                    "${selectedMachine.id}  ·  Month $formattedDateString",
                                     fontSize = 11.sp,
-                                    color = LoomFlowTheme.colors.onPrimaryContainer.copy(alpha = 0.7f),
-                                    fontWeight = FontWeight.Medium
+                                    color = LoomFlowTheme.colors.onSurfaceVariant
                                 )
                             }
+                        }
+                    }
+                    if (savedFeedback != null) {
+                        Surface(
+                            color = LoomFlowTheme.colors.success.copy(alpha = 0.12f),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth().testTag("beam_saved_feedback")
+                        ) {
+                            Text(savedFeedback!!,
+                                modifier = Modifier.padding(10.dp),
+                                color = LoomFlowTheme.colors.success,
+                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.bodySmall)
                         }
                     }
 
@@ -3123,92 +3176,40 @@ fun CreateBeamDialog(
         },
         confirmButton = {
             Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Button(
-                    onClick = {
-                        if (localValidationError == null && beamId.isNotBlank() && machineId.isNotBlank()) {
-                            val config = beamTypes.find { it.name == beamType }
-                            if (config != null) {
-                                val resolvedOps = selectedOperators.ifEmpty { selectedMachine?.getOperatorsList().orEmpty() }
-                                val opNameStr = resolvedOps.joinToString(", ")
-                                val sharesStr = if (useCustomSplit && resolvedOps.size > 1) {
-                                    val eq = config.operatorRate / resolvedOps.size
-                                    encodeOperatorShares(resolvedOps.associateWith { customSplitInputs[it]?.toDoubleOrNull() ?: eq })
-                                } else null
-                                onCreate(
-                                    beamId, machineId, beamType, formattedDateString, config.defaultCuts, config.ends, config.operatorRate,
-                                    selectedDate.time, quantity, opNameStr, sharesStr,
-                                    {
-                                        errorText = "Batch of $quantity beam(s) starting with $beamId created successfully! Enter next."
-                                        // Auto-increment beam numeric part if possible
-                                        val nums = beamId.filter { it.isDigit() }
-                                        if (nums.isNotEmpty()) {
-                                            val numberValue = nums.toIntOrNull()
-                                            if (numberValue != null) {
-                                                val length = nums.length
-                                                val incremented = (numberValue + quantity).toString().padStart(length, '0')
-                                                beamId = beamId.replace(nums, incremented)
-                                            } else {
-                                                beamId = ""
-                                            }
-                                        } else {
-                                            beamId = ""
-                                        }
-                                        quantityInput = "1"
-                                    },
-                                    { errorMessage -> errorText = errorMessage }
-                                )
-                            }
-                        }
-                    },
-                    enabled = machines.isNotEmpty() && beamId.isNotBlank() && localValidationError == null,
-                    modifier = Modifier.fillMaxWidth().testTag("add_next_beam_btn"),
-                    colors = ButtonDefaults.buttonColors(containerColor = LoomFlowTheme.colors.secondary),
-                    shape = RoundedCornerShape(12.dp)
+                    onClick = { submitBeam(closeAfter = false) },
+                    enabled = canSubmit,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 45.dp)
+                        .testTag("add_next_beam_btn"),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = LoomFlowTheme.colors.secondary
+                    ),
+                    shape = RoundedCornerShape(11.dp)
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Save & Add Next")
+                    Icon(Icons.Default.Add, contentDescription = null,
+                        modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (isSaving) "Saving batch…" else "Save & Add Next")
                 }
-                
-                Button(
-                    onClick = {
-                        if (localValidationError == null && beamId.isNotBlank() && machineId.isNotBlank()) {
-                            val config = beamTypes.find { it.name == beamType }
-                            if (config != null) {
-                                val resolvedOps = selectedOperators.ifEmpty { selectedMachine?.getOperatorsList().orEmpty() }
-                                val opNameStr = resolvedOps.joinToString(", ")
-                                val sharesStr = if (useCustomSplit && resolvedOps.size > 1) {
-                                    val eq = config.operatorRate / resolvedOps.size
-                                    encodeOperatorShares(resolvedOps.associateWith { customSplitInputs[it]?.toDoubleOrNull() ?: eq })
-                                } else null
-                                onCreate(
-                                    beamId, machineId, beamType, formattedDateString, config.defaultCuts, config.ends, config.operatorRate,
-                                    selectedDate.time, quantity, opNameStr, sharesStr,
-                                    { onDismiss() },
-                                    { errorMessage -> errorText = errorMessage }
-                                )
-                            } else {
-                                errorText = "Invalid beam type"
-                            }
-                        } else {
-                            errorText = "Please fill in all inputs correctly"
-                        }
-                    },
-                    enabled = machines.isNotEmpty() && beamId.isNotBlank() && localValidationError == null,
-                    modifier = Modifier.fillMaxWidth().testTag("submit_create_beam"),
-                    shape = RoundedCornerShape(12.dp)
+                OutlinedButton(
+                    onClick = { submitBeam(closeAfter = true) },
+                    enabled = canSubmit,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                        .testTag("submit_create_beam"),
+                    shape = RoundedCornerShape(11.dp)
                 ) {
-                    Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Icon(Icons.Default.Check, contentDescription = null,
+                        modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
                     Text("Save & Close")
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, enabled = !isSaving) {
                 Text("Cancel")
             }
         }
