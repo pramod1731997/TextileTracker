@@ -18,6 +18,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Factory
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material3.Icon
@@ -212,5 +215,42 @@ private fun FactoryActionTile(
         Text(subtitle, fontSize = 11.sp,
             color = colors.onSurfaceVariant,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** A distinct, colorful workspace switcher replaces repetitive menu rows. */
+@Composable
+internal fun BusinessWorkspaceTiles(
+    onReports: () -> Unit,
+    onActivity: () -> Unit,
+    onSetup: () -> Unit,
+    onBackup: () -> Unit
+) {
+    val colors = LoomFlowTheme.colors
+    Column(
+        modifier = Modifier.fillMaxWidth().testTag("more_workspace_tiles"),
+        verticalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            FactoryActionTile(
+                "Reports", "Trends & exports", Icons.Default.BarChart,
+                colors.primary, onReports, Modifier.weight(1f)
+            )
+            FactoryActionTile(
+                "Activity", "History & audit", Icons.Default.History,
+                colors.tertiary, onActivity, Modifier.weight(1f)
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            FactoryActionTile(
+                "Factory", "Setup & masters", Icons.Default.Factory,
+                colors.secondary, onSetup, Modifier.weight(1f)
+            )
+            FactoryActionTile(
+                "Backup", "Save & restore", Icons.Default.Backup,
+                if (colors.isDark) colors.heroAccent else colors.heroEnd,
+                onBackup, Modifier.weight(1f)
+            )
+        }
     }
 }
