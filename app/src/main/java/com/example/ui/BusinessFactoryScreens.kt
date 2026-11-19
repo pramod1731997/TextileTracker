@@ -268,8 +268,9 @@ fun BusinessLoomsPage(viewModel: TextileViewModel,onManage: () -> Unit) {
     val beams by viewModel.allBeams.collectAsStateWithLifecycle()
     val takas by viewModel.allTakas.collectAsStateWithLifecycle()
     val byId = remember(beams) { beams.associateBy{it.id} }
-    val remaining = remember(takas) { takas.groupBy{it.beamId}.mapValues{p->
-        p.value.count{it.status=="REMAINING"}
+    val cutsByBeam = remember(takas) { takas.groupBy { it.beamId } }
+    val remaining = remember(cutsByBeam) { cutsByBeam.mapValues { (_, cuts) ->
+        cuts.count { it.status == "REMAINING" }
     } }
     var query by rememberSaveable{mutableStateOf("")}
     var unit by rememberSaveable{mutableStateOf("All")}
@@ -287,8 +288,8 @@ fun BusinessLoomsPage(viewModel: TextileViewModel,onManage: () -> Unit) {
                 (status=="Available"&&l.activeBeamId==null)) &&
             (query.isBlank()||listOf(
                 l.unitId, l.loomNumber, l.id,
-                byId[l.activeBeamId]?.beamNumber.orEmpty(),
-                byId[l.activeBeamId]?.beamType.orEmpty()
+                l.activeBeamId?.let { byId[it] }?.beamNumber.orEmpty(),
+                l.activeBeamId?.let { byId[it] }?.beamType.orEmpty()
             ).any{ it.contains(query.trim(),true) })
         }.sortedWith(compareBy<Powerloom>{it.unitId}
             .thenBy{it.loomNumber.toIntOrNull()?:Int.MAX_VALUE}
@@ -349,7 +350,7 @@ fun BusinessLoomsPage(viewModel: TextileViewModel,onManage: () -> Unit) {
                         )
                         if(beam!=null) {
                             BusinessBeamProgress(
-                                takas.filter { it.beamId == beam.id }, beam.totalCuts
+                                cutsByBeam[beam.id].orEmpty(), beam.totalCuts
                             )
                         }
                     }
@@ -365,7 +366,7 @@ fun BusinessLoomsPage(viewModel: TextileViewModel,onManage: () -> Unit) {
             onDismiss = { selectedTakaId = null }, onFullRegister = onManage)
     } else if (chosenBeam != null) {
         BusinessBeamDetailsSheet(chosenBeam,
-            takas.filter { it.beamId == chosenBeam.id },
+            cutsByBeam[chosenBeam.id].orEmpty(),
             onDismiss = { selectedBeamId = null },
             onManage = onManage,
             onOpenTaka = { taka -> selectedBeamId = null; selectedTakaId = taka.id })
@@ -373,7 +374,7 @@ fun BusinessLoomsPage(viewModel: TextileViewModel,onManage: () -> Unit) {
         val beam = chosenLoom.activeBeamId?.let { byId[it] }
         BusinessLoomDetailsSheet(
             loom = chosenLoom, beam = beam,
-            cuts = takas.filter { it.beamId == beam?.id },
+            cuts = beam?.let { cutsByBeam[it.id] }.orEmpty(),
             onDismiss = { selectedLoomId = null },
             onManage = onManage,
             onOpenBeam = { b -> selectedLoomId = null; selectedBeamId = b.id }
