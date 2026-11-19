@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -33,6 +34,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -65,6 +70,16 @@ internal val businessRailTabs = businessPrimaryTabs.take(4) + listOf(
 @Composable
 fun BusinessBottomBar(activeRoot: String, onNavigate: (String) -> Unit) {
     val colors = LoomFlowTheme.colors
+    val animationsEnabled = rememberBusinessAnimationsEnabled()
+    val fontScale = LocalDensity.current.fontScale
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val systemHapticsEnabled = androidx.compose.runtime.remember(context) {
+        android.provider.Settings.System.getInt(
+            context.contentResolver,
+            android.provider.Settings.System.HAPTIC_FEEDBACK_ENABLED, 1
+        ) != 0
+    }
     Box(
         modifier = Modifier.fillMaxWidth()
             .navigationBarsPadding()
@@ -87,20 +102,27 @@ fun BusinessBottomBar(activeRoot: String, onNavigate: (String) -> Unit) {
                     val isSelected = activeRoot == tab.route
                     val background by animateColorAsState(
                         targetValue = if (isSelected) colors.primaryContainer else colors.surface,
-                        animationSpec = tween(durationMillis = 200),
+                        animationSpec = tween(durationMillis = if (animationsEnabled) 180 else 0),
                         label = "dock_background_${tab.route}"
                     )
                     val foreground by animateColorAsState(
                         targetValue = if (isSelected) colors.primary else colors.onSurfaceVariant,
-                        animationSpec = tween(durationMillis = 200),
+                        animationSpec = tween(durationMillis = if (animationsEnabled) 180 else 0),
                         label = "dock_icon_${tab.route}"
                     )
                     Column(
                         modifier = Modifier.weight(1f)
-                            .heightIn(min = 56.dp)
+                            .heightIn(min = if (fontScale >= 1.3f) 68.dp else 56.dp)
                             .clip(RoundedCornerShape(15.dp))
                             .background(background)
-                            .clickable(role = Role.Tab) { onNavigate(tab.route) }
+                            .clickable(role = Role.Tab) {
+                                if (!isSelected) {
+                                    if (systemHapticsEnabled) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    }
+                                    onNavigate(tab.route)
+                                }
+                            }
                             .semantics { selected = isSelected }
                             .testTag(
                                 if (isSelected) "nav_item_selected_${tab.route}"
@@ -110,6 +132,13 @@ fun BusinessBottomBar(activeRoot: String, onNavigate: (String) -> Unit) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
                     ) {
+                        Box(
+                            modifier = Modifier.height(2.dp).fillMaxWidth(0.38f)
+                                .background(
+                                    if (isSelected) colors.primary else background,
+                                    RoundedCornerShape(2.dp)
+                                )
+                        )
                         Icon(
                             imageVector = tab.icon,
                             contentDescription = tab.label,
