@@ -54,7 +54,7 @@ jobs:
           fi
           chmod 600 "$GITHUB_WORKSPACE/debug.keystore"
       - name: Run unit tests and build Business Edition test APK
-        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug --stacktrace
+        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug -PpreviewVersionCode="$GITHUB_RUN_NUMBER" --stacktrace
       - name: Verify APK output and signing
         run: |
           set -euo pipefail
