@@ -48,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -82,6 +83,7 @@ fun BusinessPageHeader(
     onAction: (() -> Unit)? = null
 ) {
     val colors = LoomFlowTheme.colors
+    val largeText = LocalDensity.current.fontScale >= 1.3f
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
             .testTag("business_page_header"),
@@ -111,7 +113,7 @@ fun BusinessPageHeader(
                 fontSize = 22.sp,
                 lineHeight = 26.sp,
                 fontWeight = FontWeight.Bold,
-                maxLines = 1,
+                maxLines = if (largeText) 2 else 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
@@ -119,14 +121,15 @@ fun BusinessPageHeader(
                 color = colors.onSurfaceVariant,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
-                maxLines = 1,
+                maxLines = if (largeText) 2 else 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
         if (action != null && onAction != null) {
             FilledTonalButton(
                 onClick = onAction,
-                modifier = Modifier.height(36.dp).testTag("business_header_action"),
+                modifier = Modifier.heightIn(min = if (largeText) 48.dp else 40.dp)
+                    .testTag("business_header_action"),
                 shape = RoundedCornerShape(11.dp),
                 contentPadding = PaddingValues(horizontal = 11.dp),
                 colors = ButtonDefaults.filledTonalButtonColors(
