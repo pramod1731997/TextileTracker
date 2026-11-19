@@ -121,12 +121,14 @@ fun BusinessFactorySetupPage(
                 BusinessRow("Warping machines",
                     machines.size.toString() + " machines, ranges and operators",
                     leadingIcon = Icons.Default.PrecisionManufacturing,
-                    onClick = { openSection("MACHINES") })
+                    onClick = { openSection("MACHINES") },
+                    accent = LoomFlowTheme.colors.tertiary)
                 BusinessRow("Powerloom units",
                     looms.map { it.unitId }.distinct().size.toString() + " units / " +
                         looms.size + " looms",
                     leadingIcon = Icons.Default.Factory,
-                    onClick = { openSection("LOOMS") })
+                    onClick = { openSection("LOOMS") },
+                    accent = LoomFlowTheme.colors.secondary)
             }
         }
         item(key = "production-masters-heading") { BusinessSection("Production configuration") }
@@ -135,15 +137,18 @@ fun BusinessFactorySetupPage(
                 BusinessRow("Beam types & qualities",
                     types.size.toString() + " saved fabric configurations",
                     leadingIcon = Icons.Default.Layers,
-                    onClick = { openSection("BEAM_TYPES") })
+                    onClick = { openSection("BEAM_TYPES") },
+                    accent = LoomFlowTheme.colors.primary)
                 BusinessRow("TAKA numbering prefixes",
                     prefixes.size.toString() + " unit / fabric combinations",
                     leadingIcon = Icons.Default.Tag,
-                    onClick = openPrefixes)
+                    onClick = openPrefixes,
+                    accent = LoomFlowTheme.colors.tertiary)
                 BusinessRow("Bulk factory data entry",
                     "Add machines and loom records in groups",
                     leadingIcon = Icons.Default.FileUpload,
-                    onClick = { openSection("BULK_IMPORT") })
+                    onClick = { openSection("BULK_IMPORT") },
+                    accent = LoomFlowTheme.colors.secondary)
             }
         }
         item(key = "people-heading") { BusinessSection("Workers & charges") }
@@ -153,11 +158,13 @@ fun BusinessFactorySetupPage(
                     locations.size.toString() + " galas · " + hamals.size + " workers · " +
                         galaRates.size + " rates",
                     leadingIcon = Icons.Default.People,
-                    onClick = { openSection("HAMAL_RATES") })
+                    onClick = { openSection("HAMAL_RATES") },
+                    accent = LoomFlowTheme.colors.tertiary)
                 BusinessRow("Warping operators",
                     "Manage operators under their warping machines",
                     leadingIcon = Icons.Default.PrecisionManufacturing,
-                    onClick = { openSection("MACHINES") })
+                    onClick = { openSection("MACHINES") },
+                    accent = LoomFlowTheme.colors.tertiary)
             }
         }
         item(key = "safety-heading") { BusinessSection("Data & support") }
@@ -166,11 +173,13 @@ fun BusinessFactorySetupPage(
                 BusinessRow("Backup & restore",
                     "Export or import an offline JSON backup",
                     leadingIcon = Icons.Default.Backup,
-                    onClick = { openSection("BACKUP") })
+                    onClick = { openSection("BACKUP") },
+                    accent = LoomFlowTheme.colors.secondary)
                 BusinessRow("Factory user guide",
                     "Setup instructions and app help",
                     leadingIcon = Icons.Default.MenuBook,
-                    onClick = { openSection("TUTORIAL") })
+                    onClick = { openSection("TUTORIAL") },
+                    accent = LoomFlowTheme.colors.primary)
             }
         }
         item(key = "offline-note") {
@@ -195,18 +204,22 @@ fun BusinessMorePage(
             BusinessSection("Business insights")
             BusinessCard {
                 BusinessRow("Reports & payroll", "Production, salary and exports",
-                    leadingIcon = Icons.Default.Summarize, onClick = onReports)
+                    leadingIcon = Icons.Default.Summarize, onClick = onReports,
+                    accent = LoomFlowTheme.colors.primary)
                 BusinessRow("Activity & audit", "Beam movements and corrections",
-                    leadingIcon = Icons.Default.History, onClick = onActivity)
+                    leadingIcon = Icons.Default.History, onClick = onActivity,
+                    accent = LoomFlowTheme.colors.tertiary)
             }
         }
         item(key = "more-settings") {
             BusinessSection("Manage your factory")
             BusinessCard {
                 BusinessRow("Factory Setup", "Machines, looms, qualities, galas and workers",
-                    leadingIcon = Icons.Default.Factory, onClick = onSetup)
+                    leadingIcon = Icons.Default.Factory, onClick = onSetup,
+                    accent = LoomFlowTheme.colors.secondary)
                 BusinessRow("Backup & restore", "Open the Data & support section",
-                    leadingIcon = Icons.Default.Backup, onClick = onSetup)
+                    leadingIcon = Icons.Default.Backup, onClick = onSetup,
+                    accent = LoomFlowTheme.colors.tertiary)
             }
         }
     }
