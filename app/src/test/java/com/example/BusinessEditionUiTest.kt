@@ -109,10 +109,13 @@ class BusinessEditionUiTest {
             }
         }
         composeRule.onNodeWithTag("loom_map_count_trigger").performClick()
-        composeRule.onNodeWithTag("loom_map_count_50").performClick()
+        composeRule.onNodeWithTag("loom_map_count_10").performClick()
         composeRule.onNodeWithTag("loom_map_compact_controls").assertExists()
         composeRule.onNodeWithTag("loom_map_fullscreen").performClick()
         composeRule.onNodeWithTag("loom_map_fullscreen_dialog").assertExists()
+        // The expanded register must ignore the compact 10-loom Show limit.
+        composeRule.onNodeWithText("All 30 looms · 0 mounted").assertExists()
+        composeRule.onNodeWithTag("loom_map_full_register").assertExists()
         composeRule.onNodeWithTag("loom_map_zoom_in").performClick()
         composeRule.onNodeWithTag("loom_map_close_fullscreen").performClick()
         composeRule.onNodeWithTag("loom_map_fullscreen").assertExists()

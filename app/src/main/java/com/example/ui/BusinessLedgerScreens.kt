@@ -14,11 +14,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,6 +46,9 @@ fun BusinessProductionPage(
     val beamById=remember(beams){beams.associateBy{it.id}}
     var period by rememberSaveable{mutableStateOf("Today")}
     var search by rememberSaveable{mutableStateOf("")}
+    var quality by rememberSaveable{mutableStateOf("All")}
+    var selectedTakaId by rememberSaveable{mutableStateOf<String?>(null)}
+    var visibleLimit by rememberSaveable { mutableIntStateOf(120) }
     val now=rememberBusinessDayClock()
     val (startToday,endToday)=remember(now){businessDayRange(now)}
     val startMonth=remember(now){Calendar.getInstance().apply{
@@ -54,17 +59,31 @@ fun BusinessProductionPage(
         set(Calendar.SECOND,0)
         set(Calendar.MILLISECOND,0)
     }.timeInMillis}
-    val matches=remember(takas,beams,period,search,startToday,endToday,startMonth){
-        takas.filter {t ->
-            t.status=="PRODUCED"&&(
-                period=="All"||(t.updateTime!=null&&
-                t.updateTime>=(if(period=="Today")startToday else startMonth)&&
-                (period!="Today"||t.updateTime<endToday))
-            )&&(search.isBlank()||listOf(t.id,t.takaNumber.orEmpty(),t.beamId,
-                beamById[t.beamId]?.beamNumber.orEmpty()).any{it.contains(search.trim(),true)})
-        }.sortedByDescending{it.updateTime?:0L}
+    val weekStart = remember(now) { businessLastSevenDaysStart(now) }
+    val qualityOptions = remember(beams) {
+        listOf("All") + beams.map { it.beamType }.distinct().sorted()
     }
-    val visible=remember(matches){matches.take(120)}
+    val activeQuality = quality.takeIf { it in qualityOptions } ?: "All"
+    val matches=remember(takas,beams,period,search,activeQuality,startToday,endToday,startMonth,weekStart){
+        val start = when (period) {
+            "Today" -> startToday
+            "Last 7 days" -> weekStart
+            "This month" -> startMonth
+            else -> 0L
+        }
+        takas.filter {t ->
+            t.status=="PRODUCED" &&
+                (period == "All" || (t.updateTime != null &&
+                    t.updateTime >= start && (period != "Today" || t.updateTime < endToday))) &&
+                (activeQuality == "All" || beamById[t.beamId]?.beamType == activeQuality) &&
+                (search.isBlank() || listOf(
+                    t.id, t.takaNumber.orEmpty(), t.beamId,
+                    beamById[t.beamId]?.beamNumber.orEmpty(),
+                    beamById[t.beamId]?.beamType.orEmpty()
+                ).any { it.contains(search.trim(), true) })
+        }.sortedByDescending { it.updateTime ?: 0L }
+    }
+    val visible=remember(matches,visibleLimit){matches.take(visibleLimit)}
     BusinessPage("TAKA Register","Recorded fabric production",
         action="Record",onAction=onQuickEntry){
         item(key="production-metrics"){
@@ -75,9 +94,21 @@ fun BusinessProductionPage(
                     "Fabric length",modifier=Modifier.weight(1f))
             }
         }
-        item(key="production-period"){BusinessFilters(listOf("Today","This month","All"),period){period=it}}
-        item(key="production-search"){BusinessSearch(search,{search=it},"Search number or beam")}
-        item(key="production-title"){BusinessSection("Production entries",matches.size.toString()+" results")}
+        item(key="production-period"){
+            BusinessFilters(listOf("Today","Last 7 days","This month","All"),period){period=it}
+        }
+        item(key="production-search"){
+            BusinessSearch(search,{search=it},"Search TAKA, beam or quality")
+        }
+        if (qualityOptions.size > 2) {
+            item(key="production-quality"){
+                BusinessFilters(qualityOptions, activeQuality){quality=it}
+            }
+        }
+        item(key="production-title"){
+            BusinessSection("Production entries",
+                "${visible.size} of ${matches.size} results")
+        }
         if(matches.isEmpty())item(key="no-production"){
             BusinessEmpty("No matching TAKAs","Record a cut or change the date filter.",
                 action="Record production",onAction=onQuickEntry)
@@ -92,8 +123,18 @@ fun BusinessProductionPage(
                         businessFormatDate(t.updateTime),
                     status="Produced",
                     statusColor=LoomFlowTheme.colors.success,
-                    onClick=onFullRegister
+                    onClick={selectedTakaId=t.id}
                 )
+            }
+        }
+        if (matches.size > visible.size) {
+            item(key="production-more") {
+                androidx.compose.material3.TextButton(
+                    modifier = Modifier.fillMaxWidth().testTag("production_show_more"),
+                    onClick = { visibleLimit += 120 }
+                ) {
+                    Text("Show more production entries")
+                }
             }
         }
         item(key="production-footer"){
@@ -106,6 +147,15 @@ fun BusinessProductionPage(
                 }
             }
         }
+    }
+    val selectedTaka = takas.firstOrNull { it.id == selectedTakaId }
+    if (selectedTaka != null) {
+        BusinessTakaDetailsSheet(
+            taka = selectedTaka,
+            beam = beamById[selectedTaka.beamId],
+            onDismiss = { selectedTakaId = null },
+            onFullRegister = onFullRegister
+        )
     }
 }
 

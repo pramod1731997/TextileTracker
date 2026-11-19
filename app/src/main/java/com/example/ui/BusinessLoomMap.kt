@@ -126,7 +126,7 @@ fun BusinessLoomMap(
 
     val ordered = remember(looms, unit) { businessSortedLoomsForUnit(looms, unit) }
     val shown = remember(ordered, countChoice) { businessVisibleLooms(ordered, countChoice) }
-    val selected = shown.firstOrNull { it.id == selectedId }
+    val selected = (if (fullscreen) ordered else shown).firstOrNull { it.id == selectedId }
     val selectedBeam = selected?.activeBeamId?.let { beamsById[it] }
     val mounted = ordered.count { it.activeBeamId != null }
 
@@ -195,7 +195,7 @@ fun BusinessLoomMap(
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${shown.size} of ${ordered.size} looms · $mounted mounted",
+                            Text("All ${ordered.size} looms · $mounted mounted",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.onSurfaceVariant)
                         }
@@ -206,11 +206,6 @@ fun BusinessLoomMap(
                             Icon(Icons.Default.Close, contentDescription = "Close floor map")
                         }
                     }
-                    BusinessLoomCompactControls(
-                        countChoice, { countChoice = it; selectedId = null },
-                        columnChoice, { columnChoice = it },
-                        tagPrefix = "loom_full"
-                    )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Zoom", modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.labelMedium)
@@ -240,10 +235,12 @@ fun BusinessLoomMap(
                             Icon(Icons.Default.ZoomIn, contentDescription = "Zoom in")
                         }
                     }
-                    BusinessLoomGrid(
-                        looms = shown, beamsById = beamsById, remainingCuts = remainingCuts,
-                        columns = columnChoice, selectedId = selectedId,
-                        onSelect = { selectedId = if (selectedId == it) null else it }
+                    BusinessLoomFullRegister(
+                        looms = ordered, beamsById = beamsById,
+                        remainingCuts = remainingCuts, columns = columnChoice,
+                        selectedId = selectedId,
+                        onSelect = { selectedId = if (selectedId == it) null else it },
+                        modifier = Modifier.weight(1f)
                     )
                     BusinessLoomLegend()
                     BusinessLoomDetails(selected, selectedBeam, remainingCuts, onManage)
