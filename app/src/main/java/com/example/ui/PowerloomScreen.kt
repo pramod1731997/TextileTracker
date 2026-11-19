@@ -130,6 +130,8 @@ fun PowerloomScreen(viewModel: TextileViewModel) {
 
     Scaffold(
         containerColor = Color.Transparent,
+        // Host Scaffold already owns system bars and navigation insets.
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         topBar = {
             AtelierTopBar(
                 eyebrow = "Weaving Floor",
@@ -153,7 +155,7 @@ fun PowerloomScreen(viewModel: TextileViewModel) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     // Search & Toggle View Inline Row
@@ -467,9 +469,9 @@ fun PowerloomScreen(viewModel: TextileViewModel) {
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                                .padding(horizontal = 16.dp, vertical = 4.dp)
                                 .testTag("looms_grid_view"),
-                            contentPadding = PaddingValues(bottom = LocalBottomBarClearance.current),
+                            contentPadding = PaddingValues(bottom = 12.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
@@ -593,9 +595,9 @@ fun PowerloomScreen(viewModel: TextileViewModel) {
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                                .padding(horizontal = 16.dp, vertical = 4.dp)
                                 .testTag("looms_lazy_column"),
-                            contentPadding = PaddingValues(bottom = LocalBottomBarClearance.current),
+                            contentPadding = PaddingValues(bottom = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             items(filteredLooms, key = { it.id }) { loom ->
