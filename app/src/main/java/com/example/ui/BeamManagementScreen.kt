@@ -77,11 +77,11 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
     val lazyListState = rememberLazyListState()
     var showFilterSortDialog by remember { mutableStateOf(false) }
     
-    var selectedFilter by remember { mutableStateOf("ALL") } // ALL, CREATED, WAREHOUSE, ON_LOOM, COMPLETED
-    var searchQuery by remember { mutableStateOf("") }
-    var sortBy by remember { mutableStateOf("DATE_DESC") }
-    var selectedYarnFilter by remember { mutableStateOf("ALL") }
-    var showGuidelineBanner by rememberSaveable { mutableStateOf(true) }
+    var selectedFilter by rememberSaveable { mutableStateOf("ALL") } // ALL, CREATED, WAREHOUSE, ON_LOOM, COMPLETED
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var sortBy by rememberSaveable { mutableStateOf("DATE_DESC") }
+    var selectedYarnFilter by rememberSaveable { mutableStateOf("ALL") }
+    var showGuidelineBanner by rememberSaveable { mutableStateOf(false) }
 
     val filteredBeams = remember(beams, selectedFilter, searchQuery, sortBy, selectedYarnFilter) {
         var result = if (selectedFilter == "ALL") {
@@ -134,8 +134,8 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         topBar = {
             AtelierTopBar(
-                eyebrow = "Warping Hall",
-                title = "Beam Inventory",
+                eyebrow = "BEAM MANAGEMENT",
+                title = "Warping Hall",
                 actions = {
                     IconButton(
                         onClick = { showGuidelineBanner = !showGuidelineBanner },
@@ -157,27 +157,26 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                 modifier = Modifier
                     .windowInsetsPadding(WindowInsets.navigationBars)
                     .padding(bottom = (LocalBottomBarClearance.current - 16.dp).coerceAtLeast(16.dp), end = 4.dp)
-                    .size(56.dp)
+                    .width(136.dp).height(52.dp)
                     .testTag("fab_create_beam"),
                 shape = RoundedCornerShape(12.dp),
                 color = LoomFlowTheme.colors.primary,
                 contentColor = LoomFlowTheme.colors.onPrimary,
-                shadowElevation = 10.dp,
+                shadowElevation = 5.dp,
                 border = BorderStroke(
                     width = 1.dp,
                     color = LoomFlowTheme.colors.onPrimary.copy(alpha = 0.35f)
                 )
             ) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
+                Row(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Add Beam",
-                        tint = LoomFlowTheme.colors.onPrimary,
-                        modifier = Modifier.size(26.dp)
-                    )
+                    Icon(Icons.Default.Add, contentDescription = null,
+                        modifier = Modifier.size(21.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("New beam", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -194,155 +193,64 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                     .widthIn(max = 900.dp)
                     .fillMaxWidth()
             ) {
-                val allCount = beams.size
-                val warpedCount = beams.count { it.status == "CREATED" }
-                val storedCount = beams.count { it.status == "WAREHOUSE" }
-                val onLoomCount = beams.count { it.status == "ON_LOOM" }
-                val completedCount = beams.count { it.status == "COMPLETED" }
+                val statusCounts = remember(beams) { warpingHallCounts(beams) }
+                WarpingHallOverview(
+                    counts = statusCounts,
+                    selectedStatus = selectedFilter,
+                    onStatus = { selectedFilter = it }
+                )
 
-                // Dynamic Dashboard and Filters Row
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    StatFilterCard(
-                        title = "All Beams",
-                        count = allCount,
-                        icon = Icons.Default.AllInbox,
-                        isSelected = selectedFilter == "ALL",
-                        color = LoomFlowTheme.colors.onSurface,
-                        onClick = { selectedFilter = "ALL" }
-                    )
-                    StatFilterCard(
-                        title = "Newly Warped",
-                        count = warpedCount,
-                        icon = Icons.Default.Waves,
-                        isSelected = selectedFilter == "CREATED",
-                        color = LoomFlowTheme.colors.primary,
-                        onClick = { selectedFilter = "CREATED" }
-                    )
-                    StatFilterCard(
-                        title = "Stored in Unit",
-                        count = storedCount,
-                        icon = Icons.Default.Warehouse,
-                        isSelected = selectedFilter == "WAREHOUSE",
-                        color = LoomFlowTheme.colors.secondary,
-                        onClick = { selectedFilter = "WAREHOUSE" }
-                    )
-                    StatFilterCard(
-                        title = "On Looms",
-                        count = onLoomCount,
-                        icon = Icons.Default.SettingsInputComponent,
-                        isSelected = selectedFilter == "ON_LOOM",
-                        color = LoomFlowTheme.colors.tertiary,
-                        onClick = { selectedFilter = "ON_LOOM" }
-                    )
-                    StatFilterCard(
-                        title = "Completed",
-                        count = completedCount,
-                        icon = Icons.Default.CheckCircle,
-                        isSelected = selectedFilter == "COMPLETED",
-                        color = LoomFlowTheme.colors.success,
-                        onClick = { selectedFilter = "COMPLETED" }
-                    )
-                }
-
-                // Help guideline banner to make usage perfectly clear
+                // On-demand help stays compact instead of pushing the register down.
                 AnimatedVisibility(
                     visible = showGuidelineBanner,
                     enter = fadeIn() + expandVertically(),
                     exit = fadeOut() + shrinkVertically()
                 ) {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                    Surface(
+                        modifier = Modifier.fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 3.dp)
                             .testTag("guideline_banner_card"),
-                        colors = CardDefaults.cardColors(
-                            containerColor = LoomFlowTheme.colors.primaryContainer.copy(alpha = 0.22f)
-                        ),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, LoomFlowTheme.colors.primary.copy(alpha = 0.22f))
+                        shape = RoundedCornerShape(10.dp),
+                        color = LoomFlowTheme.colors.primaryContainer.copy(alpha = 0.35f)
                     ) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
-                            verticalAlignment = Alignment.Top
+                            modifier = Modifier.fillMaxWidth()
+                                .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .width(4.dp)
-                                    .height(60.dp)
-                                    .align(Alignment.CenterVertically)
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(LoomFlowTheme.colors.primary)
+                            Icon(Icons.Default.Info, contentDescription = null,
+                                tint = LoomFlowTheme.colors.primary,
+                                modifier = Modifier.size(16.dp))
+                            Text(
+                                "Warped → Stored → On loom → Completed. Tap a beam for actions.",
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LoomFlowTheme.colors.onSurfaceVariant
                             )
-
-                            Spacer(modifier = Modifier.width(14.dp))
-
-                            Column(
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Info,
-                                        contentDescription = null,
-                                        tint = LoomFlowTheme.colors.primary,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Text(
-                                        text = "INVENTORY WORKFLOW GUIDE",
-                                        fontFamily = MonoFontFamily,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = LoomFlowTheme.colors.primary,
-                                        letterSpacing = 0.8.sp
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(5.dp))
-                                Text(
-                                    text = "Tap any category filter card above. Warp-beams status pipeline: Newly Warped ➔ Stored in Unit ➔ Installed on Loom ➔ Completed.",
-                                    fontSize = 13.sp,
-                                    lineHeight = 19.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = LoomFlowTheme.colors.onSurfaceVariant
-                                )
-                            }
-
                             IconButton(
                                 onClick = { showGuidelineBanner = false },
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier.size(44.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = "Dismiss guide",
-                                    tint = LoomFlowTheme.colors.onSurfaceVariant.copy(alpha = 0.75f),
-                                    modifier = Modifier.size(18.dp)
-                                )
+                                Icon(Icons.Default.Close, contentDescription = "Hide guide",
+                                    modifier = Modifier.size(17.dp))
                             }
                         }
                     }
                 }
 
-                // Search and Sort Control Bar
+                // Compact search and advanced sort control
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                         .padding(horizontal = 16.dp, vertical = 3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        placeholder = { Text("Search Beam #, machine, location...", fontSize = 13.sp) },
+                        placeholder = { Text("Beam, machine, quality, unit...", fontSize = 13.sp) },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Default.Search,
@@ -370,7 +278,7 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                             focusedBorderColor = LoomFlowTheme.colors.primary,
                             unfocusedBorderColor = LoomFlowTheme.colors.outline.copy(alpha = 0.25f),
                         ),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .weight(1f)
                             .testTag("beam_search_input")
@@ -404,6 +312,33 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                     }
                 }
 
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .padding(horizontal = 17.dp, vertical = 1.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "${filteredBeams.size} of ${beams.size} beams",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = LoomFlowTheme.colors.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                            .testTag("warping_results_count")
+                    )
+                    if (selectedFilter != "ALL" || searchQuery.isNotBlank() ||
+                        selectedYarnFilter != "ALL" || sortBy != "DATE_DESC") {
+                        TextButton(
+                            modifier = Modifier.heightIn(min = 38.dp)
+                                .testTag("warping_clear_filters"),
+                            onClick = {
+                                selectedFilter = "ALL"
+                                searchQuery = ""
+                                selectedYarnFilter = "ALL"
+                                sortBy = "DATE_DESC"
+                            }
+                        ) { Text("Clear filters", fontSize = 12.sp) }
+                    }
+                }
+
                 if (showFilterSortDialog) {
                     AlertDialog(
                         onDismissRequest = { showFilterSortDialog = false },
@@ -430,8 +365,10 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                         text = {
                             val dynamicYarnTypes = remember(beams) { listOf("ALL") + beams.map { it.beamType }.distinct().sorted() }
                             Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                                modifier = Modifier.fillMaxWidth()
+                                    .heightIn(max = 450.dp)
+                                    .verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(9.dp)
                             ) {
                                 Text(
                                     text = "SORT BY:",
@@ -542,10 +479,10 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                         state = lazyListState,
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .padding(horizontal = 16.dp, vertical = 3.dp)
                             .testTag("beams_lazy_column"),
                         contentPadding = PaddingValues(bottom = LocalBottomBarClearance.current),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(filteredBeams, key = { it.id }) { beam ->
                             BeamListItem(
@@ -1899,7 +1836,7 @@ fun BeamListItem(
 ) {
     val formatter = remember { SimpleDateFormat("dd/MM/yyyy hh:mm a", Locale.getDefault()) }
     val formattedDate = remember(beam.createdTime) { formatter.format(Date(beam.createdTime)) }
-    var isExpanded by remember { mutableStateOf(false) }
+    var isExpanded by rememberSaveable(beam.id) { mutableStateOf(false) }
 
     val elapsedText = remember(beam.createdTime) {
         val diff = System.currentTimeMillis() - beam.createdTime
@@ -1927,31 +1864,26 @@ fun BeamListItem(
             .fillMaxWidth()
             .testTag("beam_card_${beam.id}")
             .clickable { isExpanded = !isExpanded },
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = LoomFlowTheme.colors.surface),
         border = BorderStroke(
             width = if (isExpanded) 1.5.dp else 1.dp,
             color = if (isExpanded) LoomFlowTheme.colors.primary else LoomFlowTheme.colors.outlineVariant
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isExpanded) 3.dp else 1.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isExpanded) 1.dp else 0.dp)
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
-            // Header Row
+        Column(modifier = Modifier.padding(12.dp)) {
+            // Compact scan-friendly header; all beam actions remain in expanded details.
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
+                Surface(
+                    shape = RoundedCornerShape(9.dp),
+                    color = statusTint.copy(alpha = 0.13f)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .background(statusTint.copy(alpha = 0.14f), RoundedCornerShape(12.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
+                    Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = when (beam.status) {
                                 "CREATED" -> Icons.Default.Waves
@@ -1961,126 +1893,82 @@ fun BeamListItem(
                                 else -> Icons.Default.Inventory
                             },
                             contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                            tint = statusTint
+                            tint = statusTint,
+                            modifier = Modifier.size(18.dp)
                         )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = "Beam ${beam.beamNumber}",
-                            fontFamily = DisplayFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            color = LoomFlowTheme.colors.onSurface,
-                            fontSize = 18.sp
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = "Fiber: ",
-                                fontSize = 13.sp,
-                                color = LoomFlowTheme.colors.onSurfaceVariant
-                            )
-                            Text(
-                                text = beam.beamType,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = LoomFlowTheme.colors.primary
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Box(
-                                modifier = Modifier
-                                    .size(3.5.dp)
-                                    .background(LoomFlowTheme.colors.outline, CircleShape)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = elapsedText,
-                                fontSize = 13.sp,
-                                color = LoomFlowTheme.colors.onSurfaceVariant
-                            )
-                        }
                     }
                 }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
+                Text(
+                    text = "Beam " + beam.beamNumber,
+                    modifier = Modifier.weight(1f),
+                    fontFamily = DisplayFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    color = LoomFlowTheme.colors.onSurface,
+                    fontSize = 17.sp,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
                 Surface(
-                    color = statusTint.copy(alpha = 0.14f),
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(
-                        width = 1.dp,
-                        color = statusTint.copy(alpha = 0.35f)
-                    )
+                    color = statusTint.copy(alpha = 0.12f),
+                    shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(
-                        text = when (beam.status) {
-                            "CREATED" -> "Newly Warped"
-                            "WAREHOUSE" -> "Stored in Unit"
-                            "ON_LOOM" -> "On Loom"
-                            "COMPLETED" -> "Completed"
-                            else -> "Unknown"
+                        when (beam.status) {
+                            "CREATED" -> "Warped"
+                            "WAREHOUSE" -> "Stored"
+                            "ON_LOOM" -> "On loom"
+                            "COMPLETED" -> "Done"
+                            else -> beam.status
                         },
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                        fontFamily = MonoFontFamily,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = statusTint
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = statusTint,
+                        maxLines = 1
                     )
                 }
+                Icon(
+                    imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp
+                        else Icons.Default.KeyboardArrowDown,
+                    contentDescription = if (isExpanded) "Collapse beam" else "Expand beam",
+                    tint = LoomFlowTheme.colors.onSurfaceVariant,
+                    modifier = Modifier.size(19.dp)
+                )
             }
-
-            // Compact collapsed helper info row
+            Spacer(Modifier.height(5.dp))
+            Text(
+                text = "${beam.beamType}  ·  Machine ${beam.warpingMachineId}  ·  $elapsedText",
+                style = MaterialTheme.typography.bodySmall,
+                color = LoomFlowTheme.colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
             if (!isExpanded) {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(Modifier.height(7.dp))
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(LoomFlowTheme.colors.surfaceVariant.copy(alpha = 0.3f))
-                        .padding(horizontal = 12.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Icon(Icons.Default.Layers, contentDescription = null, modifier = Modifier.size(14.dp), tint = LoomFlowTheme.colors.primary)
-                        Text(
-                            "${beam.ends} Ends",
-                            fontFamily = MonoFontFamily,
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = LoomFlowTheme.colors.onSurface
-                        )
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Icon(Icons.Default.Build, contentDescription = null, modifier = Modifier.size(14.dp), tint = LoomFlowTheme.colors.secondary)
-                        Text(
-                            "${beam.totalCuts} Cuts",
-                            fontFamily = MonoFontFamily,
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = LoomFlowTheme.colors.onSurface
-                        )
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(14.dp), tint = LoomFlowTheme.colors.success)
-                        Text(
-                            "₹${beam.operatorRate}",
-                            fontFamily = MonoFontFamily,
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = LoomFlowTheme.colors.onSurface
-                        )
-                    }
-                    Spacer(modifier = Modifier.weight(1f))
-
-                    Icon(
-                        imageVector = Icons.Default.KeyboardArrowDown,
-                        contentDescription = "Expand",
-                        tint = LoomFlowTheme.colors.primary.copy(alpha = 0.7f),
-                        modifier = Modifier.size(20.dp)
+                    Text(
+                        "${beam.ends} ends",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = LoomFlowTheme.colors.onSurface
+                    )
+                    Text(
+                        "${beam.totalCuts} planned cuts",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = LoomFlowTheme.colors.onSurface
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        "Details",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = LoomFlowTheme.colors.primary
                     )
                 }
+                Spacer(Modifier.height(7.dp))
+                WarpingBeamProgress(beamTakas, beam.totalCuts)
             }
 
             // Collapsible fully-detailed section
@@ -2735,12 +2623,12 @@ fun CreateBeamDialog(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
-                        text = "Warp New Warp-Beam",
+                        text = "New warp beams",
                         fontWeight = FontWeight.Bold,
                         style = LoomFlowTheme.typography.titleMedium
                     )
                     Text(
-                        text = "Industrial Loom Beam Production",
+                        text = "Record machine, quality and batch",
                         style = LoomFlowTheme.typography.bodySmall,
                         color = LoomFlowTheme.colors.onSurfaceVariant.copy(alpha = 0.7f),
                         fontWeight = FontWeight.Medium
@@ -2750,7 +2638,7 @@ fun CreateBeamDialog(
         },
         text = {
             Column(
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
@@ -2773,7 +2661,7 @@ fun CreateBeamDialog(
                 } else {
                     // 1st: SELECT WARPING MACHINE
                     Text(
-                        text = "1. SELECT WARPING MACHINE",
+                        text = "1. WARPING MACHINE",
                         style = LoomFlowTheme.typography.labelSmall,
                         color = LoomFlowTheme.colors.primary,
                         fontWeight = FontWeight.Bold,
@@ -2831,7 +2719,7 @@ fun CreateBeamDialog(
 
                     // 2nd: SELECT BEAM TYPE
                     Text(
-                        text = "2. SELECT FIBER MATERIAL CLASS",
+                        text = "2. BEAM QUALITY",
                         style = LoomFlowTheme.typography.labelSmall,
                         color = LoomFlowTheme.colors.primary,
                         fontWeight = FontWeight.Bold,
@@ -3006,7 +2894,7 @@ fun CreateBeamDialog(
 
                     // 3rd: SELECT ENTRY DATE - Custom Outlined look
                     Text(
-                        text = "3. ENTRY DATE",
+                        text = "3. WARPING DATE",
                         style = LoomFlowTheme.typography.labelSmall,
                         color = LoomFlowTheme.colors.primary,
                         fontWeight = FontWeight.Bold,
@@ -3058,7 +2946,7 @@ fun CreateBeamDialog(
 
                     // 4th: BATCH QUANTITY INDICATION
                     Text(
-                        text = "4. QUANTITY",
+                        text = "4. BATCH QUANTITY",
                         style = LoomFlowTheme.typography.labelSmall,
                         color = LoomFlowTheme.colors.primary,
                         fontWeight = FontWeight.Bold,
@@ -3097,7 +2985,7 @@ fun CreateBeamDialog(
                                     quantityInput = newValue
                                 }
                             },
-                            label = { Text("Batch Quantity (Beams count to make)") },
+                            label = { Text("Number of beams") },
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("batch_quantity_input"),
@@ -3137,7 +3025,7 @@ fun CreateBeamDialog(
 
                     // 5th: BEAM ID AUTO-NUMBERED
                     Text(
-                        text = "5. BEAM ID CONFIGURATION",
+                        text = "5. STARTING BEAM NUMBER",
                         style = LoomFlowTheme.typography.labelSmall,
                         color = LoomFlowTheme.colors.primary,
                         fontWeight = FontWeight.Bold,
@@ -3149,7 +3037,7 @@ fun CreateBeamDialog(
                             beamId = it
                             errorText = null
                         },
-                        label = { Text("Beam ID (Auto-Generated / Editable)") },
+                        label = { Text("First beam number (editable)") },
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("beam_id_input"),

@@ -19,6 +19,9 @@ import com.example.ui.BusinessCard
 import com.example.ui.BusinessBottomBar
 import com.example.ui.BusinessPageHeader
 import com.example.ui.BusinessLoomMap
+import com.example.ui.WarpingHallOverview
+import com.example.ui.warpingHallCounts
+import com.example.data.Beam
 import com.example.data.Powerloom
 import com.example.ui.BusinessInput
 import com.example.ui.businessDayRange
@@ -137,6 +140,31 @@ class BusinessEditionUiTest {
         composeRule.runOnIdle { assertEquals(1, actionCount) }
         composeRule.onNodeWithTag("nav_item_selected_looms").assertExists()
         composeRule.onNodeWithTag("nav_item_more").assertExists()
+    }
+
+    @Test
+    fun warpingHallDashboardFiltersByRecordedBeamStatus() {
+        val sample = listOf(
+            Beam("B1", "1001", "M1", "Cotton", "CREATED", dateString = "11-2026"),
+            Beam("B2", "1002", "M1", "Cotton", "WAREHOUSE", dateString = "11-2026")
+        )
+        var selected = "ALL"
+        composeRule.setContent {
+            var active by remember { mutableStateOf("ALL") }
+            LoomFlowTheme {
+                WarpingHallOverview(
+                    counts = warpingHallCounts(sample),
+                    selectedStatus = active,
+                    onStatus = {
+                        selected = it
+                        active = it
+                    }
+                )
+            }
+        }
+        composeRule.onNodeWithTag("warping_flow_overview").assertExists()
+        composeRule.onNodeWithTag("warping_filter_CREATED").performClick()
+        composeRule.runOnIdle { assertEquals("CREATED", selected) }
     }
 
     @Test
