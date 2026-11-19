@@ -1,46 +1,85 @@
 package com.example.ui
 
+import android.content.Context
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.material.icons.filled.ZoomOut
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import com.example.data.Beam
 import com.example.data.Powerloom
 import com.example.ui.theme.LoomFlowTheme
 
-/**
- * Interactive factory-floor visualization using saved loom-beam assignments.
- * Status does NOT represent actual running or stoppage without sensor data.
- */
+/** The floor map represents assignments, not actual machine running status. */
+internal val businessLoomDisplayChoices = listOf("10", "20", "50", "All")
+internal val businessLoomColumnChoices = listOf(4, 5, 6, 8, 10)
+
+internal fun businessSortedLoomsForUnit(looms: List<Powerloom>, unit: String): List<Powerloom> =
+    looms.filter { it.unitId == unit }.sortedWith(
+        compareBy<Powerloom> { it.loomNumber.toIntOrNull() ?: Int.MAX_VALUE }
+            .thenBy { it.loomNumber }
+    )
+
+internal fun businessVisibleLooms(looms: List<Powerloom>, choice: String): List<Powerloom> =
+    if (choice == "All") looms else looms.take(
+        choice.toIntOrNull()?.takeIf { it > 0 } ?: 20
+    )
+
 @Composable
 fun BusinessLoomMap(
     looms: List<Powerloom>,
@@ -48,131 +87,352 @@ fun BusinessLoomMap(
     remainingCuts: Map<String, Int>,
     onManage: () -> Unit
 ) {
-    val units = remember(looms) { looms.map { it.unitId }.distinct().sorted() }
-    var unit by rememberSaveable { mutableStateOf<String?>(null) }
-    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    val currentUnit = unit?.takeIf { it in units } ?: units.firstOrNull().orEmpty()
-    val displayed = remember(looms, currentUnit) {
-        looms.filter { it.unitId == currentUnit }.sortedWith(
-            compareBy<Powerloom> { it.loomNumber.toIntOrNull() ?: Int.MAX_VALUE }
-                .thenBy { it.loomNumber }
-        )
-    }
-    val shown = if (expanded) displayed else displayed.take(25)
-    val selected = shown.find { it.id == selectedId }
-    val selectedBeam = selected?.activeBeamId?.let { beamsById[it] }
     val colors = LoomFlowTheme.colors
+    val context = LocalContext.current
+    val prefs = remember(context) {
+        context.getSharedPreferences("business_floor_map_layout", Context.MODE_PRIVATE)
+    }
+    val units = remember(looms) { looms.map { it.unitId }.distinct().sorted() }
+    var requestedUnit by rememberSaveable { mutableStateOf(prefs.getString("unit", null)) }
+    val unit = requestedUnit?.takeIf { it in units } ?: units.firstOrNull().orEmpty()
+    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var fullscreen by rememberSaveable { mutableStateOf(false) }
 
-    BusinessCard {
-        BusinessSection("Interactive loom map",
-            if (units.isEmpty()) "No units" else currentUnit + " · " + displayed.size + " looms")
+    // Each unit has its own layout; reselecting a unit restores its last-used settings.
+    var countChoice by rememberSaveable(unit) {
+        mutableStateOf(prefs.getString("count_$unit", "20")
+            ?.takeIf { it in businessLoomDisplayChoices } ?: "20")
+    }
+    var columnChoice by rememberSaveable(unit) {
+        mutableIntStateOf(prefs.getInt("columns_$unit", 5)
+            .takeIf { it in businessLoomColumnChoices } ?: 5)
+    }
+    var cellSize by rememberSaveable(unit) {
+        mutableIntStateOf(prefs.getInt("cell_$unit", 70).coerceIn(56, 110))
+    }
+    LaunchedEffect(unit, requestedUnit, countChoice, columnChoice, cellSize) {
+        if (unit.isNotEmpty()) {
+            prefs.edit().putString("unit", unit)
+                .putString("count_$unit", countChoice)
+                .putInt("columns_$unit", columnChoice)
+                .putInt("cell_$unit", cellSize)
+                .apply()
+        }
+    }
+
+    val ordered = remember(looms, unit) { businessSortedLoomsForUnit(looms, unit) }
+    val shown = remember(ordered, countChoice) { businessVisibleLooms(ordered, countChoice) }
+    val selected = shown.firstOrNull { it.id == selectedId }
+    val selectedBeam = selected?.activeBeamId?.let { beamsById[it] }
+    val mounted = ordered.count { it.activeBeamId != null }
+
+    BusinessCard(modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Factory floor", style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold, color = colors.onSurface)
+                Text(
+                    if (units.isEmpty()) "No configured loom units"
+                    else "$unit · ${ordered.size} looms · $mounted mounted",
+                    fontSize = 12.sp, color = colors.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (units.isNotEmpty()) {
+                IconButton(
+                    onClick = { fullscreen = true },
+                    modifier = Modifier.testTag("loom_map_fullscreen")
+                ) {
+                    Icon(Icons.Default.Fullscreen, contentDescription = "Expand floor map")
+                }
+            }
+        }
         if (units.isEmpty()) {
-            Text("Set up a powerloom unit to see your floor map.",
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant)
+            Text("Add powerloom units in Factory Setup to view the floor map.",
+                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             TextButton(onClick = onManage) { Text("Configure looms") }
         } else {
-            BusinessFilters(units, currentUnit) {
-                unit = it
+            BusinessFilters(units, unit) {
+                requestedUnit = it
                 selectedId = null
             }
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                shown.chunked(5).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.fillMaxWidth()) {
+            BusinessLoomChoices("Show", businessLoomDisplayChoices, countChoice, {
+                countChoice = it
+            }, "loom_map_count")
+            BusinessLoomChoices("Columns", businessLoomColumnChoices.map(Int::toString),
+                columnChoice.toString(), {
+                    columnChoice = it.toInt()
+                }, "loom_map_columns")
+
+            BusinessLoomGrid(
+                shown, beamsById, remainingCuts, columnChoice, cellSize.dp,
+                selectedId, onSelect = { selectedId = if (selectedId == it) null else it },
+                modifier = Modifier.fillMaxWidth().height(252.dp)
+            )
+            Text(
+                "Swipe sideways to view columns · scroll down for more rows",
+                fontSize = 11.sp, color = colors.onSurfaceVariant,
+                modifier = Modifier.testTag("loom_map_scroll_hint")
+            )
+            BusinessLoomLegend()
+            BusinessLoomDetails(selected, selectedBeam, remainingCuts, onManage)
+        }
+    }
+
+    if (fullscreen && units.isNotEmpty()) {
+        Dialog(
+            onDismissRequest = { fullscreen = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .testTag("loom_map_fullscreen_dialog"),
+                color = colors.background
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("$unit — Floor map",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${shown.size} of ${ordered.size} looms · $mounted mounted",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant)
+                        }
+                        IconButton(
+                            onClick = { fullscreen = false },
+                            modifier = Modifier.testTag("loom_map_close_fullscreen")
+                        ) {
+                            Icon(Icons.Default.Close, contentDescription = "Close floor map")
+                        }
+                    }
+                    BusinessLoomChoices(
+                        "Show", businessLoomDisplayChoices, countChoice,
+                        { countChoice = it }, "loom_full_count"
+                    )
+                    BusinessLoomChoices(
+                        "Columns", businessLoomColumnChoices.map(Int::toString),
+                        columnChoice.toString(), { columnChoice = it.toInt() },
+                        "loom_full_columns"
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Zoom", modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.labelMedium)
+                        IconButton(
+                            onClick = { cellSize = (cellSize - 10).coerceAtLeast(56) },
+                            enabled = cellSize > 56,
+                            modifier = Modifier.testTag("loom_map_zoom_out")
+                        ) {
+                            Icon(Icons.Default.ZoomOut, contentDescription = "Zoom out")
+                        }
+                        Text("${(cellSize * 100) / 70}%", fontSize = 12.sp,
+                            color = colors.onSurfaceVariant)
+                        IconButton(
+                            onClick = { cellSize = (cellSize + 10).coerceAtMost(110) },
+                            enabled = cellSize < 110,
+                            modifier = Modifier.testTag("loom_map_zoom_in")
+                        ) {
+                            Icon(Icons.Default.ZoomIn, contentDescription = "Zoom in")
+                        }
+                    }
+                    BusinessLoomGrid(
+                        shown, beamsById, remainingCuts, columnChoice, cellSize.dp,
+                        selectedId, onSelect = {
+                            selectedId = if (selectedId == it) null else it
+                        },
+                        modifier = Modifier.fillMaxWidth().weight(1f)
+                    )
+                    BusinessLoomLegend()
+                    BusinessLoomDetails(selected, selectedBeam, remainingCuts, onManage)
+                }
+            }
+        }
+    }
+}
+
+/** Small horizontal chips are discoverable without replacing the entire map screen. */
+@Composable
+private fun BusinessLoomChoices(
+    heading: String,
+    choices: List<String>,
+    selected: String,
+    choose: (String) -> Unit,
+    tagPrefix: String
+) {
+    Row(verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(heading, color = LoomFlowTheme.colors.onSurfaceVariant,
+            fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(choices, key = { it }) { choice ->
+                FilterChip(
+                    selected = choice == selected,
+                    onClick = { choose(choice) },
+                    label = { Text(choice, fontSize = 12.sp) },
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.testTag(tagPrefix + "_" + choice)
+                )
+            }
+        }
+    }
+}
+
+/** Two-axis scroll with lazy vertical row composition; suitable for long 90+ loom units. */
+@Composable
+private fun BusinessLoomGrid(
+    looms: List<Powerloom>,
+    beamsById: Map<String, Beam>,
+    remainingCuts: Map<String, Int>,
+    columns: Int,
+    cellWidth: Dp,
+    selectedId: String?,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = LoomFlowTheme.colors
+    val gap = 6.dp
+    val boardWidth = cellWidth * columns + gap * (columns - 1) + 16.dp
+    val rows = remember(looms, columns) { looms.chunked(columns) }
+    Box(
+        modifier = modifier.clip(RoundedCornerShape(13.dp))
+            .background(colors.surfaceVariant.copy(alpha = 0.55f))
+            .testTag("loom_map_grid")
+    ) {
+        Box(Modifier.fillMaxSize().horizontalScroll(rememberScrollState())) {
+            LazyColumn(
+                modifier = Modifier.width(boardWidth).fillMaxHeight().padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(gap)
+            ) {
+                itemsIndexed(
+                    rows,
+                    key = { _, row -> row.firstOrNull()?.id ?: "empty_row" }
+                ) { _, row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                         row.forEach { loom ->
                             val beam = loom.activeBeamId?.let { beamsById[it] }
                             val left = beam?.let { remainingCuts[it.id] }
-                            val base = when {
-                                beam == null -> colors.surfaceVariant
+                            val statusColor = when {
+                                beam == null -> colors.surface
                                 left == 0 -> colors.primaryContainer
                                 else -> colors.secondaryContainer
                             }
-                            val selected = selectedId == loom.id
+                            val isSelected = selectedId == loom.id
                             val surface by animateColorAsState(
-                                targetValue = if (selected) colors.primary else base,
-                                animationSpec = tween(180), label = "loom-cell"
+                                targetValue = if (isSelected) colors.primary else statusColor,
+                                animationSpec = tween(170),
+                                label = "loom_status_cell"
                             )
-                            val foreground = if (selected) colors.onPrimary
-                                else colors.onSurface
+                            val foreground = if (isSelected) colors.onPrimary else colors.onSurface
                             Column(
-                                modifier = Modifier.weight(1f).height(61.dp)
-                                    .background(surface, RoundedCornerShape(9.dp))
-                                    .clickable(role = Role.Button) {
-                                        selectedId = if (selectedId == loom.id) null else loom.id
-                                    }
+                                modifier = Modifier.width(cellWidth).height(cellWidth * 0.86f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(surface)
+                                    .clickable(role = Role.Button) { onSelect(loom.id) }
                                     .testTag("loom_map_" + loom.id)
                                     .semantics {
                                         contentDescription = "Loom " + loom.loomNumber +
-                                            if (beam == null) ", available" else ", beam mounted"
+                                            if (beam == null) ", available"
+                                            else ", beam mounted"
                                     }
-                                    .padding(vertical = 8.dp, horizontal = 2.dp),
+                                    .padding(vertical = 6.dp, horizontal = 2.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text(loom.loomNumber, fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp, color = foreground, maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis)
+                                Text(loom.loomNumber,
+                                    fontSize = 14.sp, lineHeight = 17.sp,
+                                    fontWeight = FontWeight.Bold, color = foreground,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(
                                     when {
-                                        beam == null -> "Empty"
-                                        left == 0 -> "Done"
-                                        else -> "Beam"
+                                        beam == null -> "Available"
+                                        left == 0 -> "Cuts done"
+                                        else -> "Mounted"
                                     },
-                                    fontSize = 10.sp, color = foreground, maxLines = 1
+                                    fontSize = 9.sp, lineHeight = 11.sp,
+                                    color = foreground, maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
-                        repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
-            if (displayed.size > 25) {
-                TextButton(
-                    onClick = {
-                        expanded = !expanded
-                        if (!expanded) selectedId = null
-                    },
-                    modifier = Modifier.testTag("loom_map_expand")
-                ) {
-                    Text(if (expanded) "Show first 25 looms"
-                        else "Show all " + displayed.size + " looms")
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(13.dp)) {
-                Text("■ Available", fontSize = 11.sp,
+        }
+    }
+}
+
+@Composable
+private fun BusinessLoomLegend() {
+    val colors = LoomFlowTheme.colors
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text("■ Available", fontSize = 11.sp, color = colors.onSurfaceVariant)
+        Text("■ Mounted", fontSize = 11.sp, color = colors.secondary)
+        Text("■ Cuts done", fontSize = 11.sp, color = colors.primary)
+    }
+}
+
+@Composable
+private fun BusinessLoomDetails(
+    loom: Powerloom?,
+    beam: Beam?,
+    remainingCuts: Map<String, Int>,
+    onManage: () -> Unit
+) {
+    val colors = LoomFlowTheme.colors
+    if (loom == null) {
+        Text("Tap any loom for its beam, quality and production progress.",
+            fontSize = 12.sp, color = colors.onSurfaceVariant)
+        return
+    }
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(colors.surfaceVariant)
+            .padding(12.dp)
+            .testTag("loom_map_selected_detail"),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Loom ${loom.loomNumber} · ${loom.unitId}",
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            TextButton(onClick = onManage) { Text("Manage") }
+        }
+        if (beam == null) {
+            Text("No beam assigned", style = MaterialTheme.typography.bodySmall)
+        } else {
+            Text("Beam ${beam.beamNumber} · ${beam.beamType}",
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val remaining = remainingCuts[beam.id]
+            if (remaining != null && beam.totalCuts > 0) {
+                val produced = (beam.totalCuts - remaining).coerceIn(0, beam.totalCuts)
+                Text("Produced $produced of ${beam.totalCuts} TAKAs · $remaining remaining",
+                    style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant)
-                Text("■ Mounted", fontSize = 11.sp,
-                    color = colors.secondary)
-                Text("■ Cuts done", fontSize = 11.sp,
-                    color = colors.primary)
-            }
-            if (selected != null) {
-                Row(
-                    modifier = Modifier.fillMaxWidth()
-                        .background(colors.surfaceVariant, RoundedCornerShape(10.dp))
-                        .padding(12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Box(
+                    modifier = Modifier.fillMaxWidth().height(5.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(colors.primaryContainer)
                 ) {
-                    Column(modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Loom " + selected.loomNumber + " · " + selected.unitId,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold)
-                        Text(
-                            if (selectedBeam == null) "No beam mounted"
-                            else "Beam " + selectedBeam.beamNumber + " · " +
-                                (remainingCuts[selectedBeam.id] ?: 0) + " remaining cuts",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.onSurfaceVariant
-                        )
-                    }
-                    TextButton(onClick = onManage) { Text("Open") }
+                    Box(
+                        modifier = Modifier.fillMaxWidth(produced.toFloat() / beam.totalCuts)
+                            .height(5.dp).background(colors.secondary)
+                    )
                 }
             } else {
-                Text("Tap a loom to view its assigned beam and remaining cuts.",
+                Text("Production progress unavailable",
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant)
             }
