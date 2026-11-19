@@ -194,20 +194,13 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
             ) {
-            Text(
-                text = when (activeTabSetting) {
-                    "MACHINES" -> "Warping machines"
-                    "LOOMS" -> "Powerloom units"
-                    "BEAM_TYPES" -> "Beam types & qualities"
-                    "HAMAL_RATES" -> "Workers, galas & rates"
-                    "BACKUP" -> "Backup & restore"
-                    "BULK_IMPORT" -> "Bulk data entry"
-                    else -> "Factory help"
-                },
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(vertical = 4.dp),
-                color = LoomFlowTheme.colors.onSurface
+            FactoryEditorHeader(
+                section = activeTabSetting,
+                machines = machines.size,
+                looms = powerlooms.size,
+                beamTypes = beamTypes.size,
+                workers = hamalWorkers.size,
+                galas = galaRates.size
             )
             if (activeTabSetting == "MACHINES") {
                 LazyColumn(
@@ -224,7 +217,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                 containerColor = LoomFlowTheme.colors.surface,
                                 contentColor = LoomFlowTheme.colors.onSurface
                             ),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(14.dp),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                         ) {
                             Column(modifier = Modifier.padding(13.dp)) {
@@ -245,14 +238,14 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                     }
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Text(
-                                        "Warping machine",
+                                        "Register warping machine",
                                         fontFamily = DisplayFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 17.sp,
                                         color = LoomFlowTheme.colors.onSurface
                                     )
                                 }
-                                Spacer(modifier = Modifier.height(14.dp))
+                                Spacer(modifier = Modifier.height(9.dp))
 
                                 val nameError = remember(machineNameInput) {
                                     if (machineNameInput.isNotEmpty() && machineNameInput.trim().isEmpty()) {
@@ -435,7 +428,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                     )
                                 }
 
-                                Spacer(modifier = Modifier.height(12.dp))
+                                Spacer(modifier = Modifier.height(8.dp))
 
                                 Button(
                                     onClick = {
@@ -589,7 +582,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                 containerColor = LoomFlowTheme.colors.surface,
                                 contentColor = LoomFlowTheme.colors.onSurface
                             ),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(14.dp),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                         ) {
                             Column(modifier = Modifier.padding(13.dp)) {
@@ -610,14 +603,14 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                     }
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Text(
-                                        "Add powerlooms to a unit",
+                                        "Powerloom setup",
                                         fontFamily = DisplayFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 17.sp,
                                         color = LoomFlowTheme.colors.onSurface
                                     )
                                 }
-                                Spacer(modifier = Modifier.height(14.dp))
+                                Spacer(modifier = Modifier.height(9.dp))
 
                                 // Toggle Pills for SINGLE vs BULK registration
                                 Row(
@@ -852,7 +845,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                     )
                                 }
 
-                                Spacer(modifier = Modifier.height(14.dp))
+                                Spacer(modifier = Modifier.height(9.dp))
 
                                 Button(
                                     onClick = {
@@ -919,7 +912,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
 
                     if (groupedPowerlooms.isEmpty()) {
                         item {
-                            Text("No powerlooms saved yet.", color = LoomFlowTheme.colors.onSurfaceVariant, fontSize = 13.5.sp)
+                            Text("No looms configured. Add a single loom or create a numbered range above.", color = LoomFlowTheme.colors.onSurfaceVariant, fontSize = 13.5.sp)
                         }
                     } else {
                         groupedPowerlooms.forEach { (unitId, looms) ->
@@ -1066,7 +1059,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                 containerColor = LoomFlowTheme.colors.surface,
                                 contentColor = LoomFlowTheme.colors.onSurface
                             ),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(14.dp),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                         ) {
                             Column(modifier = Modifier.padding(13.dp)) {
@@ -1087,14 +1080,14 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                     }
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Text(
-                                        "Beam quality configuration",
+                                        "Fabric & beam quality",
                                         fontFamily = DisplayFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 17.sp,
                                         color = LoomFlowTheme.colors.onSurface
                                     )
                                 }
-                                Spacer(modifier = Modifier.height(14.dp))
+                                Spacer(modifier = Modifier.height(9.dp))
 
                                 OutlinedTextField(
                                     textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
@@ -1204,7 +1197,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                     )
                                 }
 
-                                Spacer(modifier = Modifier.height(12.dp))
+                                Spacer(modifier = Modifier.height(8.dp))
 
                                 Button(
                                     onClick = {
@@ -1249,7 +1242,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
 
                     if (beamTypes.isEmpty()) {
                         item {
-                            Text("No beam types configured.", color = LoomFlowTheme.colors.onSurfaceVariant, fontSize = 13.5.sp)
+                            Text("No fabric qualities yet. Add a quality above to set ends, default cuts and operator rate.", color = LoomFlowTheme.colors.onSurfaceVariant, fontSize = 13.5.sp)
                         }
                     } else {
                         items(beamTypes, key = { it.name }) { type ->
@@ -1315,7 +1308,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                 containerColor = LoomFlowTheme.colors.surface,
                                 contentColor = LoomFlowTheme.colors.onSurface
                             ),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(14.dp),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                         ) {
                             Column(modifier = Modifier.padding(13.dp)) {
@@ -1336,7 +1329,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                     }
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Text(
-                                        "Gala transport rate",
+                                        "Gala-wise hamal rate",
                                         fontFamily = DisplayFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 17.sp,
@@ -1352,7 +1345,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                 )
 
                                 if (knownGalaNames.isNotEmpty()) {
-                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Spacer(modifier = Modifier.height(8.dp))
                                     Text(
                                         text = "QUICK SELECT DETECTED GALA",
                                         fontFamily = MonoFontFamily,
@@ -1431,7 +1424,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                     )
                                 }
 
-                                Spacer(modifier = Modifier.height(12.dp))
+                                Spacer(modifier = Modifier.height(8.dp))
                                 Button(
                                     onClick = {
                                         val cleanGala = galaNameInput.trim()
@@ -1471,7 +1464,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
 
                     if (galaRates.isEmpty()) {
                         item {
-                            Text("No Gala rates configured yet.", color = LoomFlowTheme.colors.onSurfaceVariant, fontSize = 13.5.sp)
+                            Text("No gala rates saved. Set a rate above to use it during beam transport.", color = LoomFlowTheme.colors.onSurfaceVariant, fontSize = 13.5.sp)
                         }
                     } else {
                         items(galaRates, key = { it.galaName }) { config ->
@@ -1545,7 +1538,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                 containerColor = LoomFlowTheme.colors.surface,
                                 contentColor = LoomFlowTheme.colors.onSurface
                             ),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(14.dp),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                         ) {
                             Column(modifier = Modifier.padding(13.dp)) {
@@ -1580,7 +1573,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                     lineHeight = 19.sp,
                                     color = LoomFlowTheme.colors.onSurfaceVariant
                                 )
-                                Spacer(modifier = Modifier.height(12.dp))
+                                Spacer(modifier = Modifier.height(8.dp))
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1629,7 +1622,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                 }
 
                                 if (hamalWorkers.isNotEmpty()) {
-                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Spacer(modifier = Modifier.height(8.dp))
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -1707,7 +1700,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                 containerColor = LoomFlowTheme.colors.surface,
                                 contentColor = LoomFlowTheme.colors.onSurface
                             ),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(14.dp),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant)
                         ) {
                             Column(modifier = Modifier.padding(13.dp)) {
@@ -1942,7 +1935,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                             ),
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.secondary.copy(alpha = 0.28f))
                         ) {
-                            Column(modifier = Modifier.padding(18.dp)) {
+                            Column(modifier = Modifier.padding(12.dp)) {
                                 Text(
                                     text = if (importType == "BEAMS") "📋 Supported Excel Column Order (Warping Beams)" else "📋 Supported Excel Column Order (Weaving Logs)",
                                     fontFamily = DisplayFontFamily,
@@ -1961,7 +1954,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                     lineHeight = 20.sp,
                                     color = LoomFlowTheme.colors.onSurface
                                 )
-                                Spacer(modifier = Modifier.height(12.dp))
+                                Spacer(modifier = Modifier.height(8.dp))
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -2158,7 +2151,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                         .clip(RoundedCornerShape(12.dp)),
                                     contentScale = ContentScale.Crop
                                 )
-                                Spacer(modifier = Modifier.height(14.dp))
+                                Spacer(modifier = Modifier.height(9.dp))
                                 Text(
                                     text = "Interactive Welcome Tour",
                                     fontFamily = DisplayFontFamily,
@@ -2236,7 +2229,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                             border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Column(modifier = Modifier.padding(18.dp)) {
+                            Column(modifier = Modifier.padding(12.dp)) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(12.dp)
