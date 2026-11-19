@@ -165,6 +165,8 @@ fun FactoryTraceScreen(viewModel: TextileViewModel) {
 
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        // Host Scaffold already owns system bars and navigation insets.
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         topBar = {
             AtelierTopBar(
                 eyebrow = "Factory operations",
