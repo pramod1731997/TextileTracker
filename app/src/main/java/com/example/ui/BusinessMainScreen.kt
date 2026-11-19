@@ -1,5 +1,7 @@
 package com.example.ui
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -64,6 +66,7 @@ fun BusinessMainScreen(viewModel: TextileViewModel = viewModel()) {
     val wide = LocalConfiguration.current.screenWidthDp >= 600
     val firstTime by viewModel.isFirstTimeUser.collectAsStateWithLifecycle()
     val colors = LoomFlowTheme.colors
+    val animationsEnabled = rememberBusinessAnimationsEnabled()
 
     LaunchedEffect(viewModel,context) {
         viewModel.operationErrors.collect { error ->
@@ -135,12 +138,21 @@ fun BusinessMainScreen(viewModel: TextileViewModel = viewModel()) {
                     startDestination="home",
                     modifier=Modifier.weight(1f).fillMaxHeight(),
                     enterTransition={
-                        fadeIn(tween(190))+
-                            slideInHorizontally(initialOffsetX={it/12},animationSpec=tween(190))
+                        if (animationsEnabled) {
+                            fadeIn(tween(180)) + slideInHorizontally(
+                                initialOffsetX={ it / 16 }, animationSpec=tween(180)
+                            )
+                        } else EnterTransition.None
                     },
-                    exitTransition={fadeOut(tween(110))},
-                    popEnterTransition={fadeIn(tween(160))},
-                    popExitTransition={fadeOut(tween(110))}
+                    exitTransition={
+                        if (animationsEnabled) fadeOut(tween(100)) else ExitTransition.None
+                    },
+                    popEnterTransition={
+                        if (animationsEnabled) fadeIn(tween(150)) else EnterTransition.None
+                    },
+                    popExitTransition={
+                        if (animationsEnabled) fadeOut(tween(100)) else ExitTransition.None
+                    }
                 ) {
                     composable("home") {
                         BusinessHomePage(viewModel,

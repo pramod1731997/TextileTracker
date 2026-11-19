@@ -1,7 +1,5 @@
 package com.example.ui
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,7 +13,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,10 +61,8 @@ internal fun BusinessLoomFullRegister(
                 remaining == 0 -> colors.primaryContainer
                 else -> colors.secondaryContainer
             }
-            val surface by animateColorAsState(
-                targetValue = if (selected) colors.primary else base,
-                animationSpec = tween(170), label = "loom_full_cell"
-            )
+            // Static cell colors avoid allocating 90+ animations on a full register.
+            val surface = if (selected) colors.primary else base
             val foreground = if (selected) colors.onPrimary else colors.onSurface
             Column(
                 modifier = Modifier.fillMaxWidth().height(59.dp)
@@ -77,7 +72,9 @@ internal fun BusinessLoomFullRegister(
                     .testTag("loom_full_" + loom.id)
                     .semantics {
                         contentDescription = "Loom " + loom.loomNumber +
-                            if (loom.activeBeamId == null) ", available" else ", beam mounted"
+                            ", " + businessLoomCellLabel(
+                                loom.activeBeamId != null, remaining
+                            )
                     }
                     .padding(horizontal = 2.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.SpaceBetween,

@@ -1,8 +1,6 @@
 package com.example.ui
 
 import android.content.Context
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,11 +41,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -386,10 +384,7 @@ private fun BusinessLoomGrid(
                                     else -> colors.secondaryContainer
                                 }
                                 val isSelected = selectedId == loom.id
-                                val surface by animateColorAsState(
-                                    targetValue = if (isSelected) colors.primary else statusColor,
-                                    animationSpec = tween(170), label = "loom_status_cell"
-                                )
+                                val surface = if (isSelected) colors.primary else statusColor
                                 val foreground = if (isSelected) colors.onPrimary
                                     else colors.onSurface
                                 Column(
@@ -400,8 +395,9 @@ private fun BusinessLoomGrid(
                                         .testTag("loom_map_" + loom.id)
                                         .semantics {
                                             contentDescription = "Loom " + loom.loomNumber +
-                                                if (loom.activeBeamId == null) ", available"
-                                                else ", beam mounted"
+                                                ", " + businessLoomCellLabel(
+                                                    loom.activeBeamId != null, left
+                                                )
                                         }
                                         .padding(vertical = 5.dp, horizontal = 2.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
