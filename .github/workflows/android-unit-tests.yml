@@ -2,7 +2,7 @@ name: Android unit tests
 
 on:
   pull_request:
-    branches: [main, feat/business-edition-complete-ui]
+    branches: [main, feat/business-edition-complete-ui, feat/phase0-release-safety, feat/phase1-business-ui-polish]
   push:
     branches: [main, feat/business-edition-complete-ui, feat/phase0-release-safety]
 
