@@ -28,6 +28,19 @@ class BusinessLoomMapLayoutTest {
         assertEquals("90", businessVisibleLooms(unit, "All").last().loomNumber)
     }
 
+    @Test fun mapUsesHorizontalPagesWithFourRowsAndNoMissingLooms() {
+        val unit = businessSortedLoomsForUnit(looms, "Unit 1")
+        val pages = com.example.ui.businessLoomPages(unit, 5)
+        assertEquals(5, pages.size)
+        assertEquals(listOf(20, 20, 20, 20, 10), pages.map { it.size })
+        assertEquals("1", pages.first().first().loomNumber)
+        assertEquals("20", pages.first().last().loomNumber)
+        assertEquals("21", pages[1].first().loomNumber)
+        assertEquals("90", pages.last().last().loomNumber)
+        assertEquals(unit.map { it.id }, pages.flatten().map { it.id })
+        assertEquals(8, com.example.ui.businessLoomPages(unit, 3).size)
+    }
+
     @Test fun unitFilteringAndNumericOrderingAreStable() {
         val unit2 = businessSortedLoomsForUnit(looms, "Unit 2")
         assertEquals(listOf("2", "11"), unit2.map { it.loomNumber })
