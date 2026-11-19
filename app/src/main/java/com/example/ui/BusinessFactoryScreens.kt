@@ -98,25 +98,29 @@ fun BusinessHomePage(
     }
     val beamMap = remember(beams) { beams.associateBy { it.id } }
     BusinessPage("Home", "Textile Tracker · Factory overview") {
-        item(key = "summary-caption") { BusinessSection("Today's overview", "Recorded activity") }
         item(key = "summary") {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BusinessStat("TAKAs produced", today.size.toString(), "Today",
-                        modifier = Modifier.weight(1f))
-                    BusinessStat("Fabric meters",
-                        String.format(Locale.US,"%.0f",today.sumOf { it.meter }),
-                        "Today's recorded output", modifier = Modifier.weight(1f),
-                        tint = LoomFlowTheme.colors.secondary)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BusinessStat("Looms mounted", assigned.toString(),
-                        "of " + looms.size + " looms", modifier = Modifier.weight(1f),
-                        tint = LoomFlowTheme.colors.onSurface)
-                    BusinessStat("Beams awaiting", openBeams.toString(),
-                        "Created or stored", modifier = Modifier.weight(1f),
-                        tint = LoomFlowTheme.colors.warning)
-                }
+            HomeProductionHero(
+                produced = today.size,
+                meters = today.sumOf { it.meter },
+                kilograms = today.sumOf { it.weight },
+                today = clock,
+                onRecord = onProduction
+            )
+        }
+        item(key = "home-operations") {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BusinessStat(
+                    "Mounted looms", assigned.toString(),
+                    "of " + looms.size + " configured",
+                    modifier = Modifier.weight(1f),
+                    tint = LoomFlowTheme.colors.secondary
+                )
+                BusinessStat(
+                    "Beams awaiting", openBeams.toString(),
+                    "Warped or stored",
+                    modifier = Modifier.weight(1f),
+                    tint = LoomFlowTheme.colors.tertiary
+                )
             }
         }
         item(key = "home-trend") {
@@ -127,14 +131,11 @@ fun BusinessHomePage(
         }
         item(key = "quick-head") { BusinessSection("Quick actions") }
         item(key = "quick") {
-            BusinessCard {
-                BusinessRow("Record TAKA", "Enter fabric length and weight",
-                    leadingIcon = Icons.AutoMirrored.Filled.ReceiptLong, onClick = onProduction)
-                BusinessRow("Beam movements", "Create, transfer or mount a beam",
-                    leadingIcon = Icons.Default.Layers, onClick = onBeams)
-                BusinessRow("Loom assignments", "Find and manage unit looms",
-                    leadingIcon = Icons.Default.Factory, onClick = onLooms)
-            }
+            FactoryQuickActions(
+                onRecord = onProduction,
+                onBeams = onBeams,
+                onLooms = onLooms
+            )
         }
         item(key = "recents-head") { BusinessSection("Latest production", "Last 4 entries") }
         if (recent.isEmpty()) {
@@ -234,7 +235,14 @@ fun BusinessBeamsPage(
                         "WAREHOUSE"->LoomFlowTheme.colors.warning
                         else->LoomFlowTheme.colors.onSurfaceVariant
                     },
-                    onClick={ selectedBeamId = b.id }
+                    onClick={ selectedBeamId = b.id },
+                    leadingIcon = Icons.Default.Layers,
+                    accent = when (b.status) {
+                        "ON_LOOM" -> LoomFlowTheme.colors.secondary
+                        "WAREHOUSE" -> LoomFlowTheme.colors.tertiary
+                        "COMPLETED" -> LoomFlowTheme.colors.primary
+                        else -> LoomFlowTheme.colors.warning
+                    }
                 )
                 BusinessBeamProgress(cuts[b.id].orEmpty(), b.totalCuts)
             }
@@ -351,7 +359,10 @@ fun BusinessLoomsPage(
                             status=if(beam==null)"Available" else "Mounted",
                             statusColor=if(beam==null)LoomFlowTheme.colors.onSurfaceVariant
                                 else LoomFlowTheme.colors.success,
-                            onClick={selectedLoomId=l.id}
+                            onClick={selectedLoomId=l.id},
+                            leadingIcon = Icons.Default.Factory,
+                            accent = if (beam == null) LoomFlowTheme.colors.primary
+                                else LoomFlowTheme.colors.secondary
                         )
                         if(beam!=null) {
                             BusinessBeamProgress(

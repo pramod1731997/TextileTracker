@@ -169,8 +169,9 @@ fun BusinessProductionChart(
                         targetValue = target, animationSpec = tween(320),
                         label = "production-bar-" + index)
                     val tint by animateColorAsState(
-                        targetValue = if (index == safeIndex) colors.primary
-                            else colors.primary.copy(alpha = 0.36f),
+                        targetValue = if (index == safeIndex) colors.tertiary
+                            else if (index % 2 == 0) colors.primary.copy(alpha = 0.66f)
+                            else colors.secondary.copy(alpha = 0.66f),
                         animationSpec = tween(170), label = "production-color-" + index)
                     Column(
                         modifier = Modifier.weight(1f).fillMaxHeight()
@@ -282,7 +283,12 @@ fun BusinessQualityChart(
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant)
         } else {
+            val accents = listOf(
+                colors.primary, colors.secondary, colors.tertiary,
+                if (colors.isDark) colors.heroAccent else colors.heroEnd
+            )
             rows.forEachIndexed { i, item ->
+                val accent = accents[i % accents.size]
                 val highlighted = active == item.first || (active == null && i == 0)
                 val share by animateFloatAsState(
                     (item.second / max).toFloat().coerceIn(0f, 1f),
@@ -299,15 +305,15 @@ fun BusinessQualityChart(
                             maxLines = 1, modifier = Modifier.weight(1f))
                         Text(String.format(Locale.US, "%.0f m", item.second),
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (highlighted) colors.primary
+                            color = if (highlighted) accent
                                 else colors.onSurfaceVariant)
                     }
                     Box(Modifier.fillMaxWidth().height(9.dp)
                         .background(colors.surfaceVariant, RoundedCornerShape(5.dp))) {
                         Box(Modifier.fillMaxWidth(share.coerceAtLeast(0.02f))
                             .fillMaxHeight().background(
-                                if (highlighted) colors.primary
-                                else colors.secondary.copy(alpha = 0.58f),
+                                if (highlighted) accent
+                                else accent.copy(alpha = 0.64f),
                                 RoundedCornerShape(5.dp)))
                     }
                 }

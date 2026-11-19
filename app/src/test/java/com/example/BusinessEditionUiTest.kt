@@ -19,6 +19,9 @@ import com.example.ui.BusinessCard
 import com.example.ui.BusinessBottomBar
 import com.example.ui.BusinessPageHeader
 import com.example.ui.BusinessLoomMap
+import com.example.ui.HomeProductionHero
+import com.example.ui.FactoryQuickActions
+import com.example.ui.BusinessWorkspaceTiles
 import com.example.ui.WarpingHallOverview
 import com.example.ui.warpingHallCounts
 import com.example.data.Beam
@@ -57,6 +60,62 @@ class BusinessEditionUiTest {
         composeRule.onNodeWithText("Fabric length (meters)").assertExists()
         composeRule.onNode(hasSetTextAction()).performTextInput("195.50")
         composeRule.runOnIdle { assertEquals("195.50", captured) }
+    }
+
+    @Test
+    fun vividHomeHeroShowsSavedProductionAndRecordsNewTaka() {
+        var clicked = 0
+        composeRule.setContent {
+            LoomFlowTheme {
+                HomeProductionHero(
+                    produced = 4, meters = 752.5, kilograms = 58.4,
+                    today = 1795064400000L, onRecord = { clicked++ }
+                )
+            }
+        }
+        composeRule.onNodeWithTag("home_vibrant_hero").assertExists()
+        composeRule.onNodeWithText("4").assertExists()
+        composeRule.onNodeWithText("TAKAs recorded").assertExists()
+        composeRule.onNodeWithTag("home_hero_record").performClick()
+        composeRule.runOnIdle { assertEquals(1, clicked) }
+    }
+
+    @Test
+    fun colorfulQuickActionsPreserveAllThreeDestinations() {
+        val actions = mutableListOf<String>()
+        composeRule.setContent {
+            LoomFlowTheme {
+                FactoryQuickActions(
+                    onRecord = { actions.add("record") },
+                    onBeams = { actions.add("beams") },
+                    onLooms = { actions.add("looms") }
+                )
+            }
+        }
+        composeRule.onNodeWithTag("home_action_takas").performClick()
+        composeRule.onNodeWithTag("home_action_beams").performClick()
+        composeRule.onNodeWithTag("home_action_looms").performClick()
+        composeRule.runOnIdle {
+            assertEquals(listOf("record", "beams", "looms"), actions)
+        }
+    }
+
+    @Test
+    fun moreWorkspacesOfferDirectBackupAccess() {
+        var last = ""
+        composeRule.setContent {
+            LoomFlowTheme {
+                BusinessWorkspaceTiles(
+                    onReports = { last = "reports" },
+                    onActivity = { last = "activity" },
+                    onSetup = { last = "setup" },
+                    onBackup = { last = "backup" }
+                )
+            }
+        }
+        composeRule.onNodeWithTag("more_workspace_tiles").assertExists()
+        composeRule.onNodeWithTag("home_action_backup").performClick()
+        composeRule.runOnIdle { assertEquals("backup", last) }
     }
 
     @Test
