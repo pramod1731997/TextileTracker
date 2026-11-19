@@ -21,10 +21,12 @@ import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -51,12 +53,13 @@ fun TakaRegisterScreen(viewModel: TextileViewModel) {
     val powerlooms by viewModel.allPowerlooms.collectAsStateWithLifecycle()
 
     var selectedMonth by remember { mutableStateOf(Calendar.getInstance()) }
-    var selectedUnit by remember { mutableStateOf("All Units") }
-    var searchQuery by remember { mutableStateOf("") }
-    var searchCategory by remember { mutableStateOf("All Fields") } // All Fields, Loom Number, Beam Number, Taka Number, Fabric Type
+    var selectedUnit by rememberSaveable { mutableStateOf("All Units") }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var searchCategory by rememberSaveable { mutableStateOf("All Fields") } // All Fields, Loom Number, Beam Number, Taka Number, Fabric Type
     var isSearchFocused by remember { mutableStateOf(false) }
     var showEditTakaDialog by remember { mutableStateOf<Taka?>(null) }
     var filterMenuExpanded by remember { mutableStateOf(false) }
+    var searchScopeExpanded by rememberSaveable { mutableStateOf(false) }
     var shareMenuExpanded by remember { mutableStateOf(false) }
 
     val monthFormatter = remember { SimpleDateFormat("MMMM yyyy", Locale.getDefault()) }
@@ -144,6 +147,7 @@ fun TakaRegisterScreen(viewModel: TextileViewModel) {
     // Calculations for the statistics cards
     val totalMeters = remember(filteredTakas) { filteredTakas.sumOf { it.meter } }
     val totalWeight = remember(filteredTakas) { filteredTakas.sumOf { it.weight } }
+    val wideTable = registerUsesWideTable(LocalConfiguration.current.screenWidthDp)
     val avgWeightRatio = remember(totalMeters, totalWeight) {
         if (totalMeters > 0) totalWeight / totalMeters else 0.0
     }
@@ -456,154 +460,84 @@ fun TakaRegisterScreen(viewModel: TextileViewModel) {
                     }
                 }
 
-                // Beautifully designed search selection category row
+                // One compact selector replaces the long horizontal search-chip ribbon.
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
+                        .testTag("taka_register_filter_toolbar"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    Text(
-                        text = "Search by:".uppercase(),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = LoomFlowTheme.colors.onSurfaceVariant,
-                        modifier = Modifier.padding(end = 4.dp)
-                    )
-                    
-                    val searchOptions = listOf("All Fields", "Loom Number", "Beam Number", "Taka Number", "Fabric Type")
-                    searchOptions.forEach { option ->
-                        val isSelected = searchCategory == option
-                        Box(
-                            modifier = Modifier
-                                .heightIn(min = 38.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(
-                                    if (isSelected) LoomFlowTheme.colors.primary
-                                    else LoomFlowTheme.colors.surfaceVariant.copy(alpha = 0.2f)
+                    Box {
+                        OutlinedButton(
+                            onClick = { searchScopeExpanded = true },
+                            modifier = Modifier.height(35.dp).testTag("taka_search_scope"),
+                            contentPadding = PaddingValues(horizontal = 10.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(
+                                1.dp, LoomFlowTheme.colors.primary.copy(alpha = 0.24f)
+                            )
+                        ) {
+                            Text("Search: $searchCategory", fontSize = 11.sp,
+                                color = LoomFlowTheme.colors.primary, maxLines = 1)
+                            Icon(Icons.Default.ArrowDropDown, contentDescription = null,
+                                modifier = Modifier.size(15.dp))
+                        }
+                        DropdownMenu(
+                            expanded = searchScopeExpanded,
+                            onDismissRequest = { searchScopeExpanded = false }
+                        ) {
+                            listOf(
+                                "All Fields", "Loom Number", "Beam Number",
+                                "Taka Number", "Fabric Type"
+                            ).forEach { option ->
+                                DropdownMenuItem(
+                                    text = { Text(option, fontSize = 13.sp) },
+                                    onClick = {
+                                        searchCategory = option
+                                        searchScopeExpanded = false
+                                    }
                                 )
-                                .clickable { searchCategory = option }
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = option,
-                                fontSize = 11.5.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) LoomFlowTheme.colors.onPrimary else LoomFlowTheme.colors.onSurfaceVariant
-                            )
+                            }
                         }
                     }
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                // Statistic summary CARDS
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Card(
+                    Text(
+                        "${filteredTakas.size} entries",
+                        fontSize = 11.sp, color = LoomFlowTheme.colors.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
-                        colors = CardDefaults.cardColors(containerColor = LoomFlowTheme.colors.surface),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = "ROLLS",
-                                fontFamily = MonoFontFamily,
-                                fontSize = 11.5.sp,
-                                color = LoomFlowTheme.colors.onSurfaceVariant,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.6.sp
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "${filteredTakas.size} cuts",
-                                fontFamily = DisplayFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 20.sp,
-                                color = LoomFlowTheme.colors.onSurface
-                            )
-                        }
-                    }
-                    Card(
-                        modifier = Modifier.weight(1.1f),
-                        colors = CardDefaults.cardColors(containerColor = LoomFlowTheme.colors.primaryContainer.copy(alpha = 0.45f)),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, LoomFlowTheme.colors.primary.copy(alpha = 0.28f)),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = "METERS",
-                                fontFamily = MonoFontFamily,
-                                fontSize = 11.5.sp,
-                                color = LoomFlowTheme.colors.primary,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.6.sp
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "%.1f m".format(totalMeters),
-                                fontFamily = DisplayFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 20.sp,
-                                color = LoomFlowTheme.colors.primary
-                            )
-                        }
-                    }
-                    Card(
-                        modifier = Modifier.weight(1.15f),
-                        colors = CardDefaults.cardColors(containerColor = LoomFlowTheme.colors.secondaryContainer.copy(alpha = 0.45f)),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, LoomFlowTheme.colors.secondary.copy(alpha = 0.28f)),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = "WEIGHT",
-                                fontFamily = MonoFontFamily,
-                                fontSize = 11.5.sp,
-                                color = LoomFlowTheme.colors.secondary,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.6.sp
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "%.1f kg".format(totalWeight),
-                                fontFamily = DisplayFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 20.sp,
-                                color = LoomFlowTheme.colors.secondary
-                            )
-                        }
+                        maxLines = 1
+                    )
+                    if (searchQuery.isNotBlank() || selectedUnit != "All Units" ||
+                        searchCategory != "All Fields") {
+                        TextButton(
+                            onClick = {
+                                searchQuery = ""
+                                selectedUnit = "All Units"
+                                searchCategory = "All Fields"
+                            },
+                            modifier = Modifier.height(35.dp).testTag("taka_clear_filters"),
+                            contentPadding = PaddingValues(horizontal = 7.dp)
+                        ) { Text("Clear", fontSize = 11.sp) }
                     }
                 }
 
-                // Table Header Row for structured ledger view
-                Card(
+                // Compact color-coded KPIs leave room for the actual ledger.
+                AdvancedRegisterMetrics(
+                    metrics = listOf(
+                        RegisterMetric("TAKAs", filteredTakas.size.toString(), "Recorded cuts", 2),
+                        RegisterMetric(
+                            "Meters", String.format(Locale.US, "%.1f m", totalMeters),
+                            "Fabric length", 0
+                        ),
+                        RegisterMetric(
+                            "Weight", String.format(Locale.US, "%.1f kg", totalWeight),
+                            "Fabric weight", 1
+                        )
+                    ),
+                    modifier = Modifier.padding(bottom = 7.dp)
+                )
+
+                // The five-column accounting header is tablet-only; mobile uses rich ledger rows.
+                if (wideTable) Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 6.dp, bottomEnd = 6.dp),
                     colors = CardDefaults.cardColors(containerColor = LoomFlowTheme.colors.primary)
@@ -628,7 +562,7 @@ fun TakaRegisterScreen(viewModel: TextileViewModel) {
                         .fillMaxWidth()
                         .weight(1f),
                     contentPadding = PaddingValues(top = 2.dp, bottom = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     if (filteredTakas.isEmpty()) {
                         item {
@@ -663,12 +597,19 @@ fun TakaRegisterScreen(viewModel: TextileViewModel) {
                             }
 
                             val (densityLabel, densityLabelColor) = when {
-                                deviation <= 0.05 -> "Perfect Density" to LoomFlowTheme.colors.success
-                                deviation <= 0.12 -> "Uniform" to LoomFlowTheme.colors.primary
-                                else -> "High Deviation" to LoomFlowTheme.colors.warning
+                                deviation <= 0.05 -> "Near average" to LoomFlowTheme.colors.success
+                                deviation <= 0.12 -> "Weight variation" to LoomFlowTheme.colors.primary
+                                else -> "Review weight" to LoomFlowTheme.colors.warning
                             }
 
-                            Card(
+                            if (!wideTable) {
+                                AdvancedTakaRegisterRow(
+                                    taka = taka,
+                                    beam = beam,
+                                    serial = PdfReportHelper.getTakaSerialNumber(taka.id, takas, beamsMap),
+                                    onOpen = { showEditTakaDialog = taka }
+                                )
+                            } else Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { showEditTakaDialog = taka }

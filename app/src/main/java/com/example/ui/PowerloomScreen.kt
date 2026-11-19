@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -82,12 +83,12 @@ fun PowerloomScreen(viewModel: TextileViewModel) {
         }
     }
 
-    var selectedUnitFilter by remember { mutableStateOf("ALL") } // ALL, Unit 1, Unit 2, Unit 3...
-    var searchQuery by remember { mutableStateOf("") }
+    var selectedUnitFilter by rememberSaveable { mutableStateOf("ALL") } // ALL, Unit 1, Unit 2, Unit 3...
+    var searchQuery by rememberSaveable { mutableStateOf("") }
     var isSearchFocused by remember { mutableStateOf(false) }
-    var statusFilterMode by remember { mutableStateOf("ALL") } // ALL, ACTIVE, EMPTY
-    var selectedFabricFilter by remember { mutableStateOf("ALL") } // ALL, Cotton, Polyester, etc.
-    var isCompactBoardMode by remember { mutableStateOf(false) }
+    var statusFilterMode by rememberSaveable { mutableStateOf("ALL") } // ALL, ACTIVE, EMPTY
+    var selectedFabricFilter by rememberSaveable { mutableStateOf("ALL") } // ALL, Cotton, Polyester, etc.
+    var isCompactBoardMode by rememberSaveable { mutableStateOf(false) }
     
     var showProductionDialog by remember { mutableStateOf<Taka?>(null) }
     var selectedLoomForDetails by remember { mutableStateOf<Powerloom?>(null) }
@@ -100,18 +101,27 @@ fun PowerloomScreen(viewModel: TextileViewModel) {
         listOf("ALL") + powerlooms.map { it.unitId }.distinct()
     }
 
+    val beamById = remember(beams) { beams.associateBy { it.id } }
+
     // Dynamic fabric types based on database beams
     val fabricTypes = remember(beams) {
         listOf("ALL") + beams.map { it.beamType }.distinct()
     }
 
-    val filteredLooms = remember(powerlooms, selectedUnitFilter, searchQuery, statusFilterMode, selectedFabricFilter, beams) {
+    val filteredLooms = remember(powerlooms, selectedUnitFilter, searchQuery, statusFilterMode, selectedFabricFilter, beamById) {
         var result = powerlooms
         if (selectedUnitFilter != "ALL") {
             result = result.filter { it.unitId == selectedUnitFilter }
         }
-        if (searchQuery.isNotBlank()) {
-            result = result.filter { it.loomNumber.contains(searchQuery, ignoreCase = true) }
+        val query = searchQuery.trim()
+        if (query.isNotEmpty()) {
+            result = result.filter { loom ->
+                val beam = loom.activeBeamId?.let { beamById[it] }
+                listOf(
+                    loom.loomNumber, loom.unitId,
+                    beam?.beamNumber.orEmpty(), beam?.beamType.orEmpty()
+                ).any { it.contains(query, ignoreCase = true) }
+            }
         }
         if (statusFilterMode != "ALL") {
             result = result.filter {
@@ -121,7 +131,7 @@ fun PowerloomScreen(viewModel: TextileViewModel) {
         }
         if (selectedFabricFilter != "ALL") {
             result = result.filter { loom ->
-                val activeBeam = beams.find { it.id == loom.activeBeamId }
+                val activeBeam = loom.activeBeamId?.let { beamById[it] }
                 activeBeam?.beamType == selectedFabricFilter
             }
         }
@@ -151,7 +161,27 @@ fun PowerloomScreen(viewModel: TextileViewModel) {
                     .widthIn(max = 900.dp)
                     .fillMaxWidth()
             ) {
-                // Surface-integrated clean Search & Filter Section (no outer border for maximum simplicity)
+                // Slim live metrics calculated only from saved loom assignments.
+                AdvancedRegisterMetrics(
+                    metrics = listOf(
+                        RegisterMetric("All looms", powerlooms.size.toString(), "Configured", 0),
+                        RegisterMetric(
+                            "Mounted", powerlooms.count { it.activeBeamId != null }.toString(),
+                            "Beam assigned", 1
+                        ),
+                        RegisterMetric(
+                            "Available", powerlooms.count { it.activeBeamId == null }.toString(),
+                            "No beam assigned", 2
+                        ),
+                        RegisterMetric(
+                            "Showing", filteredLooms.size.toString(),
+                            "Matches filters", 3
+                        )
+                    ),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 3.dp)
+                )
+
+                // Compact search, filters and view-mode controls.
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -169,7 +199,7 @@ fun PowerloomScreen(viewModel: TextileViewModel) {
                             onValueChange = { searchQuery = it },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                 .height(44.dp)
                                 .onFocusChanged { isSearchFocused = it.isFocused },
                             textStyle = androidx.compose.ui.text.TextStyle(
                                 fontSize = 14.sp,
@@ -216,7 +246,7 @@ fun PowerloomScreen(viewModel: TextileViewModel) {
                                     ) {
                                         if (searchQuery.isEmpty()) {
                                             Text(
-                                                text = "Search Loom No...",
+                                                text = "Loom, beam, quality...",
                                                 fontSize = 13.5.sp,
                                                 color = LoomFlowTheme.colors.onSurfaceVariant.copy(alpha = 0.6f)
                                             )
@@ -268,7 +298,7 @@ fun PowerloomScreen(viewModel: TextileViewModel) {
                             IconButton(
                                 onClick = { isCompactBoardMode = false },
                                 modifier = Modifier
-                                    .size(48.dp)
+                                    .size(42.dp)
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(if (!isCompactBoardMode) LoomFlowTheme.colors.secondaryContainer else Color.Transparent)
                             ) {
@@ -283,7 +313,7 @@ fun PowerloomScreen(viewModel: TextileViewModel) {
                             IconButton(
                                 onClick = { isCompactBoardMode = true },
                                 modifier = Modifier
-                                    .size(48.dp)
+                                    .size(42.dp)
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(if (isCompactBoardMode) LoomFlowTheme.colors.secondaryContainer else Color.Transparent)
                             ) {
@@ -375,7 +405,7 @@ fun PowerloomScreen(viewModel: TextileViewModel) {
                                 ) {
                                     listOf(
                                         "ALL" to "All (${powerlooms.size})",
-                                        "ACTIVE" to "Active (${powerlooms.count { it.activeBeamId != null }})",
+                                        "ACTIVE" to "Mounted (${powerlooms.count { it.activeBeamId != null }})",
                                         "EMPTY" to "Empty (${powerlooms.count { it.activeBeamId == null }})"
                                     ).forEach { (mode, label) ->
                                         val isSelected = statusFilterMode == mode
