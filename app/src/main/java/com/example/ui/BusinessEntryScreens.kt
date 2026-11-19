@@ -18,6 +18,15 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +42,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.Powerloom
 import com.example.ui.theme.LoomFlowTheme
 import java.util.Locale
+
+/** Empty measurements are allowed while typing; nonpositive or malformed values are not. */
+internal fun businessMeasurementValidation(value: String): String? {
+    if (value.isBlank()) return null
+    val number = value.toDoubleOrNull()
+    return if (number == null || !number.isFinite() || number <= 0.0) {
+        "Enter a positive number"
+    } else null
+}
 
 @Composable
 fun BusinessQuickEntryPage(
@@ -61,6 +79,10 @@ fun BusinessQuickEntryPage(
     var showConfirmation by remember{mutableStateOf(false)}
     var saveError by remember{mutableStateOf("")}
     var success by remember{mutableStateOf("")}
+    var showLoomPicker by rememberSaveable { mutableStateOf(false) }
+    val weightFocusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     LaunchedEffect(units){
         if(unit !in units) unit=units.firstOrNull().orEmpty()
     }
@@ -71,14 +93,17 @@ fun BusinessQuickEntryPage(
             weight=""
         }
     }
-    val chosen = mounted.firstOrNull{it.id==loomId&&it.unitId==unit}
+    val loomsForUnit = remember(mounted, unit) { mounted.filter { it.unitId == unit } }
+    val chosen = loomsForUnit.firstOrNull{it.id==loomId}
     val beam = chosen?.activeBeamId?.let{beamsById[it]}
     val cuts=beam?.let{cutsByBeam[it.id].orEmpty()}.orEmpty()
     val next=cuts.filter{it.status=="REMAINING"}.minByOrNull{it.cutNumber}
     val m=meters.toDoubleOrNull()
     val w=weight.toDoubleOrNull()
-    val canSave=!saving&&next!=null&&m!=null&&m.isFinite()&&m>0&&
-        w!=null&&w.isFinite()&&w>0
+    val lengthError = businessMeasurementValidation(meters)
+    val weightError = businessMeasurementValidation(weight)
+    val canSave=!saving && next!=null && lengthError==null && weightError==null &&
+        meters.isNotBlank() && weight.isNotBlank()
 
     BusinessPage("Record TAKA", "New production entry",
         action="Full register",onAction=onFullRegister) {
@@ -88,35 +113,39 @@ fun BusinessQuickEntryPage(
                 "Mount a beam on a loom before recording its next cut.",
                 action="Open Powerlooms",onAction=onManageLooms)}
         } else {
-            item(key="unit-heading"){BusinessSection("1. Select unit")}
-            item(key="unit-options"){
-                BusinessFilters(units,unit){newUnit->
-                    if(!saving){unit=newUnit;loomId="";saveError=""}
-                }
-            }
-            item(key="loom-heading"){BusinessSection("2. Choose loom")}
-            item(key="loom-options"){
-                LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                    items(mounted.filter{it.unitId==unit},key={it.id}){loom->
-                        FilterChip(
-                            selected=loom.id==loomId,
-                            enabled=!saving,
-                            onClick={
-                                loomId=loom.id
-                                meters=""
-                                weight=""
-                                saveError=""
-                                success=""
-                            },
-                            label={Text("Loom "+loom.loomNumber)}
-                        )
+            item(key="selection") {
+                BusinessCard {
+                    BusinessSection("1. Select unit and loom")
+                    BusinessFilters(units,unit){newUnit ->
+                        if(!saving && newUnit != unit) {
+                            unit=newUnit
+                            loomId=""
+                            meters=""
+                            weight=""
+                            saveError=""
+                            success=""
+                        }
                     }
+                    OutlinedButton(
+                        onClick = { showLoomPicker = true },
+                        enabled = !saving,
+                        modifier = Modifier.fillMaxWidth().height(46.dp)
+                            .testTag("business_choose_loom"),
+                        shape = RoundedCornerShape(11.dp)
+                    ) {
+                        Text(
+                            if(chosen==null) "Choose mounted loom"
+                            else "Loom " + chosen.loomNumber + "  ·  " + unit,
+                            modifier = Modifier.weight(1f),
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Icon(Icons.Default.KeyboardArrowDown,
+                            contentDescription = "Browse mounted looms")
+                    }
+                    Text("${loomsForUnit.size} mounted looms · select to record the next remaining cut",
+                        style=MaterialTheme.typography.bodySmall,
+                        color=LoomFlowTheme.colors.onSurfaceVariant)
                 }
-                Text(
-                    "Selected: " + (chosen?.let{ "Loom " + it.loomNumber } ?: "Choose a loom"),
-                    style=MaterialTheme.typography.bodySmall,
-                    color=LoomFlowTheme.colors.onSurfaceVariant
-                )
             }
             if(beam!=null){
                 item(key="beam-overview"){
@@ -138,10 +167,32 @@ fun BusinessQuickEntryPage(
                 item(key="measurement-title"){BusinessSection("3. Measurements")}
                 item(key="measurements"){
                     BusinessCard{
-                        BusinessInput("Fabric length (meters)",meters,{meters=it;saveError=""},
-                            modifier=Modifier.testTag("business_meters"),decimal=true,enabled=!saving)
-                        BusinessInput("Fabric weight (kg)",weight,{weight=it;saveError=""},
-                            modifier=Modifier.testTag("business_weight"),decimal=true,enabled=!saving)
+                        BusinessInput(
+                            "Fabric length (meters)", meters,
+                            onChange={meters=it;saveError="";success=""},
+                            modifier=Modifier.testTag("business_meters"),
+                            decimal=true, enabled=!saving,
+                            imeAction=ImeAction.Next,
+                            keyboardActions=KeyboardActions(
+                                onNext = { weightFocusRequester.requestFocus() }
+                            ),
+                            isError=lengthError!=null,
+                            hint=lengthError
+                        )
+                        BusinessInput(
+                            "Fabric weight (kg)", weight,
+                            onChange={weight=it;saveError="";success=""},
+                            modifier=Modifier.testTag("business_weight")
+                                .focusRequester(weightFocusRequester),
+                            decimal=true, enabled=!saving,
+                            imeAction=ImeAction.Done,
+                            keyboardActions=KeyboardActions(onDone = {
+                                keyboardController?.hide()
+                                focusManager.clearFocus()
+                            }),
+                            isError=weightError!=null,
+                            hint=weightError
+                        )
                         Text("Weight per meter: "+
                             if(m!=null&&m>0&&w!=null&&w.isFinite())
                                 String.format(Locale.US,"%.4f kg",w/m) else "—",
@@ -152,7 +203,11 @@ fun BusinessQuickEntryPage(
                                 color=LoomFlowTheme.colors.error)
                         }
                         Button(
-                            onClick={showConfirmation=true},
+                            onClick={
+                                keyboardController?.hide()
+                                focusManager.clearFocus()
+                                showConfirmation=true
+                            },
                             enabled=canSave,
                             modifier=Modifier.fillMaxWidth().height(50.dp)
                                 .testTag("business_save_review"),
@@ -186,6 +241,22 @@ fun BusinessQuickEntryPage(
                 Text("Older dates, corrections and exports")
             }
         }
+    }
+    if (showLoomPicker && loomsForUnit.isNotEmpty()) {
+        BusinessLoomPicker(
+            looms = loomsForUnit,
+            selectedId = loomId,
+            onSelect = { selected ->
+                if (!saving && selected != loomId) {
+                    loomId = selected
+                    meters = ""
+                    weight = ""
+                    saveError = ""
+                    success = ""
+                }
+            },
+            onDismiss = { showLoomPicker = false }
+        )
     }
     val target=next
     if(showConfirmation&&canSave&&target!=null){
