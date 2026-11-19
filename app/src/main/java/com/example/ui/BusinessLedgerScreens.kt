@@ -14,11 +14,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -46,6 +48,7 @@ fun BusinessProductionPage(
     var search by rememberSaveable{mutableStateOf("")}
     var quality by rememberSaveable{mutableStateOf("All")}
     var selectedTakaId by rememberSaveable{mutableStateOf<String?>(null)}
+    var visibleLimit by rememberSaveable { mutableIntStateOf(120) }
     val now=rememberBusinessDayClock()
     val (startToday,endToday)=remember(now){businessDayRange(now)}
     val startMonth=remember(now){Calendar.getInstance().apply{
@@ -80,7 +83,7 @@ fun BusinessProductionPage(
                 ).any { it.contains(search.trim(), true) })
         }.sortedByDescending { it.updateTime ?: 0L }
     }
-    val visible=remember(matches){matches.take(120)}
+    val visible=remember(matches,visibleLimit){matches.take(visibleLimit)}
     BusinessPage("TAKA Register","Recorded fabric production",
         action="Record",onAction=onQuickEntry){
         item(key="production-metrics"){
@@ -102,7 +105,10 @@ fun BusinessProductionPage(
                 BusinessFilters(qualityOptions, activeQuality){quality=it}
             }
         }
-        item(key="production-title"){BusinessSection("Production entries",matches.size.toString()+" results")}
+        item(key="production-title"){
+            BusinessSection("Production entries",
+                "${visible.size} of ${matches.size} results")
+        }
         if(matches.isEmpty())item(key="no-production"){
             BusinessEmpty("No matching TAKAs","Record a cut or change the date filter.",
                 action="Record production",onAction=onQuickEntry)
@@ -119,6 +125,16 @@ fun BusinessProductionPage(
                     statusColor=LoomFlowTheme.colors.success,
                     onClick={selectedTakaId=t.id}
                 )
+            }
+        }
+        if (matches.size > visible.size) {
+            item(key="production-more") {
+                androidx.compose.material3.TextButton(
+                    modifier = Modifier.fillMaxWidth().testTag("production_show_more"),
+                    onClick = { visibleLimit += 120 }
+                ) {
+                    Text("Show more production entries")
+                }
             }
         }
         item(key="production-footer"){
