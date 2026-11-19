@@ -134,8 +134,8 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         topBar = {
             AtelierTopBar(
-                eyebrow = "Warping Hall",
-                title = "Beam Inventory",
+                eyebrow = "BEAM MANAGEMENT",
+                title = "Warping Hall",
                 actions = {
                     IconButton(
                         onClick = { showGuidelineBanner = !showGuidelineBanner },
@@ -157,27 +157,26 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                 modifier = Modifier
                     .windowInsetsPadding(WindowInsets.navigationBars)
                     .padding(bottom = (LocalBottomBarClearance.current - 16.dp).coerceAtLeast(16.dp), end = 4.dp)
-                    .size(56.dp)
+                    .width(136.dp).height(52.dp)
                     .testTag("fab_create_beam"),
                 shape = RoundedCornerShape(12.dp),
                 color = LoomFlowTheme.colors.primary,
                 contentColor = LoomFlowTheme.colors.onPrimary,
-                shadowElevation = 10.dp,
+                shadowElevation = 5.dp,
                 border = BorderStroke(
                     width = 1.dp,
                     color = LoomFlowTheme.colors.onPrimary.copy(alpha = 0.35f)
                 )
             ) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
+                Row(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Add Beam",
-                        tint = LoomFlowTheme.colors.onPrimary,
-                        modifier = Modifier.size(26.dp)
-                    )
+                    Icon(Icons.Default.Add, contentDescription = null,
+                        modifier = Modifier.size(21.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("New beam", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -310,6 +309,33 @@ fun BeamManagementScreen(viewModel: TextileViewModel) {
                                 tint = if (isFiltered) LoomFlowTheme.colors.primary else LoomFlowTheme.colors.onSurfaceVariant
                             )
                         }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .padding(horizontal = 17.dp, vertical = 1.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "${filteredBeams.size} of ${beams.size} beams",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = LoomFlowTheme.colors.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                            .testTag("warping_results_count")
+                    )
+                    if (selectedFilter != "ALL" || searchQuery.isNotBlank() ||
+                        selectedYarnFilter != "ALL" || sortBy != "DATE_DESC") {
+                        TextButton(
+                            modifier = Modifier.heightIn(min = 38.dp)
+                                .testTag("warping_clear_filters"),
+                            onClick = {
+                                selectedFilter = "ALL"
+                                searchQuery = ""
+                                selectedYarnFilter = "ALL"
+                                sortBy = "DATE_DESC"
+                            }
+                        ) { Text("Clear filters", fontSize = 12.sp) }
                     }
                 }
 
@@ -2597,12 +2623,12 @@ fun CreateBeamDialog(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
-                        text = "Warp New Warp-Beam",
+                        text = "New warp beams",
                         fontWeight = FontWeight.Bold,
                         style = LoomFlowTheme.typography.titleMedium
                     )
                     Text(
-                        text = "Industrial Loom Beam Production",
+                        text = "Record machine, quality and batch",
                         style = LoomFlowTheme.typography.bodySmall,
                         color = LoomFlowTheme.colors.onSurfaceVariant.copy(alpha = 0.7f),
                         fontWeight = FontWeight.Medium
@@ -2612,7 +2638,7 @@ fun CreateBeamDialog(
         },
         text = {
             Column(
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
@@ -2635,7 +2661,7 @@ fun CreateBeamDialog(
                 } else {
                     // 1st: SELECT WARPING MACHINE
                     Text(
-                        text = "1. SELECT WARPING MACHINE",
+                        text = "1. WARPING MACHINE",
                         style = LoomFlowTheme.typography.labelSmall,
                         color = LoomFlowTheme.colors.primary,
                         fontWeight = FontWeight.Bold,
@@ -2693,7 +2719,7 @@ fun CreateBeamDialog(
 
                     // 2nd: SELECT BEAM TYPE
                     Text(
-                        text = "2. SELECT FIBER MATERIAL CLASS",
+                        text = "2. BEAM QUALITY",
                         style = LoomFlowTheme.typography.labelSmall,
                         color = LoomFlowTheme.colors.primary,
                         fontWeight = FontWeight.Bold,
@@ -2868,7 +2894,7 @@ fun CreateBeamDialog(
 
                     // 3rd: SELECT ENTRY DATE - Custom Outlined look
                     Text(
-                        text = "3. ENTRY DATE",
+                        text = "3. WARPING DATE",
                         style = LoomFlowTheme.typography.labelSmall,
                         color = LoomFlowTheme.colors.primary,
                         fontWeight = FontWeight.Bold,
@@ -2920,7 +2946,7 @@ fun CreateBeamDialog(
 
                     // 4th: BATCH QUANTITY INDICATION
                     Text(
-                        text = "4. QUANTITY",
+                        text = "4. BATCH QUANTITY",
                         style = LoomFlowTheme.typography.labelSmall,
                         color = LoomFlowTheme.colors.primary,
                         fontWeight = FontWeight.Bold,
@@ -2959,7 +2985,7 @@ fun CreateBeamDialog(
                                     quantityInput = newValue
                                 }
                             },
-                            label = { Text("Batch Quantity (Beams count to make)") },
+                            label = { Text("Number of beams") },
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("batch_quantity_input"),
@@ -2999,7 +3025,7 @@ fun CreateBeamDialog(
 
                     // 5th: BEAM ID AUTO-NUMBERED
                     Text(
-                        text = "5. BEAM ID CONFIGURATION",
+                        text = "5. STARTING BEAM NUMBER",
                         style = LoomFlowTheme.typography.labelSmall,
                         color = LoomFlowTheme.colors.primary,
                         fontWeight = FontWeight.Bold,
@@ -3011,7 +3037,7 @@ fun CreateBeamDialog(
                             beamId = it
                             errorText = null
                         },
-                        label = { Text("Beam ID (Auto-Generated / Editable)") },
+                        label = { Text("First beam number (editable)") },
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("beam_id_input"),
