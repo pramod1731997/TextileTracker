@@ -1,6 +1,7 @@
 package com.example.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,6 +32,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +57,87 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.LoomFlowTheme
 
+/** Screen context without oversized title cards or extra status bar padding. */
+internal fun businessPageContext(title: String): String = when (title) {
+    "Home" -> "FACTORY OVERVIEW"
+    "Beams" -> "WARPING & MOVEMENTS"
+    "Powerlooms" -> "WEAVING FLOOR"
+    "TAKA Register" -> "FABRIC PRODUCTION"
+    "Record TAKA" -> "QUICK ENTRY"
+    "TAKA Prefixes" -> "NUMBERING"
+    "Activity" -> "FACTORY HISTORY"
+    "Reports" -> "BUSINESS INSIGHTS"
+    "Factory Setup" -> "MASTER DATA"
+    "More" -> "WORKSPACES"
+    else -> "TEXTILE TRACKER"
+}
+
+@Composable
+fun BusinessPageHeader(
+    title: String,
+    subtitle: String,
+    action: String? = null,
+    onAction: (() -> Unit)? = null
+) {
+    val colors = LoomFlowTheme.colors
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
+            .testTag("business_page_header"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Box(
+            modifier = Modifier.width(3.dp).height(40.dp)
+                .background(colors.primary, RoundedCornerShape(3.dp))
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(1.dp)
+        ) {
+            Text(
+                businessPageContext(title),
+                color = colors.secondary,
+                fontSize = 10.sp,
+                lineHeight = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.sp,
+                maxLines = 1
+            )
+            Text(
+                title,
+                color = colors.onBackground,
+                fontSize = 22.sp,
+                lineHeight = 26.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                subtitle,
+                color = colors.onSurfaceVariant,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (action != null && onAction != null) {
+            FilledTonalButton(
+                onClick = onAction,
+                modifier = Modifier.height(36.dp).testTag("business_header_action"),
+                shape = RoundedCornerShape(11.dp),
+                contentPadding = PaddingValues(horizontal = 11.dp),
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = colors.primaryContainer,
+                    contentColor = colors.primary
+                )
+            ) {
+                Text(action, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
+        }
+    }
+}
+
 /** One predictable layout rhythm for the entire mobile business application. */
 @Composable
 fun BusinessPage(
@@ -70,22 +155,10 @@ fun BusinessPage(
         contentPadding = PaddingValues(
             start = 16.dp, end = 16.dp, top = 4.dp, bottom = 14.dp
         ),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         item(key = "header") {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(title, style = MaterialTheme.typography.titleLarge,
-                        color = LoomFlowTheme.colors.onBackground,
-                        fontWeight = FontWeight.SemiBold)
-                    Text(subtitle, style = MaterialTheme.typography.bodySmall,
-                        color = LoomFlowTheme.colors.onSurfaceVariant, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis)
-                }
-                if (action != null && onAction != null) {
-                    TextButton(onClick = onAction) { Text(action, fontSize = 13.sp) }
-                }
-            }
+            BusinessPageHeader(title, subtitle, action, onAction)
         }
         content()
     }
@@ -104,8 +177,8 @@ fun BusinessCard(
         shadowElevation = 0.dp
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp),
+            modifier = Modifier.padding(13.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             content = content
         )
     }
@@ -132,14 +205,33 @@ fun BusinessStat(
 
 @Composable
 fun BusinessSection(title: String, info: String? = null) {
-    Row(modifier = Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = MaterialTheme.typography.titleMedium,
-            color = LoomFlowTheme.colors.onSurface, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.weight(1f))
+    val colors = LoomFlowTheme.colors
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 1.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier.width(3.dp).height(16.dp)
+                .background(colors.secondary, RoundedCornerShape(3.dp))
+        )
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            color = colors.onSurface,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
         if (info != null) {
-            Text(info, style = MaterialTheme.typography.bodySmall,
-                color = LoomFlowTheme.colors.onSurfaceVariant)
+            Text(
+                info,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
