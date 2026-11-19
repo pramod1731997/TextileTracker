@@ -586,7 +586,8 @@ class TextileRepository(private val database: AppDatabase) {
         weight: Double,
         status: String,
         updateTime: Long,
-        customTakaNumber: String? = null
+        customTakaNumber: String? = null,
+        requireRemaining: Boolean = false
     ) = database.withTransaction {
         require(status == "PRODUCED" || status == "REMAINING") { "Invalid taka status." }
         require(meter.isFinite() && meter >= 0.0) { "Meters must be a non-negative finite number." }
@@ -598,6 +599,11 @@ class TextileRepository(private val database: AppDatabase) {
 
         val taka = takaDao.getTakaById(takaId)
             ?: throw IllegalArgumentException("Taka not found.")
+        if (requireRemaining) {
+            check(status == "PRODUCED" && taka.status == "REMAINING") {
+                "This TAKA was already recorded or is no longer available. Refresh before saving."
+            }
+        }
         val beam = beamDao.getBeamById(taka.beamId)
             ?: throw IllegalStateException("The beam for this taka no longer exists.")
         val newNumber = if (status == "REMAINING") {
