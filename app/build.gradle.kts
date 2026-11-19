@@ -14,7 +14,9 @@ android {
     applicationId = "com.aistudio.textiletracker.txlmbt"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
+    // CI preview builds receive a monotonically increasing code via -PpreviewVersionCode.
+    // A normal local/release build keeps the original version code unless explicitly overridden.
+    versionCode = providers.gradleProperty("previewVersionCode").orNull?.toIntOrNull()?.coerceAtLeast(1) ?: 1
     versionName = "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
