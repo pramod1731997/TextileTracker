@@ -21,6 +21,7 @@ import com.example.ui.BusinessPageHeader
 import com.example.ui.BusinessLoomMap
 import com.example.ui.HomeProductionHero
 import com.example.ui.FactoryQuickActions
+import com.example.ui.BusinessWorkspaceTiles
 import com.example.ui.WarpingHallOverview
 import com.example.ui.warpingHallCounts
 import com.example.data.Beam
@@ -97,6 +98,24 @@ class BusinessEditionUiTest {
         composeRule.runOnIdle {
             assertEquals(listOf("record", "beams", "looms"), actions)
         }
+    }
+
+    @Test
+    fun moreWorkspacesOfferDirectBackupAccess() {
+        var last = ""
+        composeRule.setContent {
+            LoomFlowTheme {
+                BusinessWorkspaceTiles(
+                    onReports = { last = "reports" },
+                    onActivity = { last = "activity" },
+                    onSetup = { last = "setup" },
+                    onBackup = { last = "backup" }
+                )
+            }
+        }
+        composeRule.onNodeWithTag("more_workspace_tiles").assertExists()
+        composeRule.onNodeWithTag("home_action_backup").performClick()
+        composeRule.runOnIdle { assertEquals("backup", last) }
     }
 
     @Test
