@@ -108,7 +108,9 @@ class BusinessEditionUiTest {
                 )
             }
         }
+        composeRule.onNodeWithTag("loom_map_count_trigger").performClick()
         composeRule.onNodeWithTag("loom_map_count_50").performClick()
+        composeRule.onNodeWithTag("loom_map_compact_controls").assertExists()
         composeRule.onNodeWithTag("loom_map_fullscreen").performClick()
         composeRule.onNodeWithTag("loom_map_fullscreen_dialog").assertExists()
         composeRule.onNodeWithTag("loom_map_zoom_in").performClick()
