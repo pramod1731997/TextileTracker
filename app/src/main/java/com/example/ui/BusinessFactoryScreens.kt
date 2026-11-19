@@ -164,7 +164,11 @@ fun BusinessHomePage(
 }
 
 @Composable
-fun BusinessBeamsPage(viewModel: TextileViewModel, onManage: () -> Unit) {
+fun BusinessBeamsPage(
+    viewModel: TextileViewModel,
+    onManage: () -> Unit,
+    onTakaRegister: () -> Unit
+) {
     val beams by viewModel.allBeams.collectAsStateWithLifecycle()
     val takas by viewModel.allTakas.collectAsStateWithLifecycle()
     val cuts = remember(takas) { takas.groupBy { it.beamId } }
@@ -246,7 +250,7 @@ fun BusinessBeamsPage(viewModel: TextileViewModel, onManage: () -> Unit) {
             taka = chosenTaka,
             beam = beams.firstOrNull { it.id == chosenTaka.beamId },
             onDismiss = { selectedTakaId = null },
-            onFullRegister = onManage
+            onFullRegister = onTakaRegister
         )
     } else if (chosenBeam != null) {
         BusinessBeamDetailsSheet(
@@ -263,7 +267,11 @@ fun BusinessBeamsPage(viewModel: TextileViewModel, onManage: () -> Unit) {
 }
 
 @Composable
-fun BusinessLoomsPage(viewModel: TextileViewModel,onManage: () -> Unit) {
+fun BusinessLoomsPage(
+    viewModel: TextileViewModel,
+    onManage: () -> Unit,
+    onTakaRegister: () -> Unit
+) {
     val looms by viewModel.allPowerlooms.collectAsStateWithLifecycle()
     val beams by viewModel.allBeams.collectAsStateWithLifecycle()
     val takas by viewModel.allTakas.collectAsStateWithLifecycle()
@@ -363,7 +371,7 @@ fun BusinessLoomsPage(viewModel: TextileViewModel,onManage: () -> Unit) {
     val chosenLoom = looms.firstOrNull { it.id == selectedLoomId }
     if (chosenTaka != null) {
         BusinessTakaDetailsSheet(chosenTaka, byId[chosenTaka.beamId],
-            onDismiss = { selectedTakaId = null }, onFullRegister = onManage)
+            onDismiss = { selectedTakaId = null }, onFullRegister = onTakaRegister)
     } else if (chosenBeam != null) {
         BusinessBeamDetailsSheet(chosenBeam,
             cutsByBeam[chosenBeam.id].orEmpty(),
