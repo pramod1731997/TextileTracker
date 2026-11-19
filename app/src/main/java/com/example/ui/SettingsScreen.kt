@@ -878,6 +878,9 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                                 loomFormError = "Safety restriction: Auto-generation is capped at 150 looms at a time."
                                             } else {
                                                 viewModel.addPowerloomsBulk(loomUnitInput.trim(), start, end)
+                                                // Clear the submitted range immediately to prevent double taps.
+                                                bulkStartNumberInput = ""
+                                                bulkEndNumberInput = ""
                                                 loomFormError = "Submitted successfully: looms $start to $end. Existing looms remain unchanged."
                                             }
                                         }
