@@ -2,9 +2,9 @@ name: Android unit tests
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/business-edition-complete-ui]
   push:
-    branches: [main]
+    branches: [main, feat/phase0-release-safety]
 
 concurrency:
   group: business-ui-${{ github.workflow }}-${{ github.ref }}
@@ -33,22 +33,40 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.3.1'
-      - name: Generate temporary debug signing key
+      - name: Configure isolated preview signing
+        id: signing
+        env:
+          PREVIEW_KEYSTORE_BASE64: ${{ secrets.BUSINESS_PREVIEW_KEYSTORE_BASE64 }}
+        shell: bash
         run: |
-          keytool -genkeypair -v -keystore "$GITHUB_WORKSPACE/debug.keystore" \
-            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 3650 \
-            -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US" -noprompt
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == "push" && -n "$PREVIEW_KEYSTORE_BASE64" ]]; then
+            printf "%s" "$PREVIEW_KEYSTORE_BASE64" | base64 --decode > "$GITHUB_WORKSPACE/debug.keystore"
+            keytool -list -keystore "$GITHUB_WORKSPACE/debug.keystore" -alias androiddebugkey -storepass android >/dev/null
+            echo "stable=true" >> "$GITHUB_OUTPUT"
+            echo "Using persistent preview signing key from Actions secrets"
+          else
+            keytool -genkeypair -v -keystore "$GITHUB_WORKSPACE/debug.keystore" \
+              -storetype JKS -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 3650 \
+              -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US" -noprompt
+            echo "stable=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Temporary signing for CI only. No installable update artifact will be published. Configure BUSINESS_PREVIEW_KEYSTORE_BASE64 on the repository."
+          fi
+          chmod 600 "$GITHUB_WORKSPACE/debug.keystore"
       - name: Run unit tests and build Business Edition test APK
         run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug --stacktrace
-      - name: Verify APK output
+      - name: Verify APK output and signing
         run: |
+          set -euo pipefail
           ls -lh app/build/outputs/apk/debug/*.apk
           test -s app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk
           sha256sum app/build/outputs/apk/debug/app-debug.apk
-      - name: Upload installable Business Edition APK
+      - name: Upload update-safe Business Edition APK
+        if: steps.signing.outputs.stable == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: TextileTracker-BusinessEdition-APK
+          name: TextileTracker-BusinessEdition-StablySigned-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
