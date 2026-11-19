@@ -80,7 +80,9 @@ class TextileBackupSafetyTest {
             snapshot.takas,
             snapshot.prefixes,
             snapshot.galaRates,
-            snapshot.hamalWorkers
+            snapshot.hamalWorkers,
+            snapshot.movements,
+            snapshot.audits
         )
     }
 
@@ -96,7 +98,7 @@ class TextileBackupSafetyTest {
     }
 
     @Test
-    fun snapshotIncludesAllNineTablesAndOriginalCutRecords() = runBlocking {
+    fun snapshotIncludesAllFactoryTablesAndOriginalCutRecords() = runBlocking {
         val backup = seed()
         assertEquals(1, backup.locations.size)
         assertEquals(1, backup.machines.size)
@@ -107,6 +109,8 @@ class TextileBackupSafetyTest {
         assertEquals(1, backup.prefixes.size)
         assertEquals(1, backup.galaRates.size)
         assertEquals(1, backup.hamalWorkers.size)
+        assertNotNull(backup.movements)
+        assertNotNull(backup.audits)
     }
 
     @Test
@@ -127,6 +131,28 @@ class TextileBackupSafetyTest {
         assertEquals(original.prefixes, loaded.prefixes)
         assertEquals(original.galaRates, loaded.galaRates)
         assertEquals(original.hamalWorkers, loaded.hamalWorkers)
+        assertEquals(original.movements, loaded.movements)
+        assertEquals(original.audits, loaded.audits)
+    }
+
+    @Test
+    fun restoreRoundTripPreservesBeamHistoryAndTakaAudit() = runBlocking {
+        val original = seed()
+        repository.moveBeamToWarehouse("B1001", "Gala B", null)
+        val firstTaka = original.takas.first()
+        repository.updateTakaOutput(
+            firstTaka.id, 100.5, 11.5, "PRODUCED", System.currentTimeMillis()
+        )
+        val saved = repository.readBackupSnapshot()
+        assertTrue(saved.movements.isNotEmpty())
+        assertTrue(saved.audits.isNotEmpty())
+
+        restore(saved)
+        val restored = repository.readBackupSnapshot()
+        assertEquals(saved.movements, restored.movements)
+        assertEquals(saved.audits, restored.audits)
+        assertEquals(saved.takas.toSet(), restored.takas.toSet())
+        assertEquals(saved.beams, restored.beams)
     }
 
     @Test
