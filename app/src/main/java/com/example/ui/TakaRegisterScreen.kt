@@ -58,6 +58,7 @@ fun TakaRegisterScreen(viewModel: TextileViewModel) {
     var isSearchFocused by remember { mutableStateOf(false) }
     var showEditTakaDialog by remember { mutableStateOf<Taka?>(null) }
     var filterMenuExpanded by remember { mutableStateOf(false) }
+    var searchScopeExpanded by rememberSaveable { mutableStateOf(false) }
     var shareMenuExpanded by remember { mutableStateOf(false) }
 
     val monthFormatter = remember { SimpleDateFormat("MMMM yyyy", Locale.getDefault()) }
@@ -458,49 +459,65 @@ fun TakaRegisterScreen(viewModel: TextileViewModel) {
                     }
                 }
 
-                // Beautifully designed search selection category row
+                // One compact selector replaces the long horizontal search-chip ribbon.
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
+                        .testTag("taka_register_filter_toolbar"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    Text(
-                        text = "Search by:".uppercase(),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = LoomFlowTheme.colors.onSurfaceVariant,
-                        modifier = Modifier.padding(end = 4.dp)
-                    )
-                    
-                    val searchOptions = listOf("All Fields", "Loom Number", "Beam Number", "Taka Number", "Fabric Type")
-                    searchOptions.forEach { option ->
-                        val isSelected = searchCategory == option
-                        Box(
-                            modifier = Modifier
-                                .heightIn(min = 38.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(
-                                    if (isSelected) LoomFlowTheme.colors.primary
-                                    else LoomFlowTheme.colors.surfaceVariant.copy(alpha = 0.2f)
-                                )
-                                .clickable { searchCategory = option }
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = option,
-                                fontSize = 11.5.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) LoomFlowTheme.colors.onPrimary else LoomFlowTheme.colors.onSurfaceVariant
+                    Box {
+                        OutlinedButton(
+                            onClick = { searchScopeExpanded = true },
+                            modifier = Modifier.height(35.dp).testTag("taka_search_scope"),
+                            contentPadding = PaddingValues(horizontal = 10.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(
+                                1.dp, LoomFlowTheme.colors.primary.copy(alpha = 0.24f)
                             )
+                        ) {
+                            Text("Search: $searchCategory", fontSize = 11.sp,
+                                color = LoomFlowTheme.colors.primary, maxLines = 1)
+                            Icon(Icons.Default.ArrowDropDown, contentDescription = null,
+                                modifier = Modifier.size(15.dp))
+                        }
+                        DropdownMenu(
+                            expanded = searchScopeExpanded,
+                            onDismissRequest = { searchScopeExpanded = false }
+                        ) {
+                            listOf(
+                                "All Fields", "Loom Number", "Beam Number",
+                                "Taka Number", "Fabric Type"
+                            ).forEach { option ->
+                                DropdownMenuItem(
+                                    text = { Text(option, fontSize = 13.sp) },
+                                    onClick = {
+                                        searchCategory = option
+                                        searchScopeExpanded = false
+                                    }
+                                )
+                            }
                         }
                     }
+                    Text(
+                        "${filteredTakas.size} entries",
+                        fontSize = 11.sp, color = LoomFlowTheme.colors.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1
+                    )
+                    if (searchQuery.isNotBlank() || selectedUnit != "All Units" ||
+                        searchCategory != "All Fields") {
+                        TextButton(
+                            onClick = {
+                                searchQuery = ""
+                                selectedUnit = "All Units"
+                                searchCategory = "All Fields"
+                            },
+                            modifier = Modifier.height(35.dp).testTag("taka_clear_filters"),
+                            contentPadding = PaddingValues(horizontal = 7.dp)
+                        ) { Text("Clear", fontSize = 11.sp) }
+                    }
                 }
-
-                Spacer(modifier = Modifier.height(4.dp))
 
                 // Compact color-coded KPIs leave room for the actual ledger.
                 AdvancedRegisterMetrics(
