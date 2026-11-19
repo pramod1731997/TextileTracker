@@ -22,6 +22,11 @@ import com.example.ui.BusinessLoomMap
 import com.example.ui.HomeProductionHero
 import com.example.ui.FactoryQuickActions
 import com.example.ui.BusinessWorkspaceTiles
+import com.example.ui.AdvancedTakaRegisterRow
+import com.example.ui.AdvancedRegisterMetrics
+import com.example.ui.RegisterMetric
+import com.example.ui.registerUsesWideTable
+import com.example.data.Taka
 import com.example.ui.WarpingHallOverview
 import com.example.ui.warpingHallCounts
 import com.example.data.Beam
@@ -116,6 +121,35 @@ class BusinessEditionUiTest {
         composeRule.onNodeWithTag("more_workspace_tiles").assertExists()
         composeRule.onNodeWithTag("home_action_backup").performClick()
         composeRule.runOnIdle { assertEquals("backup", last) }
+    }
+
+    @Test
+    fun advancedRegisterUsesReadableMobileRowsAndKeepsEditNavigation() {
+        assertTrue(!registerUsesWideTable(393))
+        assertTrue(!registerUsesWideTable(699))
+        assertTrue(registerUsesWideTable(700))
+        var opened = false
+        composeRule.setContent {
+            LoomFlowTheme {
+                androidx.compose.foundation.layout.Column {
+                    AdvancedRegisterMetrics(listOf(
+                        RegisterMetric("TAKAs", "12", "Recorded cuts", 2),
+                        RegisterMetric("Meters", "2,400 m", "Fabric length", 0)
+                    ))
+                    AdvancedTakaRegisterRow(
+                        taka = Taka("T1", "B1", 4, "PRODUCED", 190.0, 12.5),
+                        beam = Beam("B1", "1001", "WM1", "Cotton", "ON_LOOM",
+                            dateString = "11-2026"),
+                        serial = "COT-1004",
+                        onOpen = { opened = true }
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithTag("advanced_register_metrics").assertExists()
+        composeRule.onNodeWithText("COT-1004").assertExists()
+        composeRule.onNodeWithTag("taka_badge_T1").performClick()
+        composeRule.runOnIdle { assertTrue(opened) }
     }
 
     @Test
