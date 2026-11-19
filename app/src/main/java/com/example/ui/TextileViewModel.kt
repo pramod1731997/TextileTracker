@@ -617,14 +617,35 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
 
     /** Quick-entry feedback is emitted only after the repository transaction commits. */
     fun saveBusinessTaka(
-        takaId: String, meter: Double, weight: Double,
-        onSaved: () -> Unit, onError: (String) -> Unit
+        takaId: String,
+        meter: Double,
+        weight: Double,
+        productionDate: Long,
+        customTakaNumber: String,
+        onSaved: () -> Unit,
+        onError: (String) -> Unit
     ) {
         viewModelScope.launch {
             try {
                 require(meter.isFinite() && meter > 0) { "Enter valid meters above zero." }
                 require(weight.isFinite() && weight > 0) { "Enter valid weight above zero." }
-                repository.updateTakaOutput(takaId, meter, weight, "PRODUCED", System.currentTimeMillis())
+                val now = System.currentTimeMillis()
+                require(businessProductionDateValid(productionDate, now)) {
+                    "Choose a valid production date, not a future date."
+                }
+                val number = customTakaNumber.trim()
+                require(number.isNotBlank() && number.length <= 100) {
+                    "Enter a TAKA number up to 100 characters."
+                }
+                repository.updateTakaOutput(
+                    takaId = takaId,
+                    meter = meter,
+                    weight = weight,
+                    status = "PRODUCED",
+                    updateTime = businessProductionTimestamp(productionDate, now),
+                    customTakaNumber = number,
+                    requireRemaining = true
+                )
                 onSaved()
             } catch (cancelled: CancellationException) {
                 throw cancelled
