@@ -42,7 +42,12 @@ jobs:
           set -euo pipefail
           if [[ "$GITHUB_EVENT_NAME" == "push" && -n "$PREVIEW_KEYSTORE_BASE64" ]]; then
             printf "%s" "$PREVIEW_KEYSTORE_BASE64" | base64 --decode > "$GITHUB_WORKSPACE/debug.keystore"
-            keytool -list -keystore "$GITHUB_WORKSPACE/debug.keystore" -alias androiddebugkey -storepass android >/dev/null
+            expected="D8C2B153C880C299C0397407470286726725C2166980FF6258E80006317E40F7"
+            actual="$(keytool -list -v -keystore "$GITHUB_WORKSPACE/debug.keystore" -alias androiddebugkey -storepass android | grep "SHA256:" | head -1 | cut -d: -f2- | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')"
+            if [[ "$actual" != "$expected" ]]; then
+              echo "::error::Preview signing fingerprint mismatch; refusing to build an update with an unknown key."
+              exit 1
+            fi
             echo "stable=true" >> "$GITHUB_OUTPUT"
             echo "Using persistent preview signing key from Actions secrets"
           else
