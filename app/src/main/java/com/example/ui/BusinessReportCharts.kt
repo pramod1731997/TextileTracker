@@ -128,7 +128,7 @@ internal fun BusinessReportPeriodChart(
                     }
                     Text(dateFormat.format(Date(point.startMillis)),
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (active) colors.primary else colors.onSurfaceVariant,
+                        color = if (active) accent else colors.onSurfaceVariant,
                         modifier = Modifier.padding(top = 4.dp))
                 }
             }
@@ -156,6 +156,10 @@ internal fun BusinessReportQualityChart(
         }
     }
     val displayed = if (showAll) sorted else sorted.take(6)
+    val accents = listOf(
+        colors.primary, colors.secondary, colors.tertiary,
+        if (colors.isDark) colors.heroAccent else colors.heroEnd
+    )
     val total = sorted.sumOf {
         when (metric) {
             "TAKAs" -> it.cuts.toDouble()
@@ -183,7 +187,8 @@ internal fun BusinessReportQualityChart(
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant)
         } else {
-            displayed.forEach { item ->
+            displayed.forEachIndexed { index, item ->
+                val accent = accents[index % accents.size]
                 val value = when (metric) {
                     "TAKAs" -> item.cuts.toDouble()
                     "Kg" -> item.weight
@@ -217,7 +222,7 @@ internal fun BusinessReportQualityChart(
                         Box(Modifier.fillMaxWidth((value / peak).toFloat().coerceIn(0f, 1f))
                             .height(9.dp)
                             .background(
-                                if (active) colors.primary else colors.secondary,
+                                if (active) accent else accent.copy(alpha = 0.66f),
                                 RoundedCornerShape(5.dp)))
                     }
                     if (active) {
