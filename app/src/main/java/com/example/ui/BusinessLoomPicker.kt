@@ -31,6 +31,14 @@ import com.example.ui.theme.LoomFlowTheme
  * Select from even a 90-loom unit without a long horizontal line of chips.
  * This sheet selects a stored loom; it never changes assignments itself.
  */
+internal fun businessSearchMountedLooms(looms: List<Powerloom>, term: String): List<Powerloom> {
+    val q = term.trim()
+    return if (q.isBlank()) looms else looms.filter {
+        it.loomNumber.contains(q, ignoreCase = true) ||
+            it.unitId.contains(q, ignoreCase = true)
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BusinessLoomPicker(
@@ -40,11 +48,7 @@ fun BusinessLoomPicker(
     onDismiss: () -> Unit
 ) {
     var search by rememberSaveable { mutableStateOf("") }
-    val shown = looms.filter {
-        search.isBlank() ||
-            it.loomNumber.contains(search.trim(), ignoreCase = true) ||
-            it.unitId.contains(search.trim(), ignoreCase = true)
-    }
+    val shown = businessSearchMountedLooms(looms, search)
     ModalBottomSheet(onDismissRequest = onDismiss,
         modifier = Modifier.testTag("business_loom_picker"),
         containerColor = LoomFlowTheme.colors.background) {
