@@ -16,6 +16,8 @@ import androidx.compose.ui.test.performTextInput
 import com.example.ui.BusinessCard
 import com.example.ui.BusinessBottomBar
 import com.example.ui.BusinessPageHeader
+import com.example.ui.BusinessLoomMap
+import com.example.data.Powerloom
 import com.example.ui.BusinessInput
 import com.example.ui.businessDayRange
 import com.example.ui.theme.LoomFlowTheme
@@ -91,6 +93,27 @@ class BusinessEditionUiTest {
         composeRule.runOnIdle { assertEquals("production", navigatedTo) }
         composeRule.onNodeWithTag("nav_item_selected_production").assertExists()
         composeRule.onNodeWithTag("nav_item_more").assertExists()
+    }
+
+    @Test
+    fun floorMapSupportsConfigurableCountAndFullscreen() {
+        val looms = (1..30).map {
+            Powerloom("Unit 1-$it", "Unit 1", it.toString())
+        }
+        composeRule.setContent {
+            LoomFlowTheme {
+                BusinessLoomMap(
+                    looms = looms, beamsById = emptyMap(),
+                    remainingCuts = emptyMap(), onManage = {}
+                )
+            }
+        }
+        composeRule.onNodeWithTag("loom_map_count_50").performClick()
+        composeRule.onNodeWithTag("loom_map_fullscreen").performClick()
+        composeRule.onNodeWithTag("loom_map_fullscreen_dialog").assertExists()
+        composeRule.onNodeWithTag("loom_map_zoom_in").performClick()
+        composeRule.onNodeWithTag("loom_map_close_fullscreen").performClick()
+        composeRule.onNodeWithTag("loom_map_fullscreen").assertExists()
     }
 
     @Test
