@@ -16,3 +16,9 @@
 local.properties
 .env
 debug.keystore
+
+# APK signing credentials are never committed (including previews)
+*.keystore
+*.jks
+*.p12
+*.pfx
