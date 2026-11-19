@@ -2,6 +2,8 @@ package com.example
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -92,6 +94,48 @@ class BusinessEditionUiTest {
         composeRule.onNodeWithTag("nav_item_production").performClick()
         composeRule.runOnIdle { assertEquals("production", navigatedTo) }
         composeRule.onNodeWithTag("nav_item_selected_production").assertExists()
+        composeRule.onNodeWithTag("nav_item_more").assertExists()
+    }
+
+    @Test
+    fun dockDoesNotRenavigateWhenAlreadySelected() {
+        var navigations = 0
+        composeRule.setContent {
+            var active by remember { mutableStateOf("home") }
+            LoomFlowTheme {
+                BusinessBottomBar(activeRoot = active) {
+                    navigations++
+                    active = it
+                }
+            }
+        }
+        composeRule.onNodeWithTag("nav_item_selected_home").performClick()
+        composeRule.runOnIdle { assertEquals(0, navigations) }
+        composeRule.onNodeWithTag("nav_item_beams").performClick()
+        composeRule.runOnIdle { assertEquals(1, navigations) }
+        composeRule.onNodeWithTag("nav_item_selected_beams").performClick()
+        composeRule.runOnIdle { assertEquals(1, navigations) }
+    }
+
+    @Test
+    fun largeTextDoesNotRemoveNavigationOrHeaderAction() {
+        var actionCount = 0
+        composeRule.setContent {
+            LoomFlowTheme {
+                CompositionLocalProvider(LocalDensity provides Density(1f, 1.6f)) {
+                    androidx.compose.foundation.layout.Column {
+                        BusinessPageHeader(
+                            "Powerlooms", "All mounted and available looms in this factory",
+                            action = "Register", onAction = { actionCount++ }
+                        )
+                        BusinessBottomBar(activeRoot = "looms", onNavigate = {})
+                    }
+                }
+            }
+        }
+        composeRule.onNodeWithTag("business_header_action").performClick()
+        composeRule.runOnIdle { assertEquals(1, actionCount) }
+        composeRule.onNodeWithTag("nav_item_selected_looms").assertExists()
         composeRule.onNodeWithTag("nav_item_more").assertExists()
     }
 
