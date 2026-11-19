@@ -193,6 +193,7 @@ private fun FactoryActionTile(
             .clip(RoundedCornerShape(15.dp))
             .background(tile)
             .clickable(role = Role.Button, onClick = onClick)
+            .testTag("home_action_" + title.lowercase(Locale.ROOT))
             .padding(11.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
