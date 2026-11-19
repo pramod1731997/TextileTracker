@@ -170,9 +170,15 @@ fun BusinessBeamsPage(viewModel: TextileViewModel, onManage: () -> Unit) {
     val cuts = remember(takas) { takas.groupBy { it.beamId } }
     var term by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf("All") }
+    var quality by rememberSaveable { mutableStateOf("All") }
+    var selectedBeamId by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedTakaId by rememberSaveable { mutableStateOf<String?>(null) }
     val statuses = listOf("All","Stored","On loom","Completed")
-    val visible = remember(beams, term, filter) {
+    val qualities = remember(beams) { listOf("All") + beams.map { it.beamType }.distinct().sorted() }
+    val selectedQuality = quality.takeIf { it in qualities } ?: "All"
+    val visible = remember(beams, term, filter, selectedQuality) {
         beams.asSequence().filter { b ->
+            (selectedQuality == "All" || b.beamType == selectedQuality) &&
             (filter == "All" || when (filter) {
                 "Stored" -> b.status == "CREATED" || b.status == "WAREHOUSE"
                 "On loom" -> b.status == "ON_LOOM"
@@ -197,6 +203,11 @@ fun BusinessBeamsPage(viewModel: TextileViewModel, onManage: () -> Unit) {
         }
         item(key="beam-search"){BusinessSearch(term,{term=it},"Search beam, fabric, machine or gala")}
         item(key="beam-status"){BusinessFilters(statuses,filter){filter=it}}
+        if (qualities.size > 2) {
+            item(key="beam-quality") {
+                BusinessFilters(qualities,selectedQuality){quality=it}
+            }
+        }
         item(key="beam-head"){BusinessSection("Beam register",visible.size.toString()+" shown")}
         if(visible.isEmpty())item(key="empty"){BusinessEmpty("No matching beams",
             "Try another search or create a new beam.","Create beam",onManage)}
@@ -219,13 +230,35 @@ fun BusinessBeamsPage(viewModel: TextileViewModel, onManage: () -> Unit) {
                         "WAREHOUSE"->LoomFlowTheme.colors.warning
                         else->LoomFlowTheme.colors.onSurfaceVariant
                     },
-                    onClick=onManage
+                    onClick={ selectedBeamId = b.id }
                 )
+                BusinessBeamProgress(cuts[b.id].orEmpty(), b.totalCuts)
             }
         }
         if(beams.size>250)item { Text("For older records, narrow the search.",
             style=MaterialTheme.typography.bodySmall,
             color=LoomFlowTheme.colors.onSurfaceVariant) }
+    }
+    val chosenTaka = takas.firstOrNull { it.id == selectedTakaId }
+    val chosenBeam = beams.firstOrNull { it.id == selectedBeamId }
+    if (chosenTaka != null) {
+        BusinessTakaDetailsSheet(
+            taka = chosenTaka,
+            beam = beams.firstOrNull { it.id == chosenTaka.beamId },
+            onDismiss = { selectedTakaId = null },
+            onFullRegister = onManage
+        )
+    } else if (chosenBeam != null) {
+        BusinessBeamDetailsSheet(
+            beam = chosenBeam,
+            cuts = cuts[chosenBeam.id].orEmpty(),
+            onDismiss = { selectedBeamId = null },
+            onManage = onManage,
+            onOpenTaka = { taka ->
+                selectedBeamId = null
+                selectedTakaId = taka.id
+            }
+        )
     }
 }
 
@@ -242,16 +275,21 @@ fun BusinessLoomsPage(viewModel: TextileViewModel,onManage: () -> Unit) {
     var unit by rememberSaveable{mutableStateOf("All")}
     var status by rememberSaveable{mutableStateOf("All")}
     var view by rememberSaveable { mutableStateOf("Floor map") }
+    var selectedLoomId by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedBeamId by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedTakaId by rememberSaveable { mutableStateOf<String?>(null) }
     val units=remember(looms){listOf("All")+looms.map{it.unitId}.distinct().sorted()}
     val selectedUnit = unit.takeIf { it in units } ?: "All"
-    val visible=remember(looms,query,selectedUnit,status){
+    val visible=remember(looms,beams,query,selectedUnit,status){
         looms.filter{l->
             (selectedUnit=="All"||l.unitId==selectedUnit) &&
             (status=="All"||(status=="Mounted"&&l.activeBeamId!=null)||
                 (status=="Available"&&l.activeBeamId==null)) &&
-            (query.isBlank()||listOf(l.unitId,l.loomNumber,l.id).any{
-                it.contains(query.trim(),true)
-            })
+            (query.isBlank()||listOf(
+                l.unitId, l.loomNumber, l.id,
+                byId[l.activeBeamId]?.beamNumber.orEmpty(),
+                byId[l.activeBeamId]?.beamType.orEmpty()
+            ).any{ it.contains(query.trim(),true) })
         }.sortedWith(compareBy<Powerloom>{it.unitId}
             .thenBy{it.loomNumber.toIntOrNull()?:Int.MAX_VALUE}
             .thenBy{it.loomNumber})
@@ -282,7 +320,7 @@ fun BusinessLoomsPage(viewModel: TextileViewModel,onManage: () -> Unit) {
         } else {
             item(key="loom-filter") { BusinessFilters(units,selectedUnit){unit=it} }
             item(key="loom-search") {
-                BusinessSearch(query,{query=it},"Search loom number or unit")
+                BusinessSearch(query,{query=it},"Search loom, unit, beam or quality")
             }
             item(key="loom-status") {
                 BusinessFilters(listOf("All","Mounted","Available"),status){status=it}
@@ -307,11 +345,38 @@ fun BusinessLoomsPage(viewModel: TextileViewModel,onManage: () -> Unit) {
                             status=if(beam==null)"Available" else "Mounted",
                             statusColor=if(beam==null)LoomFlowTheme.colors.onSurfaceVariant
                                 else LoomFlowTheme.colors.success,
-                            onClick=onManage
+                            onClick={selectedLoomId=l.id}
                         )
+                        if(beam!=null) {
+                            BusinessBeamProgress(
+                                takas.filter { it.beamId == beam.id }, beam.totalCuts
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+    val chosenTaka = takas.firstOrNull { it.id == selectedTakaId }
+    val chosenBeam = beams.firstOrNull { it.id == selectedBeamId }
+    val chosenLoom = looms.firstOrNull { it.id == selectedLoomId }
+    if (chosenTaka != null) {
+        BusinessTakaDetailsSheet(chosenTaka, byId[chosenTaka.beamId],
+            onDismiss = { selectedTakaId = null }, onFullRegister = onManage)
+    } else if (chosenBeam != null) {
+        BusinessBeamDetailsSheet(chosenBeam,
+            takas.filter { it.beamId == chosenBeam.id },
+            onDismiss = { selectedBeamId = null },
+            onManage = onManage,
+            onOpenTaka = { taka -> selectedBeamId = null; selectedTakaId = taka.id })
+    } else if (chosenLoom != null) {
+        val beam = chosenLoom.activeBeamId?.let { byId[it] }
+        BusinessLoomDetailsSheet(
+            loom = chosenLoom, beam = beam,
+            cuts = takas.filter { it.beamId == beam?.id },
+            onDismiss = { selectedLoomId = null },
+            onManage = onManage,
+            onOpenBeam = { b -> selectedLoomId = null; selectedBeamId = b.id }
+        )
     }
 }
