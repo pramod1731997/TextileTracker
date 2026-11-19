@@ -25,6 +25,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Factory
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
@@ -47,6 +55,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -84,34 +93,58 @@ fun BusinessPageHeader(
 ) {
     val colors = LoomFlowTheme.colors
     val largeText = LocalDensity.current.fontScale >= 1.3f
+    val accent = when (title) {
+        "Powerlooms", "Factory Setup" -> colors.secondary
+        "TAKA Register", "Record TAKA", "TAKA Prefixes" -> colors.tertiary
+        "Reports", "Activity" -> colors.primary
+        "Beams" -> colors.tertiary
+        else -> colors.primary
+    }
+    val icon = when (title) {
+        "Home" -> Icons.Default.Home
+        "Beams" -> Icons.Default.Layers
+        "Powerlooms" -> Icons.Default.Factory
+        "TAKA Register", "Record TAKA", "TAKA Prefixes" ->
+            Icons.AutoMirrored.Filled.ReceiptLong
+        "Reports" -> Icons.Default.BarChart
+        "Activity" -> Icons.Default.History
+        "Factory Setup" -> Icons.Default.Settings
+        else -> Icons.Default.MoreHoriz
+    }
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
             .testTag("business_page_header"),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(9.dp)
     ) {
-        Box(
-            modifier = Modifier.width(3.dp).height(40.dp)
-                .background(colors.primary, RoundedCornerShape(3.dp))
-        )
+        Surface(
+            color = lerp(colors.surface, accent, if (colors.isDark) 0.19f else 0.12f),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Box(Modifier.size(if (largeText) 38.dp else 36.dp),
+                contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = accent,
+                    modifier = Modifier.size(19.dp))
+            }
+        }
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(1.dp)
+            verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
             Text(
                 businessPageContext(title),
-                color = colors.secondary,
-                fontSize = 10.sp,
+                color = accent,
+                fontSize = 9.sp,
                 lineHeight = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 1.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.8.sp,
                 maxLines = 1
             )
             Text(
                 title,
                 color = colors.onBackground,
-                fontSize = 22.sp,
-                lineHeight = 26.sp,
+                fontSize = 20.sp,
+                lineHeight = 25.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = if (largeText) 2 else 1,
                 overflow = TextOverflow.Ellipsis
@@ -119,8 +152,8 @@ fun BusinessPageHeader(
             Text(
                 subtitle,
                 color = colors.onSurfaceVariant,
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
+                fontSize = 11.5.sp,
+                lineHeight = 15.sp,
                 maxLines = if (largeText) 2 else 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -128,16 +161,17 @@ fun BusinessPageHeader(
         if (action != null && onAction != null) {
             FilledTonalButton(
                 onClick = onAction,
-                modifier = Modifier.heightIn(min = if (largeText) 48.dp else 40.dp)
+                modifier = Modifier.heightIn(min = if (largeText) 48.dp else 39.dp)
                     .testTag("business_header_action"),
-                shape = RoundedCornerShape(11.dp),
-                contentPadding = PaddingValues(horizontal = 11.dp),
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp),
                 colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = colors.primaryContainer,
-                    contentColor = colors.primary
+                    containerColor = lerp(colors.surface, accent, if (colors.isDark) 0.25f else 0.13f),
+                    contentColor = accent
                 )
             ) {
-                Text(action, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(action, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                    maxLines = 1)
             }
         }
     }
@@ -176,10 +210,10 @@ fun BusinessCard(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(15.dp),
         color = LoomFlowTheme.colors.surface,
         border = BorderStroke(1.dp, LoomFlowTheme.colors.outlineVariant),
-        shadowElevation = 0.dp
+        shadowElevation = 1.dp
     ) {
         Column(
             modifier = Modifier.padding(13.dp),
@@ -197,14 +231,39 @@ fun BusinessStat(
     modifier: Modifier = Modifier,
     tint: Color = LoomFlowTheme.colors.primary
 ) {
-    BusinessCard(modifier) {
-        Text(label, style = MaterialTheme.typography.labelMedium,
-            color = LoomFlowTheme.colors.onSurfaceVariant, maxLines = 2)
-        Text(value, fontSize = 23.sp, lineHeight = 28.sp,
-            fontWeight = FontWeight.Bold, color = tint, maxLines = 1,
-            overflow = TextOverflow.Ellipsis)
-        Text(footnote, style = MaterialTheme.typography.bodySmall,
-            color = LoomFlowTheme.colors.onSurfaceVariant, maxLines = 1)
+    val colors = LoomFlowTheme.colors
+    Surface(
+        modifier = modifier,
+        color = lerp(colors.surface, tint, if (colors.isDark) 0.19f else 0.10f),
+        shape = RoundedCornerShape(15.dp),
+        border = BorderStroke(1.dp, tint.copy(alpha = if (colors.isDark) 0.28f else 0.16f))
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.width(4.dp).height(13.dp)
+                    .background(tint, RoundedCornerShape(3.dp)))
+                Text(
+                    label, style = MaterialTheme.typography.labelMedium,
+                    color = colors.onSurface, maxLines = 2,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Text(
+                value, fontSize = 25.sp, lineHeight = 29.sp,
+                fontWeight = FontWeight.Bold,
+                color = colors.onSurface,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                footnote, style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 
