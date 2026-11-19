@@ -9,12 +9,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -240,86 +242,185 @@ fun BusinessActivityPage(
 }
 
 @Composable
-fun BusinessReportsPage(viewModel: TextileViewModel,onFullReports: () -> Unit) {
+fun BusinessReportsPage(
+    viewModel: TextileViewModel,
+    onFullReports: () -> Unit,
+    onTakaRegister: () -> Unit,
+    onBackup: () -> Unit
+) {
     val beams by viewModel.allBeams.collectAsStateWithLifecycle()
     val looms by viewModel.allPowerlooms.collectAsStateWithLifecycle()
     val takas by viewModel.allTakas.collectAsStateWithLifecycle()
-    var period by rememberSaveable{mutableStateOf("This month")}
-    val now=rememberBusinessDayClock()
-    val (startToday,endToday)=remember(now){businessDayRange(now)}
-    val monthStart=remember(now){Calendar.getInstance().apply{
-        timeInMillis=now;set(Calendar.DAY_OF_MONTH,1)
-        set(Calendar.HOUR_OF_DAY,0);set(Calendar.MINUTE,0)
-        set(Calendar.SECOND,0);set(Calendar.MILLISECOND,0)
-    }.timeInMillis}
-    val begin=when(period){
-        "Today"->startToday
-        "Last 7 days"->businessLastSevenDaysStart(now)
-        else->monthStart
+    val now = rememberBusinessDayClock()
+    var period by rememberSaveable { mutableStateOf("This month") }
+    var fromDay by rememberSaveable {
+        mutableLongStateOf(businessLocalStartOfDay(now))
     }
-    val reported=remember(takas,begin,period,endToday){
-        takas.filter{t->t.status=="PRODUCED"&&t.updateTime!=null&&
-            t.updateTime>=begin&&(period!="Today"||t.updateTime<endToday)}
+    var throughDay by rememberSaveable {
+        mutableLongStateOf(businessLocalStartOfDay(now))
     }
-    val qualityByBeam=remember(beams){beams.associateBy{it.id}}
-    val qualities=remember(reported,beams){
-        reported.groupBy{qualityByBeam[it.beamId]?.beamType?:"Unknown"}
-            .mapValues{entry->Pair(entry.value.size,entry.value.sumOf{it.meter})}
-            .toList().sortedByDescending{it.second.second}
+    val window = remember(period, now, fromDay, throughDay) {
+        businessReportWindow(period, now, fromDay, throughDay)
     }
-    BusinessPage("Reports","Production overview and detailed business statements",
-        action="All reports",onAction=onFullReports){
-        item(key="report-period"){
-            BusinessFilters(listOf("Today","Last 7 days","This month"),period){period=it}
+    val reported = remember(takas, window) {
+        if (window == null) emptyList()
+        else businessReportedTakas(takas, window)
+    }
+    val previous = remember(takas, window) {
+        if (window == null) emptyList()
+        else businessReportedTakas(takas, businessPreviousReportWindow(window))
+    }
+    val qualityOutputs = remember(reported, beams) {
+        businessQualityOutputs(reported, beams)
+    }
+    val deltaCuts = reported.size - previous.size
+
+    BusinessPage(
+        title = "Reports",
+        subtitle = "Recorded production, allocation and export",
+        action = "Exports",
+        onAction = onFullReports
+    ) {
+        item(key = "report-period") {
+            BusinessSection("Production period")
+            BusinessFilters(
+                listOf("Today", "Last 7 days", "Last 30 days", "This month", "Custom"),
+                period
+            ) { period = it }
         }
-        item(key="report-kpi"){
-            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                BusinessStat("TAKAs",reported.size.toString(),"Produced",
-                    modifier=Modifier.weight(1f),tint=LoomFlowTheme.colors.secondary)
-                BusinessStat("Meters",String.format(Locale.US,"%.0f",reported.sumOf{it.meter}),
-                    "Length",modifier=Modifier.weight(1f))
+        if (period == "Custom") {
+            item(key = "report-custom-range") {
+                BusinessCard(modifier = Modifier.fillMaxWidth()) {
+                    Text("Select a date range (maximum 31 days)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LoomFlowTheme.colors.onSurfaceVariant)
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        BusinessDatePickerField(
+                            "From", fromDay,
+                            onSelect = { fromDay = it },
+                            modifier = Modifier.weight(1f),
+                            testTag = "report_custom_from"
+                        )
+                        BusinessDatePickerField(
+                            "To", throughDay,
+                            onSelect = { throughDay = it },
+                            modifier = Modifier.weight(1f),
+                            testTag = "report_custom_through"
+                        )
+                    }
+                    if (window == null) {
+                        Text("Choose a valid range from 1 to 31 days, with From no later than To.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LoomFlowTheme.colors.error,
+                            modifier = Modifier.testTag("report_invalid_dates"))
+                    }
+                }
             }
         }
-        item(key="report-trend") {
-            BusinessProductionChart(takas = takas, days = 14, title = "Production trend", now = now)
-        }
-        item(key="report-weight"){
-            BusinessCard{
-                BusinessSection("Recorded fabric weight")
-                Text(String.format(Locale.US,"%.2f kg",reported.sumOf{it.weight}),
-                    style=MaterialTheme.typography.headlineMedium,fontWeight=FontWeight.Bold)
+        if (window != null) {
+            item(key = "report-range-summary") {
+                Text(
+                    businessPeriodLabel(window) + " · ${window.dayCount} calendar days",
+                    color = LoomFlowTheme.colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.testTag("report_range_label")
+                )
+            }
+            item(key = "report-kpis") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BusinessStat(
+                        "TAKAs", reported.size.toString(), "Recorded cuts",
+                        modifier = Modifier.weight(1f),
+                        tint = LoomFlowTheme.colors.secondary
+                    )
+                    BusinessStat(
+                        "Meters", String.format(Locale.US, "%.0f", reported.sumOf { it.meter }),
+                        "Fabric length", modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            item(key = "report-weight") {
+                BusinessCard(modifier = Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Recorded fabric weight", style = MaterialTheme.typography.labelMedium,
+                                color = LoomFlowTheme.colors.onSurfaceVariant)
+                            Text(String.format(Locale.US, "%.2f kg", reported.sumOf { it.weight }),
+                                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        }
+                        Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                            Text(
+                                if (deltaCuts > 0) "+$deltaCuts TAKAs" else "$deltaCuts TAKAs",
+                                color = LoomFlowTheme.colors.secondary,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text("vs previous ${window.dayCount}-day period",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = LoomFlowTheme.colors.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+            item(key = "report-trend") {
+                BusinessReportPeriodChart(takas, window)
+            }
+            item(key = "report-quality") {
+                BusinessReportQualityChart(qualityOutputs)
+            }
+            if (reported.isEmpty()) {
+                item(key = "report-empty") {
+                    BusinessEmpty(
+                        "No output in these dates",
+                        "Backdated Quick Entry and full-register records appear here under " +
+                            "their saved production dates."
+                    )
+                }
+            }
+        } else {
+            item(key = "report-invalid-state") {
+                BusinessEmpty(
+                    "Check the selected dates",
+                    "Choose an inclusive date range of at most 31 days. " +
+                        "Future dates are not available."
+                )
             }
         }
-        item(key="quality-head"){BusinessSection("Fabric quality","Recorded output")}
-        item(key="quality-chart") {
-            BusinessQualityChart(
-                qualityMeters = qualities.map { entry -> entry.first to entry.second.second }
+        item(key = "report-current-snapshot-title") {
+            BusinessSection("Current factory snapshot", "All configured units")
+        }
+        item(key = "report-snapshot") {
+            BusinessReportFactorySnapshot(beams, looms)
+        }
+        item(key = "report-occupancy") {
+            BusinessOccupancyChart(looms)
+        }
+        item(key = "report-navigation") {
+            BusinessSection("Detailed records and protection")
+            BusinessCard {
+                BusinessRow(
+                    "Full TAKA register", "Search, verify and correct saved records",
+                    leadingIcon = Icons.AutoMirrored.Filled.ReceiptLong,
+                    onClick = onTakaRegister
+                )
+                BusinessRow(
+                    "Exports & payroll", "Detailed reports, PDF exports and calculations",
+                    leadingIcon = Icons.Default.BarChart, onClick = onFullReports
+                )
+                BusinessRow(
+                    "Offline backup", "Save an external JSON copy of your factory records",
+                    leadingIcon = Icons.Default.Backup, onClick = onBackup
+                )
+            }
+        }
+        item(key = "report-note") {
+            Text(
+                "Production totals are based on saved TAKA dates. Factory allocation " +
+                    "is a current snapshot, not historical machine uptime. " +
+                    "Backups must be exported manually.",
+                style = MaterialTheme.typography.bodySmall,
+                color = LoomFlowTheme.colors.onSurfaceVariant
             )
-        }
-        if(qualities.isEmpty())item{
-            BusinessEmpty("Nothing recorded in this period","Try another date range.")
-        }
-        items(qualities,key={it.first}){(quality,counts)->
-            BusinessCard {
-                BusinessRow(title=quality,
-                    subtitle=counts.first.toString()+" TAKAs",
-                    status=String.format(Locale.US,"%.0f m",counts.second),
-                    statusColor=LoomFlowTheme.colors.primary)
-            }
-        }
-        item(key="report-links"){
-            BusinessSection("More reporting")
-            BusinessCard {
-                BusinessRow("Operator payroll","Detailed salary, cut rates and payments",
-                    leadingIcon=Icons.Default.BarChart,onClick=onFullReports)
-                BusinessRow("Full production reports","Machine-wise breakdown, exports and PDFs",
-                    leadingIcon=Icons.AutoMirrored.Filled.ReceiptLong,onClick=onFullReports)
-            }
-        }
-        item(key="report-fact"){
-            Text("Figures show recorded output, not live machine efficiency.",
-                style=MaterialTheme.typography.bodySmall,
-                color=LoomFlowTheme.colors.onSurfaceVariant)
         }
     }
 }
