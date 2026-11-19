@@ -49,6 +49,29 @@ fun businessDayRange(timestamp: Long): Pair<Long,Long> {
     return start to c.timeInMillis
 }
 
+/** Keeps date-sensitive dashboards accurate when the app stays open overnight. */
+@Composable
+fun rememberBusinessDayClock(): Long {
+    var clock by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000L)
+            val current = System.currentTimeMillis()
+            if (businessDayRange(clock).first != businessDayRange(current).first) {
+                clock = current
+            }
+        }
+    }
+    return clock
+}
+
+/** Seven calendar days including today, starting at local midnight six days ago. */
+fun businessLastSevenDaysStart(timestamp: Long): Long =
+    Calendar.getInstance().apply {
+        timeInMillis = businessDayRange(timestamp).first
+        add(Calendar.DAY_OF_YEAR, -6)
+    }.timeInMillis
+
 @Composable
 fun BusinessHomePage(
     viewModel: TextileViewModel,
@@ -62,15 +85,7 @@ fun BusinessHomePage(
     val looms by viewModel.allPowerlooms.collectAsStateWithLifecycle()
     val takas by viewModel.allTakas.collectAsStateWithLifecycle()
 
-    var clock by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(60_000L)
-            if (businessDayRange(clock) != businessDayRange(System.currentTimeMillis())) {
-                clock = System.currentTimeMillis()
-            }
-        }
-    }
+    val clock = rememberBusinessDayClock()
     val (dayStart, nextDay) = remember(clock) { businessDayRange(clock) }
     val today = remember(takas, dayStart, nextDay) {
         takas.filter { it.status=="PRODUCED" && it.updateTime != null &&
@@ -107,7 +122,7 @@ fun BusinessHomePage(
             }
         }
         item(key = "home-trend") {
-            BusinessProductionChart(takas = takas, days = 7, title = "Last 7 days")
+            BusinessProductionChart(takas = takas, days = 7, title = "Production trend", now = clock)
         }
         item(key = "home-occupancy") {
             BusinessOccupancyChart(looms = looms)
@@ -237,10 +252,12 @@ fun BusinessLoomsPage(viewModel: TextileViewModel,onManage: () -> Unit) {
     var query by rememberSaveable{mutableStateOf("")}
     var unit by rememberSaveable{mutableStateOf("All")}
     var status by rememberSaveable{mutableStateOf("All")}
+    var view by rememberSaveable { mutableStateOf("Floor map") }
     val units=remember(looms){listOf("All")+looms.map{it.unitId}.distinct().sorted()}
-    val visible=remember(looms,query,unit,status){
+    val selectedUnit = unit.takeIf { it in units } ?: "All"
+    val visible=remember(looms,query,selectedUnit,status){
         looms.filter{l->
-            (unit=="All"||l.unitId==unit) &&
+            (selectedUnit=="All"||l.unitId==selectedUnit) &&
             (status=="All"||(status=="Mounted"&&l.activeBeamId!=null)||
                 (status=="Available"&&l.activeBeamId==null)) &&
             (query.isBlank()||listOf(l.unitId,l.loomNumber,l.id).any{
@@ -261,37 +278,49 @@ fun BusinessLoomsPage(viewModel: TextileViewModel,onManage: () -> Unit) {
                     "Unassigned looms",Modifier.weight(1f))
             }
         }
-        item(key="loom-filter") { BusinessFilters(units,unit){unit=it} }
-        item(key="loom-search") { BusinessSearch(query,{query=it},"Search loom number or unit") }
-        item(key="loom-status"){BusinessFilters(listOf("All","Mounted","Available"),status){status=it}}
-        item(key="loom-occupancy") {
-            BusinessOccupancyChart(looms = looms)
+        item(key="loom-view") {
+            BusinessFilters(listOf("Floor map", "Register"), view) { view = it }
         }
-        item(key="loom-floor-map") {
-            BusinessLoomMap(
-                looms = looms,
-                beamsById = byId,
-                remainingCuts = remaining,
-                onManage = onManage
-            )
-        }
-        if(visible.isEmpty())item { BusinessEmpty("No looms found",
-            "Try another filter or configure a loom in Factory Setup.",
-            action="Manage looms",onAction=onManage) }
-        visible.groupBy{it.unitId}.forEach{(group,entries)->
-            item(key="unit-"+group){BusinessSection(group,entries.size.toString()+" looms")}
-            items(entries,key={"loom-"+it.id}){l->
-                val beam=l.activeBeamId?.let{byId[it]}
-                BusinessCard {
-                    BusinessRow(
-                        title="Loom "+l.loomNumber,
-                        subtitle=if(beam==null) "No beam assigned"
-                            else "Beam "+beam.beamNumber+" · "+(remaining[beam.id]?:0)+" cuts left",
-                        status=if(beam==null)"Available" else "Mounted",
-                        statusColor=if(beam==null)LoomFlowTheme.colors.onSurfaceVariant
-                            else LoomFlowTheme.colors.success,
-                        onClick=onManage
-                    )
+        if (view == "Floor map") {
+            item(key="loom-floor-map") {
+                BusinessLoomMap(
+                    looms = looms,
+                    beamsById = byId,
+                    remainingCuts = remaining,
+                    onManage = onManage
+                )
+            }
+        } else {
+            item(key="loom-filter") { BusinessFilters(units,selectedUnit){unit=it} }
+            item(key="loom-search") {
+                BusinessSearch(query,{query=it},"Search loom number or unit")
+            }
+            item(key="loom-status") {
+                BusinessFilters(listOf("All","Mounted","Available"),status){status=it}
+            }
+            item(key="loom-register-count") {
+                BusinessSection("Loom register", visible.size.toString() + " matching")
+            }
+            if(visible.isEmpty())item(key="no-matching-looms") {
+                BusinessEmpty("No looms found",
+                    "Try another filter or configure a loom in Factory Setup.",
+                    action="Manage looms",onAction=onManage)
+            }
+            visible.groupBy{it.unitId}.forEach{(group,entries)->
+                item(key="unit-"+group){BusinessSection(group,entries.size.toString()+" looms")}
+                items(entries,key={"loom-"+it.id}){l->
+                    val beam=l.activeBeamId?.let{byId[it]}
+                    BusinessCard {
+                        BusinessRow(
+                            title="Loom "+l.loomNumber,
+                            subtitle=if(beam==null) "No beam assigned"
+                                else "Beam "+beam.beamNumber+" · "+(remaining[beam.id]?:0)+" cuts left",
+                            status=if(beam==null)"Available" else "Mounted",
+                            statusColor=if(beam==null)LoomFlowTheme.colors.onSurfaceVariant
+                                else LoomFlowTheme.colors.success,
+                            onClick=onManage
+                        )
+                    }
                 }
             }
         }
