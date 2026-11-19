@@ -10,8 +10,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.example.ui.BusinessCard
+import com.example.ui.BusinessBottomBar
+import com.example.ui.BusinessPageHeader
 import com.example.ui.BusinessInput
 import com.example.ui.businessDayRange
 import com.example.ui.theme.LoomFlowTheme
@@ -46,6 +50,47 @@ class BusinessEditionUiTest {
         composeRule.onNodeWithText("Fabric length (meters)").assertExists()
         composeRule.onNode(hasSetTextAction()).performTextInput("195.50")
         composeRule.runOnIdle { assertEquals("195.50", captured) }
+    }
+
+    @Test
+    fun phaseOneHeaderShowsContextAndExecutesPrimaryAction() {
+        var clicked = false
+        composeRule.setContent {
+            LoomFlowTheme {
+                BusinessPageHeader(
+                    title = "TAKA Register",
+                    subtitle = "Recorded fabric production",
+                    action = "Record",
+                    onAction = { clicked = true }
+                )
+            }
+        }
+        composeRule.onNodeWithText("FABRIC PRODUCTION").assertExists()
+        composeRule.onNodeWithText("TAKA Register").assertExists()
+        composeRule.onNodeWithTag("business_header_action").performClick()
+        composeRule.runOnIdle { assertTrue(clicked) }
+    }
+
+    @Test
+    fun bottomDockPreservesFiveRoutesAndSelection() {
+        var navigatedTo = ""
+        composeRule.setContent {
+            var active by remember { mutableStateOf("home") }
+            LoomFlowTheme {
+                BusinessBottomBar(activeRoot = active) { route ->
+                    navigatedTo = route
+                    active = route
+                }
+            }
+        }
+        composeRule.onNodeWithTag("business_bottom_nav").assertExists()
+        composeRule.onNodeWithTag("nav_item_selected_home").assertExists()
+        composeRule.onNodeWithTag("nav_item_beams").assertExists()
+        composeRule.onNodeWithTag("nav_item_looms").assertExists()
+        composeRule.onNodeWithTag("nav_item_production").performClick()
+        composeRule.runOnIdle { assertEquals("production", navigatedTo) }
+        composeRule.onNodeWithTag("nav_item_selected_production").assertExists()
+        composeRule.onNodeWithTag("nav_item_more").assertExists()
     }
 
     @Test

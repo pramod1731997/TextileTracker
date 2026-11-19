@@ -19,24 +19,12 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.Factory
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
@@ -51,7 +39,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -67,20 +54,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.ui.theme.LoomFlowTheme
 import com.example.ui.theme.LocalBusinessEditorBack
-
-private data class BusinessDestination(val route: String, val label: String, val icon: ImageVector)
-private val primaryTabs = listOf(
-    BusinessDestination("home","Home",Icons.Default.Home),
-    BusinessDestination("beams","Beams",Icons.Default.Layers),
-    BusinessDestination("looms","Looms",Icons.Default.Factory),
-    BusinessDestination("production","TAKAs",Icons.AutoMirrored.Filled.ReceiptLong),
-    BusinessDestination("more","More",Icons.Default.MoreHoriz)
-)
-private val railTabs = primaryTabs.take(4)+listOf(
-    BusinessDestination("activity","Activity",Icons.Default.History),
-    BusinessDestination("reports","Reports",Icons.Default.BarChart),
-    BusinessDestination("factory_setup","Setup",Icons.Default.Settings)
-)
 
 @Composable
 fun BusinessMainScreen(viewModel: TextileViewModel = viewModel()) {
@@ -122,33 +95,7 @@ fun BusinessMainScreen(viewModel: TextileViewModel = viewModel()) {
             containerColor = colors.background,
             bottomBar = {
                 if (!wide && isRoot) {
-                    NavigationBar(
-                        modifier = Modifier.testTag("business_bottom_nav"),
-                        containerColor = colors.surface,
-                        tonalElevation = 0.dp
-                    ) {
-                        primaryTabs.forEach { tab ->
-                            val selected = activeRoot == tab.route
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { go(tab.route) },
-                                icon = { Icon(tab.icon, contentDescription = tab.label) },
-                                label = { Text(tab.label, fontSize = 11.sp) },
-                                alwaysShowLabel = true,
-                                modifier = Modifier.testTag(
-                                    if (selected) "nav_item_selected_" + tab.route
-                                    else "nav_item_" + tab.route
-                                ),
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = colors.primary,
-                                    selectedTextColor = colors.primary,
-                                    indicatorColor = colors.primaryContainer,
-                                    unselectedIconColor = colors.onSurfaceVariant,
-                                    unselectedTextColor = colors.onSurfaceVariant
-                                )
-                            )
-                        }
-                    }
+                    BusinessBottomBar(activeRoot = activeRoot, onNavigate = go)
                 }
             }
         ) { rootPadding ->
@@ -168,7 +115,7 @@ fun BusinessMainScreen(viewModel: TextileViewModel = viewModel()) {
                             }
                         }
                     ){
-                        railTabs.forEach { tab ->
+                        businessRailTabs.forEach { tab ->
                             NavigationRailItem(
                                 selected=route==tab.route,
                                 onClick={go(tab.route)},
@@ -199,9 +146,7 @@ fun BusinessMainScreen(viewModel: TextileViewModel = viewModel()) {
                         BusinessHomePage(viewModel,
                             onBeams={go("beams")},
                             onLooms={go("looms")},
-                            onProduction={open("quick_entry")},
-                            onActivity={go("activity")},
-                            onSetup={go("factory_setup")})
+                            onProduction={open("quick_entry")})
                     }
                     composable("beams") {
                         BusinessBeamsPage(viewModel,onManage={open("edit_beams")})
