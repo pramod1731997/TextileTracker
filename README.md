@@ -31,6 +31,7 @@ The colorful preview supports light/dark appearance, compact navigation and redu
 | Default repository code | [`main`](https://github.com/pramod1731997/TextileTracker/tree/main) | Earlier baseline; does **not** yet contain the complete colorful preview. |
 | Latest preview source | [`feat/vibrant-factory-experience`](https://github.com/pramod1731997/TextileTracker/tree/feat/vibrant-factory-experience) | Builds on the preceding safety, navigation, registers, reporting, polishing and Warping Hall branches. |
 | **Next design step (review)** | [`feat/vibrant-advanced-registers`](https://github.com/pramod1731997/TextileTracker/tree/feat/vibrant-advanced-registers) | Responsive Full TAKA Register and Powerlooms & Cuts advanced editor polish; **not merged or device-approved**. |
+| **Current form refinement (draft)** | [`feat/vibrant-beam-factory-editors`](https://github.com/pramod1731997/TextileTracker/tree/feat/vibrant-beam-factory-editors) | Batch-safe New Beam flow and Factory Setup editor polish; **not merged**. |
 | Review | [PR #17 — Vibrant Factory Experience](https://github.com/pramod1731997/TextileTracker/pull/17) | Draft, not merged. |
 | Verified CI build | [GitHub Actions run #44536935522](https://github.com/pramod1731997/TextileTracker/actions/runs/44536935522) | Successful trusted-push build; preview `versionCode 146`. |
 
@@ -99,6 +100,18 @@ The [`feat/vibrant-advanced-registers`](https://github.com/pramod1731997/Textile
 
 **Documentation policy:** Every subsequent UI implementation step updates this README on the working branch, and the main-branch README tracks its review status. A green build is not the same as device approval.
 
+## Warping Hall and Factory Setup editor polish (next review step)
+
+The [`feat/vibrant-beam-factory-editors`](https://github.com/pramod1731997/TextileTracker/tree/feat/vibrant-beam-factory-editors) branch builds on the responsive Advanced Registers preview. It is a **draft implementation under CI and on-device review**, not merged into `main`.
+
+- **Warping Hall / New Beam:** Compact step labels and batch summary; prefix-aware numbering previews that show the same final numeric-group sequence as the backend; detects beam IDs already registered for the selected month; invalid/zero batches cannot silently save a single beam.
+- **Safe creation:** Saving disables both actions until the asynchronous Room transaction completes. *Save & Add Next* advances the beam number and shows success only after a confirmed commit. Custom operator splits must be valid and add up to the configured rate.
+- **Factory Setup editors:** Distinctly colored headings with actual saved-master counts, denser form spacing and clearer empty-state instructions. Existing machine, loom, beam-quality, hamal, gala, import and backup save actions remain unchanged.
+- **Regression coverage:** Prefix-bearing IDs, batch limits, month-specific duplicate detection, saved-master counts and Compose header rendering.
+- **Update contract:** Same preview application ID, same stable signing certificate and increasing Android versionCode; **never uninstall** an older installed preview merely to test the redesign.
+
+The code is a visual and validation improvement, with **no Room schema change**. Device testing is still required before a final merge.
+
 ## Data handling and limitations
 
 - **Offline-first:** Factory data is stored locally in Room. The app does not provide automatic multi-device synchronization.
@@ -115,7 +128,8 @@ The [`feat/vibrant-advanced-registers`](https://github.com/pramod1731997/Textile
 - **Phase 6:** Accessibility, performance checks, large-dataset backup/restore tests and QA guidance.
 - **Current visual work:** Compact Warping Hall and the colorful **Vibrant Factory Experience**.
 - **Advanced editor polish:** Responsive Full TAKA Register and Powerlooms & Cuts workspaces (**under review**).
-- **Next improvements:** Warping Hall creation forms, Factory Setup editors, easier bulk operations and real-device release acceptance.
+- **Warping Hall & Factory Setup forms:** Prefix-aware beam batch preview, duplicate protection and colorful editor summaries (**under review**).
+- **Next improvements:** Richer action feedback, easier bulk operations, more complete editor UX and real-device release acceptance.
 
 For on-device verification steps, see the [Phase 6 release checklist](https://github.com/pramod1731997/TextileTracker/blob/feat/vibrant-factory-experience/docs/PHASE6_RELEASE_QA.md).
 
