@@ -65,8 +65,15 @@ jobs:
           set -euo pipefail
           ls -lh app/build/outputs/apk/debug/*.apk
           test -s app/build/outputs/apk/debug/app-debug.apk
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk
-          sha256sum app/build/outputs/apk/debug/app-debug.apk
+          apk="app/build/outputs/apk/debug/app-debug.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | tee apk-signing.txt
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | grep -m 1 '^package:' | tee apk-package.txt
+          grep -F "name='com.aistudio.textiletracker.txlmbt.businesspreview'" apk-package.txt
+          grep -F "versionCode='$GITHUB_RUN_NUMBER'" apk-package.txt
+          if [[ "${{ steps.signing.outputs.stable }}" == "true" ]]; then
+            grep -qi 'D8C2B153C880C299C0397407470286726725C2166980FF6258E80006317E40F7' apk-signing.txt
+          fi
+          sha256sum "$apk"
       - name: Upload update-safe Business Edition APK
         if: steps.signing.outputs.stable == 'true'
         uses: actions/upload-artifact@v4
