@@ -4,7 +4,11 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, feat/phase4-performance-ui]
+    branches: [main]
+
+concurrency:
+  group: business-ui-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -34,17 +38,17 @@ jobs:
           keytool -genkeypair -v -keystore "$GITHUB_WORKSPACE/debug.keystore" \
             -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 3650 \
             -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US" -noprompt
-      - name: Run unit tests and build Phase 4 test APK
+      - name: Run unit tests and build Business Edition test APK
         run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug --stacktrace
       - name: Verify APK output
         run: |
           ls -lh app/build/outputs/apk/debug/*.apk
           test -s app/build/outputs/apk/debug/app-debug.apk
           sha256sum app/build/outputs/apk/debug/app-debug.apk
-      - name: Upload installable Phase 4 APK
+      - name: Upload installable Business Edition APK
         uses: actions/upload-artifact@v4
         with:
-          name: TextileTracker-Phase4-APK
+          name: TextileTracker-BusinessEdition-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30

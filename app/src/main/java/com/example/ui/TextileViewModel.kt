@@ -615,6 +615,26 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /** Quick-entry feedback is emitted only after the repository transaction commits. */
+    fun saveBusinessTaka(
+        takaId: String, meter: Double, weight: Double,
+        onSaved: () -> Unit, onError: (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            try {
+                require(meter.isFinite() && meter > 0) { "Enter valid meters above zero." }
+                require(weight.isFinite() && weight > 0) { "Enter valid weight above zero." }
+                repository.updateTakaOutput(takaId, meter, weight, "PRODUCED", System.currentTimeMillis())
+                onSaved()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                android.util.Log.e("TextileViewModel", "Production save failed", failure)
+                onError(failure.message ?: "Could not save TAKA.")
+            }
+        }
+    }
+
     fun generateDefaultTakaNumber(taka: Taka, updateTime: Long): String {
         val beam = allBeams.value.find { it.id == taka.beamId } ?: return ""
         val unitId = beam.unitId ?: "Unit 1"
@@ -681,6 +701,32 @@ class TextileViewModel(application: Application) : AndroidViewModel(application)
     fun savePrefix(unitId: String, fabricType: String, prefix: String) {
         launchLocalChange {
             repository.insertPrefix(com.example.data.UnitFabricPrefix(unitId, fabricType, prefix))
+        }
+    }
+
+    /** Business Setup uses a commit-aware writer for unit/fabric numbering. */
+    fun saveBusinessPrefix(
+        unitId: String, fabricType: String, prefix: String,
+        onSaved: () -> Unit, onError: (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            try {
+                val cleanUnit = unitId.trim()
+                val cleanFabric = fabricType.trim()
+                val cleanPrefix = prefix.trim().uppercase(java.util.Locale.ROOT)
+                require(cleanUnit.isNotEmpty() && cleanFabric.isNotEmpty()) { "Select a unit and quality." }
+                require(cleanPrefix.matches(Regex("[A-Z0-9]{1,12}"))) {
+                    "Use 1–12 letters or digits for the prefix."
+                }
+                repository.insertPrefix(
+                    com.example.data.UnitFabricPrefix(cleanUnit, cleanFabric, cleanPrefix)
+                )
+                onSaved()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                onError(failure.message ?: "Could not save numbering prefix.")
+            }
         }
     }
 

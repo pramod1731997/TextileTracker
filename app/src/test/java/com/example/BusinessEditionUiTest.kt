@@ -1,0 +1,86 @@
+package com.example
+
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextInput
+import com.example.ui.BusinessCard
+import com.example.ui.BusinessInput
+import com.example.ui.businessDayRange
+import com.example.ui.theme.LoomFlowTheme
+import com.example.ui.theme.AtelierTopBar
+import com.example.ui.theme.LocalBusinessEditorBack
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.util.Calendar
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class BusinessEditionUiTest {
+    @get:Rule val composeRule = createComposeRule()
+
+    @Test
+    fun businessEntryHasReadableLabelAndAcceptsDecimals() {
+        var captured = ""
+        composeRule.setContent {
+            var meters by remember { mutableStateOf("") }
+            LoomFlowTheme {
+                BusinessCard {
+                    BusinessInput("Fabric length (meters)", meters,
+                        onChange = { meters = it; captured = it }, decimal = true)
+                }
+            }
+        }
+        composeRule.onNodeWithText("Fabric length (meters)").assertExists()
+        composeRule.onNode(hasSetTextAction()).performTextInput("195.50")
+        composeRule.runOnIdle { assertEquals("195.50", captured) }
+    }
+
+    @Test
+    fun advancedEditorUsesItsOwnToolbarForBackNavigation() {
+        composeRule.setContent {
+            LoomFlowTheme {
+                CompositionLocalProvider(LocalBusinessEditorBack provides {}) {
+                    AtelierTopBar(
+                        eyebrow = "Weaving Floor",
+                        title = "Powerlooms & Cuts"
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithText("Powerlooms & Cuts").assertExists()
+        composeRule.onNodeWithContentDescription("Back").assertExists()
+    }
+
+    @Test
+    fun localDayRangeContainsTheSelectedProductionTime() {
+        val cal = Calendar.getInstance().apply {
+            set(2026, Calendar.NOVEMBER, 18, 14, 25, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val timestamp = cal.timeInMillis
+        val bounds = businessDayRange(timestamp)
+        assertTrue(bounds.first <= timestamp)
+        assertTrue(timestamp < bounds.second)
+        assertTrue(bounds.second > bounds.first)
+    }
+
+    @Test
+    fun adjacentProductionDaysDoNotOverlap() {
+        val first = businessDayRange(System.currentTimeMillis())
+        val second = businessDayRange(first.second)
+        assertEquals(first.second, second.first)
+    }
+}

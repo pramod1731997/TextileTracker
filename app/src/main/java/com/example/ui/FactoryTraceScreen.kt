@@ -104,7 +104,7 @@ private fun TraceRecord(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = LoomFlowTheme.colors.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
@@ -165,6 +165,8 @@ fun FactoryTraceScreen(viewModel: TextileViewModel) {
 
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        // Host Scaffold already owns system bars and navigation insets.
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         topBar = {
             AtelierTopBar(
                 eyebrow = "Factory operations",
@@ -194,7 +196,7 @@ fun FactoryTraceScreen(viewModel: TextileViewModel) {
                 placeholder = { Text("Beam, unit, taka no., operator...") },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
                 singleLine = true,
-                shape = RoundedCornerShape(15.dp)
+                shape = RoundedCornerShape(12.dp)
             )
 
             LazyColumn(

@@ -1,0 +1,311 @@
+package com.example.ui
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.Powerloom
+import com.example.ui.theme.LoomFlowTheme
+import java.util.Locale
+
+@Composable
+fun BusinessQuickEntryPage(
+    viewModel: TextileViewModel,
+    onBack: () -> Unit,
+    onFullRegister: () -> Unit,
+    onManageLooms: () -> Unit
+) {
+    val looms by viewModel.allPowerlooms.collectAsStateWithLifecycle()
+    val beams by viewModel.allBeams.collectAsStateWithLifecycle()
+    val takas by viewModel.allTakas.collectAsStateWithLifecycle()
+    val beamsById = remember(beams){beams.associateBy{it.id}}
+    val cutsByBeam = remember(takas){takas.groupBy{it.beamId}}
+    val mounted = remember(looms,beams) {
+        looms.filter { loom ->
+            loom.activeBeamId?.let { id -> beamsById[id]?.status == "ON_LOOM" } == true
+        }.sortedWith(compareBy<Powerloom>{it.unitId}
+            .thenBy{it.loomNumber.toIntOrNull()?:Int.MAX_VALUE})
+    }
+    val units = remember(mounted){mounted.map{it.unitId}.distinct().sorted()}
+    var unit by rememberSaveable { mutableStateOf("") }
+    var loomId by rememberSaveable { mutableStateOf("") }
+    var meters by rememberSaveable { mutableStateOf("") }
+    var weight by rememberSaveable { mutableStateOf("") }
+    var saving by remember{mutableStateOf(false)}
+    var showConfirmation by remember{mutableStateOf(false)}
+    var saveError by remember{mutableStateOf("")}
+    var success by remember{mutableStateOf("")}
+    LaunchedEffect(units){
+        if(unit !in units) unit=units.firstOrNull().orEmpty()
+    }
+    LaunchedEffect(unit,mounted){
+        if(mounted.none{it.id==loomId&&it.unitId==unit}){
+            loomId=mounted.firstOrNull{it.unitId==unit}?.id.orEmpty()
+            meters=""
+            weight=""
+        }
+    }
+    val chosen = mounted.firstOrNull{it.id==loomId&&it.unitId==unit}
+    val beam = chosen?.activeBeamId?.let{beamsById[it]}
+    val cuts=beam?.let{cutsByBeam[it.id].orEmpty()}.orEmpty()
+    val next=cuts.filter{it.status=="REMAINING"}.minByOrNull{it.cutNumber}
+    val m=meters.toDoubleOrNull()
+    val w=weight.toDoubleOrNull()
+    val canSave=!saving&&next!=null&&m!=null&&m.isFinite()&&m>0&&
+        w!=null&&w.isFinite()&&w>0
+
+    BusinessPage("Record TAKA", "New production entry",
+        action="Full register",onAction=onFullRegister) {
+        if(mounted.isEmpty()){
+            item(key="no-mounted"){BusinessEmpty(
+                "No beams mounted on looms",
+                "Mount a beam on a loom before recording its next cut.",
+                action="Open Powerlooms",onAction=onManageLooms)}
+        } else {
+            item(key="unit-heading"){BusinessSection("1. Select unit")}
+            item(key="unit-options"){
+                BusinessFilters(units,unit){newUnit->
+                    if(!saving){unit=newUnit;loomId="";saveError=""}
+                }
+            }
+            item(key="loom-heading"){BusinessSection("2. Choose loom")}
+            item(key="loom-options"){
+                LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    items(mounted.filter{it.unitId==unit},key={it.id}){loom->
+                        FilterChip(
+                            selected=loom.id==loomId,
+                            enabled=!saving,
+                            onClick={
+                                loomId=loom.id
+                                meters=""
+                                weight=""
+                                saveError=""
+                                success=""
+                            },
+                            label={Text("Loom "+loom.loomNumber)}
+                        )
+                    }
+                }
+                Text(
+                    "Selected: " + (chosen?.let{ "Loom " + it.loomNumber } ?: "Choose a loom"),
+                    style=MaterialTheme.typography.bodySmall,
+                    color=LoomFlowTheme.colors.onSurfaceVariant
+                )
+            }
+            if(beam!=null){
+                item(key="beam-overview"){
+                    BusinessCard{
+                        BusinessSection("Current beam")
+                        Text(beam.beamNumber,style=MaterialTheme.typography.titleLarge,
+                            fontWeight=FontWeight.SemiBold)
+                        Text(beam.beamType+" · "+
+                            cuts.count{it.status=="PRODUCED"}+"/"+beam.totalCuts+" cuts produced",
+                            color=LoomFlowTheme.colors.onSurfaceVariant,
+                            style=MaterialTheme.typography.bodyMedium)
+                        Text(if(next==null) "All cuts finished" else "Next remaining cut: "+next.cutNumber,
+                            color=LoomFlowTheme.colors.primary,
+                            style=MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+            if(next!=null) {
+                item(key="measurement-title"){BusinessSection("3. Measurements")}
+                item(key="measurements"){
+                    BusinessCard{
+                        BusinessInput("Fabric length (meters)",meters,{meters=it;saveError=""},
+                            modifier=Modifier.testTag("business_meters"),decimal=true,enabled=!saving)
+                        BusinessInput("Fabric weight (kg)",weight,{weight=it;saveError=""},
+                            modifier=Modifier.testTag("business_weight"),decimal=true,enabled=!saving)
+                        Text("Weight per meter: "+
+                            if(m!=null&&m>0&&w!=null&&w.isFinite())
+                                String.format(Locale.US,"%.4f kg",w/m) else "—",
+                            style=MaterialTheme.typography.bodySmall,
+                            color=LoomFlowTheme.colors.onSurfaceVariant)
+                        if(saveError.isNotBlank()){
+                            Text(saveError,style=MaterialTheme.typography.bodySmall,
+                                color=LoomFlowTheme.colors.error)
+                        }
+                        Button(
+                            onClick={showConfirmation=true},
+                            enabled=canSave,
+                            modifier=Modifier.fillMaxWidth().height(50.dp)
+                                .testTag("business_save_review"),
+                            shape=RoundedCornerShape(10.dp)
+                        ){
+                            Text(if(saving)"Saving..." else "Review & Save",
+                                style=MaterialTheme.typography.labelLarge)
+                        }
+                        Text("Saved locally. The TAKA number is assigned automatically.",
+                            style=MaterialTheme.typography.bodySmall,
+                            color=LoomFlowTheme.colors.onSurfaceVariant)
+                    }
+                }
+            } else {
+                item(key="no-remaining"){
+                    BusinessEmpty("No remaining cuts","Select another loom or open the full register.")
+                }
+            }
+        }
+        if(success.isNotBlank()){
+            item(key="save-confirmed"){
+                BusinessCard{
+                    Text("Saved successfully",style=MaterialTheme.typography.titleMedium,
+                        color=LoomFlowTheme.colors.success)
+                    Text(success,style=MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+        item(key="register-link"){
+            TextButton(onClick=onFullRegister){
+                Text("Older dates, corrections and exports")
+            }
+        }
+    }
+    val target=next
+    if(showConfirmation&&canSave&&target!=null){
+        AlertDialog(
+            onDismissRequest={showConfirmation=false},
+            shape=RoundedCornerShape(12.dp),
+            title={Text("Confirm TAKA entry",style=MaterialTheme.typography.titleLarge)},
+            text={Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
+                Text(unit+" · Loom "+(chosen?.loomNumber?:"—"))
+                Text("Beam "+(beam?.beamNumber?:"—")+" · Cut "+target.cutNumber)
+                Text(meters+" m  ·  "+weight+" kg",fontWeight=FontWeight.SemiBold)
+                Text("Date: Today · Automatic numbering",
+                    style=MaterialTheme.typography.bodySmall,
+                    color=LoomFlowTheme.colors.onSurfaceVariant)
+            }},
+            confirmButton={
+                Button(
+                    enabled=!saving,
+                    onClick={
+                        val id=target.id
+                        val cut=target.cutNumber
+                        val beamNo=beam?.beamNumber.orEmpty()
+                        if(!saving&&m!=null&&w!=null){
+                            saving=true
+                            showConfirmation=false
+                            viewModel.saveBusinessTaka(id,m,w,
+                                onSaved={
+                                    saving=false
+                                    meters=""
+                                    weight=""
+                                    saveError=""
+                                    success="Beam "+beamNo+" · Cut "+cut+" recorded."
+                                },
+                                onError={message->saving=false;saveError=message}
+                            )
+                        }
+                    }
+                ){Text("Save TAKA")}
+            },
+            dismissButton={TextButton(onClick={showConfirmation=false}){Text("Cancel")}}
+        )
+    }
+}
+
+@Composable
+fun BusinessPrefixesPage(
+    viewModel: TextileViewModel,
+    onBack: () -> Unit
+) {
+    val looms by viewModel.allPowerlooms.collectAsStateWithLifecycle()
+    val types by viewModel.allBeamTypes.collectAsStateWithLifecycle()
+    val prefixes by viewModel.allPrefixes.collectAsStateWithLifecycle()
+    val units=remember(looms){looms.map{it.unitId}.distinct().sorted()}
+    val qualities=remember(types){types.map{it.name}.sorted()}
+    var unit by rememberSaveable{mutableStateOf("")}
+    var quality by rememberSaveable{mutableStateOf("")}
+    var prefix by rememberSaveable{mutableStateOf("")}
+    var saving by remember{mutableStateOf(false)}
+    var error by remember{mutableStateOf("")}
+    var success by remember{mutableStateOf("")}
+    LaunchedEffect(units){if(unit !in units)unit=units.firstOrNull().orEmpty()}
+    LaunchedEffect(qualities){if(quality !in qualities)quality=qualities.firstOrNull().orEmpty()}
+
+    BusinessPage("TAKA Prefixes", "Unit and fabric numbering",
+        action="Back",onAction=onBack){
+        item(key="prefix-info"){
+            BusinessCard{
+                Text("Each unit and quality can have its own automatic TAKA prefix.",
+                    style=MaterialTheme.typography.bodyMedium)
+                Text("Example: COT produces COT-0001, COT-0002...",
+                    style=MaterialTheme.typography.bodySmall,
+                    color=LoomFlowTheme.colors.onSurfaceVariant)
+            }
+        }
+        if(units.isEmpty()||qualities.isEmpty()){
+            item(key="prefix-unavailable"){
+                BusinessEmpty("Factory masters required",
+                    "Create a loom unit and a beam quality in Factory Setup first.")
+            }
+        }else{
+            item(key="prefix-form"){
+                BusinessSection("Set a prefix")
+                BusinessCard{
+                    Text("Unit",style=MaterialTheme.typography.labelLarge)
+                    BusinessFilters(units,unit){unit=it;success="";error=""}
+                    Text("Fabric quality",style=MaterialTheme.typography.labelLarge)
+                    BusinessFilters(qualities,quality){quality=it;success="";error=""}
+                    BusinessInput("Prefix (letters and digits)",prefix,{
+                        prefix=it.uppercase(Locale.ROOT)
+                        error="";success=""
+                    },enabled=!saving)
+                    if(error.isNotBlank())Text(error,color=LoomFlowTheme.colors.error,
+                        style=MaterialTheme.typography.bodySmall)
+                    if(success.isNotBlank())Text(success,color=LoomFlowTheme.colors.success,
+                        style=MaterialTheme.typography.bodySmall)
+                    Button(
+                        enabled=!saving&&unit.isNotBlank()&&quality.isNotBlank()&&prefix.isNotBlank(),
+                        onClick={
+                            saving=true
+                            viewModel.saveBusinessPrefix(unit,quality,prefix,
+                                onSaved={saving=false;success="Prefix saved for "+unit+" / "+quality},
+                                onError={msg->saving=false;error=msg})
+                        },
+                        modifier=Modifier.fillMaxWidth().height(50.dp),
+                        shape=RoundedCornerShape(10.dp)
+                    ){Text(if(saving)"Saving..." else "Save prefix")}
+                }
+            }
+        }
+        item(key="saved-heading"){
+            BusinessSection("Saved prefixes",prefixes.size.toString())
+        }
+        if(prefixes.isEmpty())item{BusinessEmpty("No prefixes saved",
+            "Add a unit and quality prefix above.")}
+        items(prefixes,key={it.unitId+"_"+it.fabricType}){p->
+            BusinessCard{
+                BusinessRow(p.unitId+" · "+p.fabricType,
+                    "Automatic TAKA numbering",status=p.prefix,
+                    statusColor=LoomFlowTheme.colors.primary)
+            }
+        }
+    }
+}
