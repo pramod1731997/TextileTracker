@@ -44,7 +44,7 @@ fun BusinessProductionPage(
     val beamById=remember(beams){beams.associateBy{it.id}}
     var period by rememberSaveable{mutableStateOf("Today")}
     var search by rememberSaveable{mutableStateOf("")}
-    val now=remember{System.currentTimeMillis()}
+    val now=rememberBusinessDayClock()
     val (startToday,endToday)=remember(now){businessDayRange(now)}
     val startMonth=remember(now){Calendar.getInstance().apply{
         timeInMillis=now
@@ -54,7 +54,7 @@ fun BusinessProductionPage(
         set(Calendar.SECOND,0)
         set(Calendar.MILLISECOND,0)
     }.timeInMillis}
-    val matches=remember(takas,beams,period,search){
+    val matches=remember(takas,beams,period,search,startToday,endToday,startMonth){
         takas.filter {t ->
             t.status=="PRODUCED"&&(
                 period=="All"||(t.updateTime!=null&&
@@ -116,7 +116,7 @@ fun BusinessActivityPage(
 ) {
     var type by rememberSaveable{mutableStateOf("Movements")}
     var search by rememberSaveable{mutableStateOf("")}
-    val now=remember{System.currentTimeMillis()}
+    val now=rememberBusinessDayClock()
     val (start,end)=remember(now){businessDayRange(now)}
     LaunchedEffect(type,search,start,end){
         viewModel.setTraceRequest(type,search,start,end)
@@ -195,7 +195,7 @@ fun BusinessReportsPage(viewModel: TextileViewModel,onFullReports: () -> Unit) {
     val looms by viewModel.allPowerlooms.collectAsStateWithLifecycle()
     val takas by viewModel.allTakas.collectAsStateWithLifecycle()
     var period by rememberSaveable{mutableStateOf("This month")}
-    val now=remember{System.currentTimeMillis()}
+    val now=rememberBusinessDayClock()
     val (startToday,endToday)=remember(now){businessDayRange(now)}
     val monthStart=remember(now){Calendar.getInstance().apply{
         timeInMillis=now;set(Calendar.DAY_OF_MONTH,1)
@@ -204,10 +204,10 @@ fun BusinessReportsPage(viewModel: TextileViewModel,onFullReports: () -> Unit) {
     }.timeInMillis}
     val begin=when(period){
         "Today"->startToday
-        "Last 7 days"->now-7L*24*60*60*1000
+        "Last 7 days"->businessLastSevenDaysStart(now)
         else->monthStart
     }
-    val reported=remember(takas,begin,period){
+    val reported=remember(takas,begin,period,endToday){
         takas.filter{t->t.status=="PRODUCED"&&t.updateTime!=null&&
             t.updateTime>=begin&&(period!="Today"||t.updateTime<endToday)}
     }
@@ -231,7 +231,7 @@ fun BusinessReportsPage(viewModel: TextileViewModel,onFullReports: () -> Unit) {
             }
         }
         item(key="report-trend") {
-            BusinessProductionChart(takas = takas, days = 14, title = "Production · 14-day trend")
+            BusinessProductionChart(takas = takas, days = 14, title = "Production trend", now = now)
         }
         item(key="report-weight"){
             BusinessCard{
