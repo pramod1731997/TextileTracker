@@ -125,7 +125,9 @@ fun BusinessProductionPage(
                         businessFormatDate(t.updateTime),
                     status="Produced",
                     statusColor=LoomFlowTheme.colors.success,
-                    onClick={selectedTakaId=t.id}
+                    onClick={selectedTakaId=t.id},
+                    leadingIcon = Icons.AutoMirrored.Filled.ReceiptLong,
+                    accent = LoomFlowTheme.colors.tertiary
                 )
             }
         }
