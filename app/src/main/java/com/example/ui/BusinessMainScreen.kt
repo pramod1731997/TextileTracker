@@ -149,10 +149,14 @@ fun BusinessMainScreen(viewModel: TextileViewModel = viewModel()) {
                             onProduction={open("quick_entry")})
                     }
                     composable("beams") {
-                        BusinessBeamsPage(viewModel,onManage={open("edit_beams")})
+                        BusinessBeamsPage(viewModel,
+                            onManage={open("edit_beams")},
+                            onTakaRegister={open("edit_register")})
                     }
                     composable("looms") {
-                        BusinessLoomsPage(viewModel,onManage={open("edit_looms")})
+                        BusinessLoomsPage(viewModel,
+                            onManage={open("edit_looms")},
+                            onTakaRegister={open("edit_register")})
                     }
                     composable("production") {
                         BusinessProductionPage(viewModel,
