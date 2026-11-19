@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, feat/business-edition-complete-ui]
   push:
-    branches: [main, feat/phase0-release-safety]
+    branches: [main, feat/business-edition-complete-ui, feat/phase0-release-safety]
 
 concurrency:
   group: business-ui-${{ github.workflow }}-${{ github.ref }}
