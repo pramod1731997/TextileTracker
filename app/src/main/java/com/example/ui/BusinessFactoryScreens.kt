@@ -77,9 +77,7 @@ fun BusinessHomePage(
     viewModel: TextileViewModel,
     onBeams: () -> Unit,
     onLooms: () -> Unit,
-    onProduction: () -> Unit,
-    onActivity: () -> Unit,
-    onSetup: () -> Unit
+    onProduction: () -> Unit
 ) {
     val beams by viewModel.allBeams.collectAsStateWithLifecycle()
     val looms by viewModel.allPowerlooms.collectAsStateWithLifecycle()
@@ -160,15 +158,6 @@ fun BusinessHomePage(
                         )
                     }
                 }
-            }
-        }
-        item(key = "help-head") { BusinessSection("Factory management") }
-        item(key = "help-links") {
-            BusinessCard {
-                BusinessRow("Reports & activity", "Review changes and recorded totals",
-                    leadingIcon = Icons.Default.History, onClick = onActivity)
-                BusinessRow("Factory Setup", "Warping, looms, qualities and backup",
-                    leadingIcon = Icons.Default.Settings, onClick = onSetup)
             }
         }
     }
