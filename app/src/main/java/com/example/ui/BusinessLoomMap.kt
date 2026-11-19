@@ -5,38 +5,44 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -53,21 +59,18 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import com.example.data.Beam
 import com.example.data.Powerloom
 import com.example.ui.theme.LoomFlowTheme
 
-/** The floor map represents assignments, not actual machine running status. */
+/** A loom is 'mounted' only when a beam assignment exists; no running status is inferred. */
 internal val businessLoomDisplayChoices = listOf("10", "20", "50", "All")
 internal val businessLoomColumnChoices = listOf(4, 5, 6, 8, 10)
+internal const val BUSINESS_MAP_ROWS = 4
 
 internal fun businessSortedLoomsForUnit(looms: List<Powerloom>, unit: String): List<Powerloom> =
     looms.filter { it.unitId == unit }.sortedWith(
@@ -79,6 +82,12 @@ internal fun businessVisibleLooms(looms: List<Powerloom>, choice: String): List<
     if (choice == "All") looms else looms.take(
         choice.toIntOrNull()?.takeIf { it > 0 } ?: 20
     )
+
+/** Each horizontal page contains a fixed four-row grid. No vertical grid scrolling. */
+internal fun businessLoomPages(looms: List<Powerloom>, columns: Int): List<List<Powerloom>> {
+    require(columns > 0) { "Columns must be positive" }
+    return looms.chunked(columns * BUSINESS_MAP_ROWS)
+}
 
 @Composable
 fun BusinessLoomMap(
@@ -97,8 +106,6 @@ fun BusinessLoomMap(
     val unit = requestedUnit?.takeIf { it in units } ?: units.firstOrNull().orEmpty()
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var fullscreen by rememberSaveable { mutableStateOf(false) }
-
-    // Each unit has its own layout; reselecting a unit restores its last-used settings.
     var countChoice by rememberSaveable(unit) {
         mutableStateOf(prefs.getString("count_$unit", "20")
             ?.takeIf { it in businessLoomDisplayChoices } ?: "20")
@@ -107,15 +114,12 @@ fun BusinessLoomMap(
         mutableIntStateOf(prefs.getInt("columns_$unit", 5)
             .takeIf { it in businessLoomColumnChoices } ?: 5)
     }
-    var cellSize by rememberSaveable(unit) {
-        mutableIntStateOf(prefs.getInt("cell_$unit", 70).coerceIn(56, 110))
-    }
-    LaunchedEffect(unit, requestedUnit, countChoice, columnChoice, cellSize) {
+
+    LaunchedEffect(unit, countChoice, columnChoice) {
         if (unit.isNotEmpty()) {
             prefs.edit().putString("unit", unit)
                 .putString("count_$unit", countChoice)
                 .putInt("columns_$unit", columnChoice)
-                .putInt("cell_$unit", cellSize)
                 .apply()
         }
     }
@@ -156,23 +160,14 @@ fun BusinessLoomMap(
                 requestedUnit = it
                 selectedId = null
             }
-            BusinessLoomChoices("Show", businessLoomDisplayChoices, countChoice, {
-                countChoice = it
-            }, "loom_map_count")
-            BusinessLoomChoices("Columns", businessLoomColumnChoices.map(Int::toString),
-                columnChoice.toString(), {
-                    columnChoice = it.toInt()
-                }, "loom_map_columns")
-
-            BusinessLoomGrid(
-                shown, beamsById, remainingCuts, columnChoice, cellSize.dp,
-                selectedId, onSelect = { selectedId = if (selectedId == it) null else it },
-                modifier = Modifier.fillMaxWidth().height(252.dp)
+            BusinessLoomCompactControls(
+                countChoice, { countChoice = it; selectedId = null },
+                columnChoice, { columnChoice = it }
             )
-            Text(
-                "Swipe sideways to view columns · scroll down for more rows",
-                fontSize = 11.sp, color = colors.onSurfaceVariant,
-                modifier = Modifier.testTag("loom_map_scroll_hint")
+            BusinessLoomGrid(
+                looms = shown, beamsById = beamsById, remainingCuts = remainingCuts,
+                columns = columnChoice, selectedId = selectedId,
+                onSelect = { selectedId = if (selectedId == it) null else it }
             )
             BusinessLoomLegend()
             BusinessLoomDetails(selected, selectedBeam, remainingCuts, onManage)
@@ -211,41 +206,44 @@ fun BusinessLoomMap(
                             Icon(Icons.Default.Close, contentDescription = "Close floor map")
                         }
                     }
-                    BusinessLoomChoices(
-                        "Show", businessLoomDisplayChoices, countChoice,
-                        { countChoice = it }, "loom_full_count"
-                    )
-                    BusinessLoomChoices(
-                        "Columns", businessLoomColumnChoices.map(Int::toString),
-                        columnChoice.toString(), { columnChoice = it.toInt() },
-                        "loom_full_columns"
+                    BusinessLoomCompactControls(
+                        countChoice, { countChoice = it; selectedId = null },
+                        columnChoice, { columnChoice = it },
+                        tagPrefix = "loom_full"
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Zoom", modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.labelMedium)
+                        val index = businessLoomColumnChoices.indexOf(columnChoice)
                         IconButton(
-                            onClick = { cellSize = (cellSize - 10).coerceAtLeast(56) },
-                            enabled = cellSize > 56,
+                            onClick = {
+                                if (index < businessLoomColumnChoices.lastIndex) {
+                                    columnChoice = businessLoomColumnChoices[index + 1]
+                                }
+                            },
+                            enabled = index < businessLoomColumnChoices.lastIndex,
                             modifier = Modifier.testTag("loom_map_zoom_out")
                         ) {
                             Icon(Icons.Default.ZoomOut, contentDescription = "Zoom out")
                         }
-                        Text("${(cellSize * 100) / 70}%", fontSize = 12.sp,
+                        Text("$columnChoice across", fontSize = 12.sp,
                             color = colors.onSurfaceVariant)
                         IconButton(
-                            onClick = { cellSize = (cellSize + 10).coerceAtMost(110) },
-                            enabled = cellSize < 110,
+                            onClick = {
+                                if (index > 0) {
+                                    columnChoice = businessLoomColumnChoices[index - 1]
+                                }
+                            },
+                            enabled = index > 0,
                             modifier = Modifier.testTag("loom_map_zoom_in")
                         ) {
                             Icon(Icons.Default.ZoomIn, contentDescription = "Zoom in")
                         }
                     }
                     BusinessLoomGrid(
-                        shown, beamsById, remainingCuts, columnChoice, cellSize.dp,
-                        selectedId, onSelect = {
-                            selectedId = if (selectedId == it) null else it
-                        },
-                        modifier = Modifier.fillMaxWidth().weight(1f)
+                        looms = shown, beamsById = beamsById, remainingCuts = remainingCuts,
+                        columns = columnChoice, selectedId = selectedId,
+                        onSelect = { selectedId = if (selectedId == it) null else it }
                     )
                     BusinessLoomLegend()
                     BusinessLoomDetails(selected, selectedBeam, remainingCuts, onManage)
@@ -255,113 +253,210 @@ fun BusinessLoomMap(
     }
 }
 
-/** Small horizontal chips are discoverable without replacing the entire map screen. */
+/** The two settings share one short row instead of taking up multiple chip rows. */
 @Composable
-private fun BusinessLoomChoices(
-    heading: String,
-    choices: List<String>,
-    selected: String,
-    choose: (String) -> Unit,
-    tagPrefix: String
+private fun BusinessLoomCompactControls(
+    countChoice: String,
+    onCount: (String) -> Unit,
+    columnChoice: Int,
+    onColumns: (Int) -> Unit,
+    tagPrefix: String = "loom_map"
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(heading, color = LoomFlowTheme.colors.onSurfaceVariant,
-            fontSize = 12.sp, fontWeight = FontWeight.Medium)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(choices, key = { it }) { choice ->
-                FilterChip(
-                    selected = choice == selected,
-                    onClick = { choose(choice) },
-                    label = { Text(choice, fontSize = 12.sp) },
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.testTag(tagPrefix + "_" + choice)
+    Row(
+        modifier = Modifier.fillMaxWidth().testTag("loom_map_compact_controls"),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        BusinessMapDropdown(
+            label = "Show",
+            value = countChoice,
+            choices = businessLoomDisplayChoices,
+            onSelect = onCount,
+            tagPrefix = "${tagPrefix}_count",
+            modifier = Modifier.weight(1f)
+        )
+        BusinessMapDropdown(
+            label = "Columns",
+            value = columnChoice.toString(),
+            choices = businessLoomColumnChoices.map { it.toString() },
+            onSelect = { onColumns(it.toInt()) },
+            tagPrefix = "${tagPrefix}_columns",
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun BusinessMapDropdown(
+    label: String,
+    value: String,
+    choices: List<String>,
+    onSelect: (String) -> Unit,
+    tagPrefix: String,
+    modifier: Modifier = Modifier
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier = modifier) {
+        OutlinedButton(
+            onClick = { expanded = true },
+            modifier = Modifier.fillMaxWidth().height(38.dp)
+                .testTag("${tagPrefix}_trigger"),
+            shape = RoundedCornerShape(12.dp),
+            contentPadding = PaddingValues(horizontal = 10.dp)
+        ) {
+            Text(
+                "$label: $value",
+                modifier = Modifier.weight(1f, fill = false),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium
+            )
+            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            choices.forEach { choice ->
+                DropdownMenuItem(
+                    text = { Text(choice) },
+                    onClick = {
+                        expanded = false
+                        onSelect(choice)
+                    },
+                    modifier = Modifier.testTag("${tagPrefix}_$choice")
                 )
             }
         }
     }
 }
 
-/** Two-axis scroll with lazy vertical row composition; suitable for long 90+ loom units. */
+/** Horizontal paging only: 4 fixed rows per page, no nested vertical scrolling. */
 @Composable
 private fun BusinessLoomGrid(
     looms: List<Powerloom>,
     beamsById: Map<String, Beam>,
     remainingCuts: Map<String, Int>,
     columns: Int,
-    cellWidth: Dp,
     selectedId: String?,
-    onSelect: (String) -> Unit,
-    modifier: Modifier = Modifier
+    onSelect: (String) -> Unit
 ) {
     val colors = LoomFlowTheme.colors
-    val gap = 6.dp
-    val boardWidth = cellWidth * columns + gap * (columns - 1) + 16.dp
-    val rows = remember(looms, columns) { looms.chunked(columns) }
-    Box(
-        modifier = modifier.clip(RoundedCornerShape(13.dp))
-            .background(colors.surfaceVariant.copy(alpha = 0.55f))
+    val pages = remember(looms, columns) { businessLoomPages(looms, columns) }
+    val listState = rememberLazyListState()
+    val pageIndex by remember { derivedStateOf { listState.firstVisibleItemIndex } }
+    LaunchedEffect(looms, columns) {
+        if (pages.isNotEmpty()) listState.scrollToItem(0)
+    }
+
+    val cellHeight = 56.dp
+    val gap = 5.dp
+    val margin = 7.dp
+    val boardHeight = cellHeight * BUSINESS_MAP_ROWS + gap * (BUSINESS_MAP_ROWS - 1) + margin * 2
+
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(13.dp))
             .testTag("loom_map_grid")
     ) {
-        Box(Modifier.fillMaxSize().horizontalScroll(rememberScrollState())) {
-            LazyColumn(
-                modifier = Modifier.width(boardWidth).fillMaxHeight().padding(8.dp),
-                verticalArrangement = Arrangement.spacedBy(gap)
-            ) {
-                itemsIndexed(
-                    rows,
-                    key = { _, row -> row.firstOrNull()?.id ?: "empty_row" }
-                ) { _, row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                        row.forEach { loom ->
-                            val beam = loom.activeBeamId?.let { beamsById[it] }
-                            val left = beam?.let { remainingCuts[it.id] }
-                            val statusColor = when {
-                                loom.activeBeamId == null -> colors.surface
-                                left == 0 -> colors.primaryContainer
-                                else -> colors.secondaryContainer
-                            }
-                            val isSelected = selectedId == loom.id
-                            val surface by animateColorAsState(
-                                targetValue = if (isSelected) colors.primary else statusColor,
-                                animationSpec = tween(170),
-                                label = "loom_status_cell"
-                            )
-                            val foreground = if (isSelected) colors.onPrimary else colors.onSurface
-                            Column(
-                                modifier = Modifier.width(cellWidth).height(cellWidth * 0.86f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(surface)
-                                    .clickable(role = Role.Button) { onSelect(loom.id) }
-                                    .testTag("loom_map_" + loom.id)
-                                    .semantics {
-                                        contentDescription = "Loom " + loom.loomNumber +
-                                            if (loom.activeBeamId == null) ", available"
-                                            else ", beam mounted"
-                                    }
-                                    .padding(vertical = 6.dp, horizontal = 2.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(loom.loomNumber,
-                                    fontSize = 14.sp, lineHeight = 17.sp,
-                                    fontWeight = FontWeight.Bold, color = foreground,
-                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(
-                                    when {
-                                        loom.activeBeamId == null -> "Available"
-                                        left == 0 -> "Cuts done"
-                                        else -> "Mounted"
-                                    },
-                                    fontSize = 9.sp, lineHeight = 11.sp,
-                                    color = foreground, maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+        val pageWidth = maxWidth
+        val cellWidth = ((pageWidth - margin * 2) - gap * (columns - 1)) / columns
+        LazyRow(
+            modifier = Modifier.fillMaxWidth().height(boardHeight),
+            state = listState,
+            flingBehavior = rememberSnapFlingBehavior(lazyListState = listState),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            userScrollEnabled = pages.size > 1
+        ) {
+            itemsIndexed(pages, key = { index, _ -> index }) { _, page ->
+                Column(
+                    modifier = Modifier.width(pageWidth).height(boardHeight)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(colors.surfaceVariant.copy(alpha = 0.55f))
+                        .padding(margin),
+                    verticalArrangement = Arrangement.spacedBy(gap)
+                ) {
+                    repeat(BUSINESS_MAP_ROWS) { row ->
+                        val rowLooms = page.drop(row * columns).take(columns)
+                        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                            rowLooms.forEach { loom ->
+                                val beam = loom.activeBeamId?.let { beamsById[it] }
+                                val left = beam?.let { remainingCuts[it.id] }
+                                val statusColor = when {
+                                    loom.activeBeamId == null -> colors.surface
+                                    left == 0 -> colors.primaryContainer
+                                    else -> colors.secondaryContainer
+                                }
+                                val isSelected = selectedId == loom.id
+                                val surface by animateColorAsState(
+                                    targetValue = if (isSelected) colors.primary else statusColor,
+                                    animationSpec = tween(170), label = "loom_status_cell"
                                 )
+                                val foreground = if (isSelected) colors.onPrimary
+                                    else colors.onSurface
+                                Column(
+                                    modifier = Modifier.width(cellWidth).height(cellHeight)
+                                        .clip(RoundedCornerShape(9.dp))
+                                        .background(surface)
+                                        .clickable(role = Role.Button) { onSelect(loom.id) }
+                                        .testTag("loom_map_" + loom.id)
+                                        .semantics {
+                                            contentDescription = "Loom " + loom.loomNumber +
+                                                if (loom.activeBeamId == null) ", available"
+                                                else ", beam mounted"
+                                        }
+                                        .padding(vertical = 5.dp, horizontal = 2.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        loom.loomNumber, fontSize = 14.sp, lineHeight = 17.sp,
+                                        fontWeight = FontWeight.Bold, color = foreground,
+                                        maxLines = 1, overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (columns <= 6) {
+                                        Text(
+                                            when {
+                                                loom.activeBeamId == null -> "Empty"
+                                                left == 0 -> "Done"
+                                                else -> "Beam"
+                                            },
+                                            fontSize = 9.sp, lineHeight = 11.sp,
+                                            color = foreground, maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
                             }
+                            repeat(columns - rowLooms.size) { Spacer(Modifier.width(cellWidth)) }
                         }
                     }
                 }
             }
+        }
+    }
+    if (pages.size > 1) {
+        val safePage = pageIndex.coerceIn(0, pages.lastIndex)
+        val start = safePage * columns * BUSINESS_MAP_ROWS + 1
+        val end = minOf(looms.size, (safePage + 1) * columns * BUSINESS_MAP_ROWS)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                "Swipe ← →  ·  $start–$end of ${looms.size}",
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.testTag("loom_map_scroll_hint")
+            )
+            Text(
+                "${safePage + 1} / ${pages.size}",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.primary,
+                modifier = Modifier.testTag("loom_map_page_indicator")
+            )
         }
     }
 }
