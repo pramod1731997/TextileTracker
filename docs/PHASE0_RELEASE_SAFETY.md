@@ -63,3 +63,7 @@ The workflow reads this secret **only on a trusted `push` workflow run**, not pu
 - The CI job can validate application code and a sample in-memory database. It cannot verify data already stored on a specific physical Android device; that requires an on-device export/restore rehearsal.
 - The preview signing key is not a production signing identity. The release signing pipeline must remain separate.
 - Installing the stable-signed preview over a previously ephemeral-signed preview is not supported without a data export, uninstall and restore.
+
+## Stable-signing verification after adding the secret
+
+After `BUSINESS_PREVIEW_KEYSTORE_BASE64` is saved, a **new trusted push build** must be run. A previously green build does not prove the secret was read. The new push workflow is expected to log `Using persistent preview signing key from Actions secrets`, validate the pinned certificate fingerprint, run Kotlin/Room tests, verify `apksigner`, and publish `TextileTracker-BusinessEdition-StablySigned-APK`. If the key is missing or incorrect, **do not install or distribute** the output as an update.
