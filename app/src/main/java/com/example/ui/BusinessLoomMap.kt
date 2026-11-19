@@ -395,8 +395,9 @@ private fun BusinessLoomGrid(
                                         .testTag("loom_map_" + loom.id)
                                         .semantics {
                                             contentDescription = "Loom " + loom.loomNumber +
-                                                if (loom.activeBeamId == null) ", available"
-                                                else ", beam mounted"
+                                                ", " + businessLoomCellLabel(
+                                                    loom.activeBeamId != null, left
+                                                )
                                         }
                                         .padding(vertical = 5.dp, horizontal = 2.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
