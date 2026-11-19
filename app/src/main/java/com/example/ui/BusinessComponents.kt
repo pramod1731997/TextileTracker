@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
@@ -52,6 +53,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -328,7 +330,11 @@ fun BusinessInput(
     onChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     decimal: Boolean = false,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    imeAction: ImeAction = ImeAction.Done,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    isError: Boolean = false,
+    hint: String? = null
 ) {
     OutlinedTextField(
         value = value,
@@ -337,8 +343,12 @@ fun BusinessInput(
         label = { Text(label, fontSize = 13.sp) },
         textStyle = TextStyle(fontSize = 16.sp),
         keyboardOptions = KeyboardOptions(
-            keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Text
+            keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Text,
+            imeAction = imeAction
         ),
+        keyboardActions = keyboardActions,
+        supportingText = hint?.let { text -> { Text(text, fontSize = 11.sp) } },
+        isError = isError,
         shape = RoundedCornerShape(10.dp),
         singleLine = true,
         enabled = enabled
