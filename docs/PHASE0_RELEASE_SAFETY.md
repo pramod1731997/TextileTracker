@@ -50,6 +50,7 @@ The workflow reads this secret **only on a trusted `push` workflow run**, not pu
 ## CI gates
 
 - Compile and run `:app:testDebugUnitTest` and `:app:assembleDebug`.
+- Set a monotonically increasing preview `versionCode` using `-PpreviewVersionCode=$GITHUB_RUN_NUMBER` without altering ordinary release builds.
 - Confirm the APK is nonempty and cryptographically signed using `apksigner verify`.
 - Compute the APK SHA-256 checksum.
 - Publish **only** when the persistent signing secret was used.
