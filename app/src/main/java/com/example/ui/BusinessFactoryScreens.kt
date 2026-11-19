@@ -192,7 +192,7 @@ fun BusinessBeamsPage(
                 b.unitId.orEmpty(),b.warehouseLocation.orEmpty()).any {
                 it.contains(term.trim(),ignoreCase=true)
             })
-        }.sortedByDescending { it.createdTime }.take(250).toList()
+        }.sortedByDescending { it.createdTime }.toList()
     }
     BusinessPage("Beams", "Warping and beam movement register",
         action="Add beam",onAction=onManage) {
@@ -239,9 +239,6 @@ fun BusinessBeamsPage(
                 BusinessBeamProgress(cuts[b.id].orEmpty(), b.totalCuts)
             }
         }
-        if(beams.size>250)item { Text("For older records, narrow the search.",
-            style=MaterialTheme.typography.bodySmall,
-            color=LoomFlowTheme.colors.onSurfaceVariant) }
     }
     val chosenTaka = takas.firstOrNull { it.id == selectedTakaId }
     val chosenBeam = beams.firstOrNull { it.id == selectedBeamId }
