@@ -686,7 +686,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                             "Must be a positive integer"
                                         } else if (bulkStartVal != null && bulkEndVal < bulkStartVal) {
                                             "Must be greater than or equal to start ($bulkStartVal)"
-                                        } else if (bulkStartVal != null && (bulkEndVal - bulkStartVal > 150)) {
+                                        } else if (bulkStartVal != null && (bulkEndVal.toLong() - bulkStartVal.toLong() + 1L > 150L)) {
                                             "Cannot generate more than 150 looms at once"
                                         } else null
                                     } else null
@@ -705,7 +705,7 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                     textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                                     value = loomUnitInput,
                                     onValueChange = { loomUnitInput = it; loomFormError = null },
-                                    label = { Text("Plant Unit (e.g. Unit 1 또는 Unit A)") },
+                                    label = { Text("Unit name (e.g. Unit 1 or Unit A)") },
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag("input_loom_unit"),
@@ -811,16 +811,35 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                         }
                                     }
                                     Spacer(modifier = Modifier.height(6.dp))
-                                    val startCount = bulkStartNumberInput.toIntOrNull() ?: 1
-                                    val endCount = bulkEndNumberInput.toIntOrNull() ?: 1
-                                    val totalToCreate = (endCount - startCount + 1).coerceAtLeast(0)
-                                    Text(
-                                        text = "⚡ Auto-creates $totalToCreate looms ($startCount to $endCount) under '$loomUnitInput'.",
-                                        fontFamily = MonoFontFamily,
-                                        fontSize = 12.sp,
-                                        color = LoomFlowTheme.colors.secondary,
-                                        fontWeight = FontWeight.Medium
-                                    )
+                                    val startCount = bulkStartNumberInput.toIntOrNull()
+                                    val endCount = bulkEndNumberInput.toIntOrNull()
+                                    val validRange = startCount != null && endCount != null &&
+                                        startCount > 0 && endCount >= startCount &&
+                                        endCount.toLong() - startCount.toLong() + 1L <= 150L
+                                    if (validRange && startCount != null && endCount != null) {
+                                        val existingIds = remember(powerlooms, loomUnitInput) {
+                                            powerlooms.filter { it.unitId == loomUnitInput.trim() }
+                                                .map { it.loomNumber }.toSet()
+                                        }
+                                        val total = (endCount - startCount + 1)
+                                        val alreadyThere = (startCount..endCount)
+                                            .count { it.toString() in existingIds }
+                                        Text(
+                                            text = "$total selected · ${total - alreadyThere} new · $alreadyThere existing",
+                                            fontFamily = MonoFontFamily,
+                                            fontSize = 12.sp,
+                                            color = LoomFlowTheme.colors.secondary,
+                                            fontWeight = FontWeight.Medium,
+                                            modifier = Modifier.testTag("bulk_loom_preview")
+                                        )
+                                        Text("Existing loom assignments are preserved.",
+                                            color = LoomFlowTheme.colors.onSurfaceVariant,
+                                            style = MaterialTheme.typography.bodySmall)
+                                    } else {
+                                        Text("Enter a valid range of up to 150 loom numbers.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = LoomFlowTheme.colors.onSurfaceVariant)
+                                    }
                                 }
 
                                 if (loomFormError != null) {
@@ -855,11 +874,11 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                                 loomFormError = "Ranges must be valid integers"
                                             } else if (start > end) {
                                                 loomFormError = "Start loom number must be less than or equal to End loom number"
-                                            } else if (end - start > 150) {
+                                            } else if (end.toLong() - start.toLong() + 1L > 150L) {
                                                 loomFormError = "Safety restriction: Auto-generation is capped at 150 looms at a time."
                                             } else {
                                                 viewModel.addPowerloomsBulk(loomUnitInput.trim(), start, end)
-                                                loomFormError = "Successfully created looms $start to $end in '$loomUnitInput'!"
+                                                loomFormError = "Submitted successfully: looms $start to $end. Existing looms remain unchanged."
                                             }
                                         }
                                     },
