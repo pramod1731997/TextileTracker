@@ -2523,9 +2523,15 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                         }
                     } else {
                         beamTypes.forEach { type ->
-                            val existingPrefixValue = prefixes.find { it.unitId == unitId && it.fabricType == type.name }?.prefix ?: ""
+                            val existingPrefixValue = prefixes.find {
+                                it.unitId == unitId && it.fabricType == type.name
+                            }?.prefix ?: ""
                             var inputVal by remember(unitId, type.name) { mutableStateOf(existingPrefixValue) }
-                            
+                            var prefixSaving by remember(unitId, type.name) { mutableStateOf(false) }
+                            var prefixFeedback by remember(unitId, type.name) { mutableStateOf("") }
+                            val candidate = inputVal.trim().uppercase(java.util.Locale.ROOT)
+                            val prefixValid = candidate.matches(Regex("[A-Z0-9]{1,12}"))
+
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(
                                     text = "Fabric Type: ${type.name}",
@@ -2537,9 +2543,13 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                     textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                                     value = inputVal,
                                     onValueChange = {
-                                        inputVal = it
-                                        viewModel.savePrefix(unitId, type.name, it)
+                                        inputVal = it.uppercase(java.util.Locale.ROOT)
+                                        prefixFeedback = ""
                                     },
+                                    isError = inputVal.isNotBlank() && !prefixValid,
+                                    supportingText = if (inputVal.isNotBlank() && !prefixValid) {
+                                        { Text("Use 1–12 letters or digits", fontSize = 11.sp) }
+                                    } else null,
                                     placeholder = { Text("${unitId.replace(" ", "")}-${type.name.take(4).uppercase()}") },
                                     label = { Text("Custom prefix") },
                                     singleLine = true,
@@ -2552,6 +2562,40 @@ fun SettingsScreen(viewModel: TextileViewModel, initialTab: String = "MACHINES")
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 )
+                                Row(modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(
+                                        prefixFeedback,
+                                        color = if (prefixFeedback == "Saved") LoomFlowTheme.colors.primary
+                                            else LoomFlowTheme.colors.error,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    TextButton(
+                                        enabled = prefixValid && !prefixSaving &&
+                                            candidate != existingPrefixValue,
+                                        modifier = Modifier.testTag("save_unit_prefix_" + type.name),
+                                        onClick = {
+                                            if (!prefixSaving) {
+                                                prefixSaving = true
+                                                viewModel.saveBusinessPrefix(
+                                                    unitId, type.name, candidate,
+                                                    onSaved = {
+                                                        prefixSaving = false
+                                                        prefixFeedback = "Saved"
+                                                    },
+                                                    onError = { message ->
+                                                        prefixSaving = false
+                                                        prefixFeedback = message
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    ) {
+                                        Text(if (prefixSaving) "Saving..." else "Save prefix")
+                                    }
+                                }
                             }
                         }
                     }
