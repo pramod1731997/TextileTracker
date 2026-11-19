@@ -106,7 +106,7 @@ internal fun BusinessReportPeriodChart(
                     animationSpec = tween(260), label = "report_day_bar_$index"
                 )
                 val tint by animateColorAsState(
-                    if (active) colors.primary else colors.secondary.copy(alpha = 0.55f),
+                    if (active) colors.tertiary else colors.secondary.copy(alpha = 0.55f),
                     animationSpec = tween(160), label = "report_day_tint_$index"
                 )
                 Column(
@@ -128,7 +128,7 @@ internal fun BusinessReportPeriodChart(
                     }
                     Text(dateFormat.format(Date(point.startMillis)),
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (active) accent else colors.onSurfaceVariant,
+                        color = if (active) colors.tertiary else colors.onSurfaceVariant,
                         modifier = Modifier.padding(top = 4.dp))
                 }
             }
