@@ -30,6 +30,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -62,6 +63,7 @@ fun BusinessQuickEntryPage(
     val looms by viewModel.allPowerlooms.collectAsStateWithLifecycle()
     val beams by viewModel.allBeams.collectAsStateWithLifecycle()
     val takas by viewModel.allTakas.collectAsStateWithLifecycle()
+    val prefixes by viewModel.allPrefixes.collectAsStateWithLifecycle()
     val beamsById = remember(beams){beams.associateBy{it.id}}
     val cutsByBeam = remember(takas){takas.groupBy{it.beamId}}
     val mounted = remember(looms,beams) {
@@ -80,6 +82,8 @@ fun BusinessQuickEntryPage(
     var saveError by remember{mutableStateOf("")}
     var success by remember{mutableStateOf("")}
     var showLoomPicker by rememberSaveable { mutableStateOf(false) }
+    var productionDay by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
+    val meterFocusRequester = remember { FocusRequester() }
     val weightFocusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -98,11 +102,24 @@ fun BusinessQuickEntryPage(
     val beam = chosen?.activeBeamId?.let{beamsById[it]}
     val cuts=beam?.let{cutsByBeam[it.id].orEmpty()}.orEmpty()
     val next=cuts.filter{it.status=="REMAINING"}.minByOrNull{it.cutNumber}
+    val suggestedNumber = remember(next?.id, productionDay, takas, prefixes) {
+        next?.let { viewModel.generateDefaultTakaNumber(it, productionDay) }.orEmpty()
+    }
+    var takaNumber by rememberSaveable(next?.id, productionDay) {
+        mutableStateOf(suggestedNumber)
+    }
+    val numberError = when {
+        takaNumber.isBlank() -> "Enter a TAKA number"
+        takaNumber.trim().length > 100 -> "Use up to 100 characters"
+        else -> null
+    }
+    val dateValid = businessProductionDateValid(productionDay, System.currentTimeMillis())
     val m=meters.trim().toDoubleOrNull()
     val w=weight.trim().toDoubleOrNull()
     val lengthError = businessMeasurementValidation(meters)
     val weightError = businessMeasurementValidation(weight)
-    val canSave=!saving && next!=null && lengthError==null && weightError==null &&
+    val canSave=!saving && next!=null && dateValid && numberError==null &&
+        lengthError==null && weightError==null &&
         meters.isNotBlank() && weight.isNotBlank()
 
     BusinessPage("Record TAKA", "New production entry",
@@ -164,13 +181,66 @@ fun BusinessQuickEntryPage(
                 }
             }
             if(next!=null) {
+                item(key="production-details"){
+                    BusinessCard {
+                        BusinessSection("2. Production date & number")
+                        BusinessDatePickerField(
+                            label = "Production date",
+                            selectedDate = productionDay,
+                            onSelect = { selected ->
+                                if (!saving) {
+                                    productionDay = selected
+                                    saveError = ""
+                                    success = ""
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            testTag = "quick_entry_production_date"
+                        )
+                        if (!dateValid) {
+                            Text("Future production dates are not allowed.",
+                                color = LoomFlowTheme.colors.error,
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                        BusinessInput(
+                            "TAKA number (editable)",
+                            takaNumber,
+                            onChange = { takaNumber = it; saveError = ""; success = "" },
+                            modifier = Modifier.testTag("quick_entry_taka_number"),
+                            enabled = !saving,
+                            imeAction = ImeAction.Next,
+                            keyboardActions = KeyboardActions(
+                                onNext = { meterFocusRequester.requestFocus() }
+                            ),
+                            isError = numberError != null,
+                            hint = numberError
+                        )
+                        TextButton(
+                            onClick = { takaNumber = suggestedNumber; saveError = "" },
+                            enabled = !saving && takaNumber != suggestedNumber,
+                            modifier = Modifier.testTag("quick_entry_reset_number")
+                        ) { Text("Use suggested number") }
+                        Text("Cut ${next.cutNumber} is the fixed beam cut index. " +
+                            "The editable TAKA number is checked for duplicates in the selected month.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LoomFlowTheme.colors.onSurfaceVariant)
+                        if (businessLocalStartOfDay(productionDay) <
+                            businessLocalStartOfDay(System.currentTimeMillis())) {
+                            Text("Backdated entry: verify this beam was on this loom on that date. " +
+                                "For unmounted historical beams use the full register or bulk import.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LoomFlowTheme.colors.onSurfaceVariant)
+                        }
+                    }
+                }
                 item(key="measurement-title"){BusinessSection("3. Measurements")}
                 item(key="measurements"){
                     BusinessCard{
                         BusinessInput(
                             "Fabric length (meters)", meters,
                             onChange={meters=it;saveError="";success=""},
-                            modifier=Modifier.testTag("business_meters"),
+                            modifier=Modifier.testTag("business_meters")
+                                .focusRequester(meterFocusRequester),
                             decimal=true, enabled=!saving,
                             imeAction=ImeAction.Next,
                             keyboardActions=KeyboardActions(
@@ -216,7 +286,7 @@ fun BusinessQuickEntryPage(
                             Text(if(saving)"Saving..." else "Review & Save",
                                 style=MaterialTheme.typography.labelLarge)
                         }
-                        Text("Saved locally. The TAKA number is assigned automatically.",
+                        Text("Saved locally with the selected production date and TAKA number.",
                             style=MaterialTheme.typography.bodySmall,
                             color=LoomFlowTheme.colors.onSurfaceVariant)
                     }
@@ -267,8 +337,9 @@ fun BusinessQuickEntryPage(
             text={Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
                 Text(unit+" · Loom "+(chosen?.loomNumber?:"—"))
                 Text("Beam "+(beam?.beamNumber?:"—")+" · Cut "+target.cutNumber)
+                Text("TAKA number: "+takaNumber.trim(),fontWeight=FontWeight.SemiBold)
                 Text(meters+" m  ·  "+weight+" kg",fontWeight=FontWeight.SemiBold)
-                Text("Date: Today · Automatic numbering",
+                Text("Production date: "+businessDateLabel(productionDay),
                     style=MaterialTheme.typography.bodySmall,
                     color=LoomFlowTheme.colors.onSurfaceVariant)
             }},
@@ -280,15 +351,22 @@ fun BusinessQuickEntryPage(
                         val cut=target.cutNumber
                         val beamNo=beam?.beamNumber.orEmpty()
                         if(!saving&&m!=null&&w!=null){
+                            val numberToSave = takaNumber.trim()
+                            val dateToSave = productionDay
                             saving=true
                             showConfirmation=false
-                            viewModel.saveBusinessTaka(id,m,w,
+                            viewModel.saveBusinessTaka(
+                                takaId = id,
+                                meter = m, weight = w,
+                                productionDate = dateToSave,
+                                customTakaNumber = numberToSave,
                                 onSaved={
                                     saving=false
                                     meters=""
                                     weight=""
                                     saveError=""
-                                    success="Beam "+beamNo+" · Cut "+cut+" recorded."
+                                    success = "TAKA " + numberToSave + " · Beam " + beamNo +
+                                        " · Cut " + cut + " · " + businessDateLabel(dateToSave)
                                 },
                                 onError={message->saving=false;saveError=message}
                             )
