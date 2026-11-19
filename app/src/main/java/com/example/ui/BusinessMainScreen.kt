@@ -179,7 +179,8 @@ fun BusinessMainScreen(viewModel: TextileViewModel = viewModel()) {
                         BusinessMorePage(
                             onReports={go("reports")},
                             onActivity={go("activity")},
-                            onSetup={go("factory_setup")}
+                            onSetup={go("factory_setup")},
+                            onBackup={open("settings_editor/BACKUP")}
                         )
                     }
                     composable("activity") {
