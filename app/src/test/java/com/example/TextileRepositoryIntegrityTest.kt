@@ -193,6 +193,68 @@ class TextileRepositoryIntegrityTest {
     }
 
     @Test
+    fun quickEntryBackdatedRecordKeepsChosenNumberAndAuditHistory() = runBlocking {
+        repository.createBeam(beam("BACK", 2))
+        val cut = database.takaDao().getTakasListForBeam("BACK").first()
+        repository.updateTakaOutput(
+            takaId = cut.id,
+            meter = 210.0,
+            weight = 17.0,
+            status = "PRODUCED",
+            updateTime = productionDate,
+            customTakaNumber = "MANUAL-007",
+            requireRemaining = true
+        )
+        val saved = database.takaDao().getTakaById(cut.id)!!
+        assertEquals("MANUAL-007", saved.takaNumber)
+        assertEquals(productionDate, saved.updateTime)
+        assertEquals(210.0, saved.meter, 0.001)
+        val history = repository.getTakaCorrectionHistory(cut.id)
+        assertTrue(history.any { it.action == "REGISTERED" &&
+            it.newTakaNumber == "MANUAL-007" })
+    }
+
+    @Test
+    fun quickEntryRejectsRepeatedSaveInsteadOfOverwritingProduction() = runBlocking {
+        repository.createBeam(beam("BACK", 2))
+        val cut = database.takaDao().getTakasListForBeam("BACK").first()
+        repository.updateTakaOutput(
+            cut.id, 110.0, 11.0, "PRODUCED", productionDate,
+            "B-001", requireRemaining = true
+        )
+        val before = database.takaDao().getTakaById(cut.id)!!
+        val historyBefore = repository.getTakaCorrectionHistory(cut.id).size
+        expectRejected {
+            repository.updateTakaOutput(
+                cut.id, 220.0, 22.0, "PRODUCED", productionDate,
+                "B-002", requireRemaining = true
+            )
+        }
+        assertEquals(before, database.takaDao().getTakaById(cut.id))
+        assertEquals(historyBefore, repository.getTakaCorrectionHistory(cut.id).size)
+    }
+
+    @Test
+    fun backdatedDuplicateManualNumberIsRejectedInTheSameMonth() = runBlocking {
+        repository.createBeam(beam("B1", 1))
+        repository.createBeam(beam("B2", 1))
+        val first = database.takaDao().getTakasListForBeam("B1").single()
+        val second = database.takaDao().getTakasListForBeam("B2").single()
+        repository.updateTakaOutput(
+            first.id, 150.0, 12.0, "PRODUCED", productionDate,
+            "HISTORY-04", requireRemaining = true
+        )
+        expectRejected {
+            repository.updateTakaOutput(
+                second.id, 160.0, 13.0, "PRODUCED",
+                productionDate + 4L * 86_400_000L,
+                "history-04", requireRemaining = true
+            )
+        }
+        assertEquals("REMAINING", database.takaDao().getTakaById(second.id)?.status)
+    }
+
+    @Test
     fun invalidProductionValuesLeaveTakaUnchanged() = runBlocking {
         repository.createBeam(beam("B1", 1))
         val takaId = database.takaDao().getTakasListForBeam("B1").single().id
