@@ -32,7 +32,7 @@ The colorful preview supports light/dark appearance, compact navigation and redu
 | Latest preview source | [`feat/vibrant-factory-experience`](https://github.com/pramod1731997/TextileTracker/tree/feat/vibrant-factory-experience) | Builds on the preceding safety, navigation, registers, reporting, polishing and Warping Hall branches. |
 | Review | [PR #17 — Vibrant Factory Experience](https://github.com/pramod1731997/TextileTracker/pull/17) | Draft, not merged. |
 | **Next design step (review)** | [PR #18 — Advanced register polish](https://github.com/pramod1731997/TextileTracker/pull/18) | CI verified; stably signed preview **154** available from [run #44541903961](https://github.com/pramod1731997/TextileTracker/actions/runs/44541903961). Not yet device-approved or merged. |
-| **Next form refinement (draft)** | [PR #19 — Warping Hall + Factory Setup](https://github.com/pramod1731997/TextileTracker/pull/19) | Prefix-aware Beam batch creation and compact master editors; review and Android acceptance pending. |
+| **Next form refinement (draft)** | [PR #19 — Warping Hall + Factory Setup](https://github.com/pramod1731997/TextileTracker/pull/19) | Automated checks passed; [stable-signed update v158](https://github.com/pramod1731997/TextileTracker/actions/runs/44546688327) verified. On-device acceptance and merge still pending. |
 | Verified CI build | [GitHub Actions run #44536935522](https://github.com/pramod1731997/TextileTracker/actions/runs/44536935522) | Successful trusted-push build; preview `versionCode 146`. |
 
 **APK distribution:** On the verified workflow run, open **Artifacts** and download `TextileTracker-BusinessEdition-StablySigned-APK`. Access requires permission to this private repository. GitHub Actions artifacts are retained for a limited period.
@@ -107,7 +107,7 @@ The newest draft step is [PR #19 — Warping Hall & Factory Setup forms](https:/
 - **New Beam workflow:** Clear machine/quality/date/batch/number steps, prefix-aware batch preview, validation of machine range and month-specific duplicate IDs, one active save at a time and confirmed success feedback.
 - **Operator splitting:** Wage shares must be finite, nonnegative and total the beam's configured rate before submission.
 - **Factory Setup:** Colored compact editor headers with real counts for machines, looms, qualities, workers and gala rates, tighter spacing and more useful empty states.
-- **Compatibility:** No Room schema, application package or preview-signing changes. Build and device verification are required before adoption.
+- **Compatibility:** No Room schema, application package or preview-signing changes. [Trusted build #44546688327](https://github.com/pramod1731997/TextileTracker/actions/runs/44546688327) and [PR tests #44546800254](https://github.com/pramod1731997/TextileTracker/actions/runs/44546800254) both passed. Update-safe preview **versionCode 158** retains the existing certificate and package. APK SHA-256: `d484b0ba0eb312a29a9020e2b86d3af09a102f888c7c83b864c5a7df70208879`. Physical-device testing remains necessary.
 
 The [feature-branch README](https://github.com/pramod1731997/TextileTracker/blob/feat/vibrant-beam-factory-editors/README.md) is updated in the same implementation step. Future changes continue to update documentation alongside code.
 
@@ -128,7 +128,7 @@ The [feature-branch README](https://github.com/pramod1731997/TextileTracker/blob
 - **Current visual work:** Compact Warping Hall and the colorful **Vibrant Factory Experience**.
 - **Advanced editor polish:** Responsive Full TAKA Register and Powerlooms & Cuts (**draft PR #18; not merged**).
 - **Warping Hall and Factory Setup refinement:** Batch-preview safeguards, save feedback and compact colored editors (**draft PR #19; not merged**).
-- **Next improvements:** Warping Hall creation forms, Factory Setup editors, easier bulk operations, richer feedback and device release acceptance.
+- **Next improvements:** More intuitive bulk actions, clearer edit/delete confirmations, richer action feedback and final device release acceptance.
 
 For on-device verification steps, see the [Phase 6 release checklist](https://github.com/pramod1731997/TextileTracker/blob/feat/vibrant-factory-experience/docs/PHASE6_RELEASE_QA.md).
 
