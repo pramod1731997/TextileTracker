@@ -301,6 +301,10 @@ fun BusinessQuickEntryPage(
     }
 }
 
+internal fun businessPrefixValidation(prefix: String): String? =
+    if (prefix.isBlank() || prefix.matches(Regex("[A-Z0-9]{1,12}"))) null
+    else "Use 1–12 letters or digits, without spaces"
+
 @Composable
 fun BusinessPrefixesPage(
     viewModel: TextileViewModel,
@@ -319,6 +323,13 @@ fun BusinessPrefixesPage(
     var success by remember{mutableStateOf("")}
     LaunchedEffect(units){if(unit !in units)unit=units.firstOrNull().orEmpty()}
     LaunchedEffect(qualities){if(quality !in qualities)quality=qualities.firstOrNull().orEmpty()}
+    LaunchedEffect(unit, quality, prefixes) {
+        prefix = prefixes.firstOrNull {
+            it.unitId == unit && it.fabricType == quality
+        }?.prefix.orEmpty()
+    }
+    val prefixError = businessPrefixValidation(prefix)
+    val validPrefix = prefix.isNotBlank() && prefixError == null
 
     BusinessPage("TAKA Prefixes", "Unit and fabric numbering",
         action="Back",onAction=onBack){
@@ -347,13 +358,16 @@ fun BusinessPrefixesPage(
                     BusinessInput("Prefix (letters and digits)",prefix,{
                         prefix=it.uppercase(Locale.ROOT)
                         error="";success=""
-                    },enabled=!saving)
+                    },enabled=!saving,isError=prefixError!=null,hint=prefixError)
+                    Text("Existing prefixes are shown when you select a saved unit and quality.",
+                        style=MaterialTheme.typography.bodySmall,
+                        color=LoomFlowTheme.colors.onSurfaceVariant)
                     if(error.isNotBlank())Text(error,color=LoomFlowTheme.colors.error,
                         style=MaterialTheme.typography.bodySmall)
                     if(success.isNotBlank())Text(success,color=LoomFlowTheme.colors.success,
                         style=MaterialTheme.typography.bodySmall)
                     Button(
-                        enabled=!saving&&unit.isNotBlank()&&quality.isNotBlank()&&prefix.isNotBlank(),
+                        enabled=!saving&&unit.isNotBlank()&&quality.isNotBlank()&&validPrefix,
                         onClick={
                             saving=true
                             viewModel.saveBusinessPrefix(unit,quality,prefix,
