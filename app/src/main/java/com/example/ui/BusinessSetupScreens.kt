@@ -197,29 +197,28 @@ fun BusinessFactorySetupPage(
 fun BusinessMorePage(
     onReports: () -> Unit,
     onActivity: () -> Unit,
-    onSetup: () -> Unit
+    onSetup: () -> Unit,
+    onBackup: () -> Unit
 ) {
-    BusinessPage("More", "Reports, factory settings and history") {
-        item(key = "more-reports") {
-            BusinessSection("Business insights")
-            BusinessCard {
-                BusinessRow("Reports & payroll", "Production, salary and exports",
-                    leadingIcon = Icons.Default.Summarize, onClick = onReports,
-                    accent = LoomFlowTheme.colors.primary)
-                BusinessRow("Activity & audit", "Beam movements and corrections",
-                    leadingIcon = Icons.Default.History, onClick = onActivity,
-                    accent = LoomFlowTheme.colors.tertiary)
-            }
+    BusinessPage("More", "Insights, history and factory tools") {
+        item(key = "more-workspaces") {
+            BusinessSection("Your workspaces", "Quick access")
+            BusinessWorkspaceTiles(
+                onReports = onReports,
+                onActivity = onActivity,
+                onSetup = onSetup,
+                onBackup = onBackup
+            )
         }
-        item(key = "more-settings") {
-            BusinessSection("Manage your factory")
+        item(key = "more-support") {
             BusinessCard {
-                BusinessRow("Factory Setup", "Machines, looms, qualities, galas and workers",
-                    leadingIcon = Icons.Default.Factory, onClick = onSetup,
-                    accent = LoomFlowTheme.colors.secondary)
-                BusinessRow("Backup & restore", "Open the Data & support section",
-                    leadingIcon = Icons.Default.Backup, onClick = onSetup,
-                    accent = LoomFlowTheme.colors.tertiary)
+                BusinessSection("Working offline")
+                Text(
+                    "Your production and master records are stored on this device. " +
+                        "Export a backup regularly before changing phones or reinstalling.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LoomFlowTheme.colors.onSurfaceVariant
+                )
             }
         }
     }
